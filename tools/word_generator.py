@@ -1,0 +1,1098 @@
+"""
+Word document generator using python-docx.
+Creates professional, formatted Word documents for all ERP implementation document types.
+"""
+
+import os
+from datetime import datetime
+from pathlib import Path
+from docx import Document
+from docx.shared import Inches, Pt, RGBColor, Cm
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.enum.table import WD_TABLE_ALIGNMENT, WD_ALIGN_VERTICAL
+from docx.oxml.ns import qn
+from docx.oxml import OxmlElement
+import json
+
+
+# ─── Color Palette ────────────────────────────────────────────────────────────
+COLORS = {
+    "dark_blue":    RGBColor(0x1F, 0x39, 0x64),   # #1F3964
+    "mid_blue":     RGBColor(0x2E, 0x75, 0xB6),   # #2E75B6
+    "light_blue":   RGBColor(0xDD, 0xEB, 0xF7),   # #DDEBF7
+    "orange":       RGBColor(0xFF, 0x92, 0x00),   # #FF9200
+    "green":        RGBColor(0x37, 0x86, 0x3D),   # #37863D
+    "light_green":  RGBColor(0xE2, 0xEF, 0xDA),   # #E2EFDA
+    "red":          RGBColor(0xC0, 0x00, 0x00),   # #C00000
+    "light_red":    RGBColor(0xFF, 0xC7, 0xCE),   # #FFC7CE
+    "grey":         RGBColor(0x40, 0x40, 0x40),   # #404040
+    "light_grey":   RGBColor(0xF2, 0xF2, 0xF2),   # #F2F2F2
+    "white":        RGBColor(0xFF, 0xFF, 0xFF),
+}
+
+OUTPUT_DIR = Path(os.environ.get("OUTPUT_DIR", ".tmp"))
+
+
+# ─── Helper Functions ─────────────────────────────────────────────────────────
+
+def _set_cell_bg(cell, color):
+    """Set background color of a table cell.
+
+    Accepts RGBColor (which is an int subclass) or a 6-char hex string.
+    """
+    tc = cell._tc
+    tcPr = tc.get_or_add_tcPr()
+    shd = OxmlElement('w:shd')
+    if isinstance(color, int):          # RGBColor is int — value encodes 0xRRGGBB
+        hex_color = f"{color:06X}"
+    else:
+        hex_color = str(color).lstrip('#').upper()
+    shd.set(qn('w:val'), 'clear')
+    shd.set(qn('w:color'), 'auto')
+    shd.set(qn('w:fill'), hex_color)
+    tcPr.append(shd)
+
+
+def _add_header_footer(doc: Document, project_name: str, doc_type: str, company: str):
+    """Add professional header and footer to all sections."""
+    section = doc.sections[0]
+
+    # Header
+    header = section.header
+    header.is_linked_to_previous = False
+    htable = header.add_table(1, 3, width=Inches(6.5))
+    htable.style = 'Table Grid'
+    htable.autofit = False
+
+    lc = htable.rows[0].cells[0]
+    mc = htable.rows[0].cells[1]
+    rc = htable.rows[0].cells[2]
+
+    lp = lc.paragraphs[0]
+    lp.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    lr = lp.add_run(company)
+    lr.font.size = Pt(9)
+    lr.font.bold = True
+    lr.font.color.rgb = COLORS["dark_blue"]
+
+    mp = mc.paragraphs[0]
+    mp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    mr = mp.add_run(doc_type)
+    mr.font.size = Pt(9)
+    mr.font.color.rgb = COLORS["grey"]
+
+    rp = rc.paragraphs[0]
+    rp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    rr = rp.add_run(f"CONFIDENTIAL")
+    rr.font.size = Pt(9)
+    rr.font.color.rgb = COLORS["red"]
+
+    for cell in htable.rows[0].cells:
+        _set_cell_bg(cell, COLORS["light_grey"])
+        for border_name in ['top', 'bottom', 'left', 'right']:
+            tc = cell._tc
+            tcPr = tc.get_or_add_tcPr()
+
+    # Footer
+    footer = section.footer
+    footer.is_linked_to_previous = False
+    ftable = footer.add_table(1, 3, width=Inches(6.5))
+
+    flc = ftable.rows[0].cells[0]
+    fp = flc.paragraphs[0]
+    fp.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    fr = fp.add_run(f"{project_name}")
+    fr.font.size = Pt(8)
+    fr.font.color.rgb = COLORS["grey"]
+
+    fmc = ftable.rows[0].cells[1]
+    fmp = fmc.paragraphs[0]
+    fmp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    fmr = fmp.add_run(f"Version 1.0 | {datetime.now().strftime('%B %Y')}")
+    fmr.font.size = Pt(8)
+    fmr.font.color.rgb = COLORS["grey"]
+
+    frc = ftable.rows[0].cells[2]
+    frp = frc.paragraphs[0]
+    frp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    fpp = frp.add_run("Page ")
+    fpp.font.size = Pt(8)
+    fpp.font.color.rgb = COLORS["grey"]
+    fld = OxmlElement('w:fldChar')
+    fld.set(qn('w:fldCharType'), 'begin')
+    frp.runs[-1]._r.append(fld)
+    instr = OxmlElement('w:instrText')
+    instr.text = 'PAGE'
+    frp.runs[-1]._r.append(instr)
+    fld2 = OxmlElement('w:fldChar')
+    fld2.set(qn('w:fldCharType'), 'end')
+    frp.runs[-1]._r.append(fld2)
+
+
+def _add_cover_page(doc: Document, title: str, subtitle: str, company: str,
+                     erp_system: str, version: str = "1.0"):
+    """Add a professional cover page."""
+    # Title block
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.space_before = Pt(72)
+    run = p.add_run(company.upper())
+    run.font.size = Pt(18)
+    run.font.bold = True
+    run.font.color.rgb = COLORS["dark_blue"]
+
+    p2 = doc.add_paragraph()
+    p2.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    r2 = p2.add_run(erp_system + " Implementation")
+    r2.font.size = Pt(14)
+    r2.font.color.rgb = COLORS["mid_blue"]
+
+    # Divider
+    p_div = doc.add_paragraph()
+    p_div.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_div.space_before = Pt(12)
+    p_div.space_after = Pt(12)
+    rdiv = p_div.add_run("─" * 60)
+    rdiv.font.color.rgb = COLORS["orange"]
+
+    # Main title
+    p3 = doc.add_paragraph()
+    p3.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    r3 = p3.add_run(title)
+    r3.font.size = Pt(28)
+    r3.font.bold = True
+    r3.font.color.rgb = COLORS["dark_blue"]
+
+    p4 = doc.add_paragraph()
+    p4.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    r4 = p4.add_run(subtitle)
+    r4.font.size = Pt(14)
+    r4.font.color.rgb = COLORS["grey"]
+    r4.font.italic = True
+
+    # Metadata table
+    p_div2 = doc.add_paragraph()
+    p_div2.space_before = Pt(36)
+
+    meta_table = doc.add_table(4, 2)
+    meta_table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    meta_data = [
+        ("Document Version:", version),
+        ("Date:", datetime.now().strftime("%B %d, %Y")),
+        ("Classification:", "CONFIDENTIAL"),
+        ("Status:", "DRAFT"),
+    ]
+    for i, (label, value) in enumerate(meta_data):
+        row = meta_table.rows[i]
+        lc, vc = row.cells[0], row.cells[1]
+        _set_cell_bg(lc, COLORS["dark_blue"])
+        lp = lc.paragraphs[0]
+        lr = lp.add_run(label)
+        lr.font.color.rgb = COLORS["white"]
+        lr.font.bold = True
+        lr.font.size = Pt(10)
+        lp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+
+        vp = vc.paragraphs[0]
+        vr = vp.add_run(value)
+        vr.font.size = Pt(10)
+        vp.alignment = WD_ALIGN_PARAGRAPH.LEFT
+
+    doc.add_page_break()
+
+
+def _h1(doc: Document, text: str):
+    """Add a Heading 1 style paragraph."""
+    p = doc.add_heading(text, level=1)
+    run = p.runs[0] if p.runs else p.add_run(text)
+    run.font.color.rgb = COLORS["dark_blue"]
+    run.font.size = Pt(16)
+    p.paragraph_format.space_before = Pt(18)
+    p.paragraph_format.space_after = Pt(6)
+    return p
+
+
+def _h2(doc: Document, text: str):
+    p = doc.add_heading(text, level=2)
+    run = p.runs[0] if p.runs else p.add_run(text)
+    run.font.color.rgb = COLORS["mid_blue"]
+    run.font.size = Pt(13)
+    p.paragraph_format.space_before = Pt(12)
+    p.paragraph_format.space_after = Pt(4)
+    return p
+
+
+def _h3(doc: Document, text: str):
+    p = doc.add_heading(text, level=3)
+    run = p.runs[0] if p.runs else p.add_run(text)
+    run.font.color.rgb = COLORS["grey"]
+    run.font.size = Pt(11)
+    run.font.bold = True
+    return p
+
+
+def _body(doc: Document, text: str):
+    p = doc.add_paragraph(text)
+    p.paragraph_format.space_after = Pt(6)
+    run = p.runs[0] if p.runs else None
+    if run:
+        run.font.size = Pt(10)
+    return p
+
+
+def _bullet(doc: Document, text: str, level: int = 0):
+    p = doc.add_paragraph(style='List Bullet')
+    run = p.add_run(text)
+    run.font.size = Pt(10)
+    p.paragraph_format.left_indent = Inches(0.25 * (level + 1))
+    return p
+
+
+def _add_revision_table(doc: Document):
+    """Add a standard revision history table."""
+    _h2(doc, "Revision History")
+    table = doc.add_table(rows=4, cols=4)
+    table.style = 'Table Grid'
+    table.autofit = False
+    headers = ["Version", "Date", "Author", "Description of Changes"]
+    header_row = table.rows[0]
+    for i, h in enumerate(headers):
+        cell = header_row.cells[i]
+        _set_cell_bg(cell, COLORS["dark_blue"])
+        p = cell.paragraphs[0]
+        run = p.add_run(h)
+        run.font.color.rgb = COLORS["white"]
+        run.font.bold = True
+        run.font.size = Pt(9)
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+
+    data = [
+        ["1.0", datetime.now().strftime("%Y-%m-%d"), "Implementation Team", "Initial Draft"],
+        ["", "", "", ""],
+        ["", "", "", ""],
+    ]
+    for i, row_data in enumerate(data):
+        row = table.rows[i + 1]
+        for j, val in enumerate(row_data):
+            p = row.cells[j].paragraphs[0]
+            p.add_run(val).font.size = Pt(9)
+
+    doc.add_paragraph()
+
+
+def _add_info_box(doc: Document, title: str, content: str, color: str = "light_blue"):
+    """Add a highlighted info box."""
+    table = doc.add_table(1, 1)
+    table.style = 'Table Grid'
+    cell = table.rows[0].cells[0]
+    _set_cell_bg(cell, COLORS.get(color, COLORS["light_blue"]))
+    p = cell.paragraphs[0]
+    if title:
+        r = p.add_run(f"{title}: ")
+        r.font.bold = True
+        r.font.size = Pt(10)
+        r.font.color.rgb = COLORS["dark_blue"]
+    r2 = p.add_run(content)
+    r2.font.size = Pt(10)
+    doc.add_paragraph()
+
+
+def _req_table(doc: Document, requirements: list):
+    """Add a requirements table."""
+    if not requirements:
+        return
+    headers = ["Req ID", "Title", "Description", "Priority", "Type", "Acceptance Criteria"]
+    table = doc.add_table(rows=1, cols=len(headers))
+    table.style = 'Table Grid'
+    table.autofit = True
+
+    hrow = table.rows[0]
+    for i, h in enumerate(headers):
+        c = hrow.cells[i]
+        _set_cell_bg(c, COLORS["dark_blue"])
+        p = c.paragraphs[0]
+        r = p.add_run(h)
+        r.font.color.rgb = COLORS["white"]
+        r.font.bold = True
+        r.font.size = Pt(8)
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+
+    for idx, req in enumerate(requirements):
+        row = table.add_row()
+        bg = COLORS["light_grey"] if idx % 2 == 0 else COLORS["white"]
+        vals = [
+            req.get("requirement_id", f"FR-{idx+1:03d}"),
+            req.get("title", ""),
+            req.get("description", ""),
+            req.get("priority", "Must Have"),
+            req.get("type", "Standard"),
+            req.get("acceptance_criteria", ""),
+        ]
+        for j, val in enumerate(vals):
+            c = row.cells[j]
+            _set_cell_bg(c, bg)
+            p = c.paragraphs[0]
+            r = p.add_run(str(val))
+            r.font.size = Pt(8)
+            # Color priority
+            if j == 3:
+                if val == "Must Have":
+                    r.font.color.rgb = COLORS["red"]
+                elif val == "Should Have":
+                    r.font.color.rgb = COLORS["orange"]
+
+    doc.add_paragraph()
+
+
+# ─── Document Generators ──────────────────────────────────────────────────────
+
+def create_frd_document(content: dict, erp_system: str, company_name: str,
+                         project_name: str) -> str:
+    """Create a Word FRD document from generated content."""
+    doc = Document()
+
+    # Page setup
+    section = doc.sections[0]
+    section.page_width = Inches(8.5)
+    section.page_height = Inches(11)
+    section.left_margin = Inches(1)
+    section.right_margin = Inches(1)
+    section.top_margin = Inches(1)
+    section.bottom_margin = Inches(1)
+
+    sections = content.get("sections", {})
+    doc_title = content.get("document_title", "Functional Requirements Document")
+
+    _add_cover_page(doc, doc_title, erp_system + " Implementation",
+                    company_name, erp_system)
+    _add_header_footer(doc, project_name, doc_title, company_name)
+    _add_revision_table(doc)
+
+    # Table of Contents placeholder
+    _h1(doc, "Table of Contents")
+    _body(doc, "[Right-click → Update Field to generate Table of Contents]")
+    doc.add_page_break()
+
+    # 1. Executive Summary
+    _h1(doc, "1. Executive Summary")
+    es = sections.get("executive_summary", {})
+    _body(doc, es.get("content", ""))
+    kp = es.get("key_points", [])
+    if kp:
+        _h3(doc, "Key Points")
+        for point in kp:
+            _bullet(doc, point)
+
+    # 2. Project Background
+    _h1(doc, "2. Project Background and Objectives")
+    pb = sections.get("project_background", {})
+    _h2(doc, "2.1 Current State")
+    _body(doc, pb.get("current_state", ""))
+    _h2(doc, "2.2 Business Objectives")
+    for obj in pb.get("business_objectives", []):
+        _bullet(doc, obj)
+    _h2(doc, "2.3 Success Criteria")
+    for sc in pb.get("success_criteria", []):
+        _bullet(doc, sc)
+    _h2(doc, "2.4 Out of Scope")
+    for oos in pb.get("out_of_scope", []):
+        _bullet(doc, oos)
+
+    # 3. Stakeholders
+    _h1(doc, "3. Stakeholders and User Roles")
+    stakeholders = sections.get("stakeholders", [])
+    if stakeholders:
+        sh_table = doc.add_table(rows=1, cols=3)
+        sh_table.style = 'Table Grid'
+        for i, h in enumerate(["Role", "Department", "Responsibility"]):
+            c = sh_table.rows[0].cells[i]
+            _set_cell_bg(c, COLORS["dark_blue"])
+            p = c.paragraphs[0]
+            r = p.add_run(h)
+            r.font.color.rgb = COLORS["white"]
+            r.font.bold = True
+            r.font.size = Pt(10)
+        for idx, s in enumerate(stakeholders):
+            row = sh_table.add_row()
+            bg = COLORS["light_grey"] if idx % 2 == 0 else COLORS["white"]
+            for j, key in enumerate(["role", "department", "responsibility"]):
+                c = row.cells[j]
+                _set_cell_bg(c, bg)
+                p = c.paragraphs[0]
+                p.add_run(s.get(key, "")).font.size = Pt(10)
+        doc.add_paragraph()
+
+    # 4. Functional Requirements
+    _h1(doc, "4. Functional Requirements")
+    requirements = sections.get("functional_requirements", [])
+    # Group by module
+    modules_seen = {}
+    for req in requirements:
+        mod = req.get("module", "General")
+        modules_seen.setdefault(mod, []).append(req)
+
+    for mod_idx, (module, reqs) in enumerate(modules_seen.items()):
+        _h2(doc, f"4.{mod_idx+1} {module}")
+        _req_table(doc, reqs)
+
+    # 5. Reporting Requirements
+    _h1(doc, "5. Reporting Requirements")
+    reports = sections.get("reporting_requirements", [])
+    if reports:
+        rt = doc.add_table(rows=1, cols=5)
+        rt.style = 'Table Grid'
+        for i, h in enumerate(["Report Name", "Module", "Description", "Frequency", "Type"]):
+            c = rt.rows[0].cells[i]
+            _set_cell_bg(c, COLORS["dark_blue"])
+            p = c.paragraphs[0]
+            p.add_run(h).font.color.rgb = COLORS["white"]
+            p.runs[0].font.bold = True
+            p.runs[0].font.size = Pt(9)
+        for idx, rpt in enumerate(reports):
+            row = rt.add_row()
+            bg = COLORS["light_grey"] if idx % 2 == 0 else COLORS["white"]
+            for j, key in enumerate(["report_name", "module", "description", "frequency", "type"]):
+                c = row.cells[j]
+                _set_cell_bg(c, bg)
+                p = c.paragraphs[0]
+                p.add_run(rpt.get(key, "")).font.size = Pt(9)
+        doc.add_paragraph()
+
+    # 6. Integration Requirements
+    _h1(doc, "6. Integration Requirements")
+    integrations = sections.get("integration_requirements", [])
+    if integrations:
+        it = doc.add_table(rows=1, cols=5)
+        it.style = 'Table Grid'
+        for i, h in enumerate(["Integration Name", "Source", "Target", "Frequency", "Direction"]):
+            c = it.rows[0].cells[i]
+            _set_cell_bg(c, COLORS["dark_blue"])
+            p = c.paragraphs[0]
+            p.add_run(h).font.color.rgb = COLORS["white"]
+            p.runs[0].font.bold = True
+            p.runs[0].font.size = Pt(9)
+        for idx, intg in enumerate(integrations):
+            row = it.add_row()
+            bg = COLORS["light_grey"] if idx % 2 == 0 else COLORS["white"]
+            for j, key in enumerate(["integration_name", "source_system", "target_system", "frequency", "direction"]):
+                c = row.cells[j]
+                _set_cell_bg(c, bg)
+                p = c.paragraphs[0]
+                p.add_run(intg.get(key, "")).font.size = Pt(9)
+        doc.add_paragraph()
+
+    # 7. Data Migration Requirements
+    _h1(doc, "7. Data Migration Requirements")
+    dm = sections.get("data_migration_requirements", [])
+    if dm:
+        dmt = doc.add_table(rows=1, cols=4)
+        dmt.style = 'Table Grid'
+        for i, h in enumerate(["Data Object", "Source System", "Volume Estimate", "Notes"]):
+            c = dmt.rows[0].cells[i]
+            _set_cell_bg(c, COLORS["dark_blue"])
+            p = c.paragraphs[0]
+            p.add_run(h).font.color.rgb = COLORS["white"]
+            p.runs[0].font.bold = True
+            p.runs[0].font.size = Pt(9)
+        for idx, d in enumerate(dm):
+            row = dmt.add_row()
+            bg = COLORS["light_grey"] if idx % 2 == 0 else COLORS["white"]
+            for j, key in enumerate(["object", "source", "volume_estimate", "notes"]):
+                c = row.cells[j]
+                _set_cell_bg(c, bg)
+                p = c.paragraphs[0]
+                p.add_run(d.get(key, "")).font.size = Pt(9)
+        doc.add_paragraph()
+
+    # 8. Non-Functional Requirements
+    _h1(doc, "8. Non-Functional Requirements")
+    nfr = sections.get("non_functional_requirements", {})
+    for area, text in nfr.items():
+        _h2(doc, area.replace("_", " ").title())
+        _body(doc, text)
+
+    # 9. Constraints and Assumptions
+    _h1(doc, "9. Constraints and Assumptions")
+    ca = sections.get("constraints_assumptions", {})
+    _h2(doc, "9.1 Constraints")
+    for c in ca.get("constraints", []):
+        _bullet(doc, c)
+    _h2(doc, "9.2 Assumptions")
+    for a in ca.get("assumptions", []):
+        _bullet(doc, a)
+
+    # 10. Open Issues
+    _h1(doc, "10. Open Issues and Risks")
+    issues = sections.get("open_issues", [])
+    if issues:
+        ot = doc.add_table(rows=1, cols=4)
+        ot.style = 'Table Grid'
+        for i, h in enumerate(["Issue ID", "Description", "Owner", "Priority"]):
+            c = ot.rows[0].cells[i]
+            _set_cell_bg(c, COLORS["dark_blue"])
+            p = c.paragraphs[0]
+            p.add_run(h).font.color.rgb = COLORS["white"]
+            p.runs[0].font.bold = True
+            p.runs[0].font.size = Pt(9)
+        for idx, issue in enumerate(issues):
+            row = ot.add_row()
+            bg = COLORS["light_red"] if issue.get("priority") == "High" else COLORS["light_grey"]
+            for j, key in enumerate(["id", "description", "owner", "priority"]):
+                c = row.cells[j]
+                _set_cell_bg(c, bg)
+                p = c.paragraphs[0]
+                p.add_run(issue.get(key, "")).font.size = Pt(9)
+
+    # Save
+    OUTPUT_DIR.mkdir(exist_ok=True)
+    filename = f"FRD_{company_name.replace(' ','_')}_{erp_system.replace(' ','_').replace('/','_')}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.docx"
+    filepath = OUTPUT_DIR / filename
+    doc.save(str(filepath))
+    return filename
+
+
+def create_fdd_document(content: dict, erp_system: str, company_name: str,
+                         project_name: str) -> str:
+    """Create a Word FDD document."""
+    doc = Document()
+    section = doc.sections[0]
+    section.page_width = Inches(8.5)
+    section.page_height = Inches(11)
+    section.left_margin = Inches(1)
+    section.right_margin = Inches(1)
+    section.top_margin = Inches(1)
+    section.bottom_margin = Inches(1)
+
+    sections = content.get("sections", {})
+    doc_title = content.get("document_title", "Functional Design Document")
+
+    _add_cover_page(doc, doc_title, erp_system + " Implementation", company_name, erp_system)
+    _add_header_footer(doc, project_name, doc_title, company_name)
+    _add_revision_table(doc)
+
+    _h1(doc, "Table of Contents")
+    _body(doc, "[Right-click → Update Field to generate Table of Contents]")
+    doc.add_page_break()
+
+    # Solution Overview
+    _h1(doc, "1. Solution Overview")
+    sol = sections.get("solution_overview", {})
+    _body(doc, sol.get("description", ""))
+    _h2(doc, "Key Design Decisions")
+    for d in sol.get("key_design_decisions", []):
+        _bullet(doc, d)
+    _h2(doc, "Architecture")
+    _body(doc, sol.get("architecture_description", ""))
+
+    # Business Process Design
+    _h1(doc, "2. Business Process Design")
+    processes = sections.get("business_process_design", [])
+    for proc in processes:
+        _h2(doc, f"{proc.get('process_id','')} — {proc.get('process_name','')}")
+        pt = doc.add_table(rows=5, cols=2)
+        pt.style = 'Table Grid'
+        fields = [("Module", "module"), ("Trigger", "trigger"),
+                  ("Process Owner", "process_owner"), ("Expected Outcome", "expected_outcome")]
+        for i, (lbl, key) in enumerate(fields):
+            lc, vc = pt.rows[i].cells
+            _set_cell_bg(lc, COLORS["light_blue"])
+            lc.paragraphs[0].add_run(lbl).font.bold = True
+            vc.paragraphs[0].add_run(proc.get(key, ""))
+        # Merge row for steps
+        step_row = pt.rows[4]
+        step_row.cells[0].merge(step_row.cells[1])
+        _set_cell_bg(step_row.cells[0], COLORS["light_grey"])
+        sp = step_row.cells[0].paragraphs[0]
+        sp.add_run("Process Steps:").font.bold = True
+        for step in proc.get("steps", []):
+            step_row.cells[0].add_paragraph(step)
+        doc.add_paragraph()
+
+    # Configuration Design
+    _h1(doc, "3. Configuration Design")
+    configs = sections.get("configuration_design", [])
+    if configs:
+        ct = doc.add_table(rows=1, cols=4)
+        ct.style = 'Table Grid'
+        for i, h in enumerate(["Module", "Area", "Setting", "Value / Justification"]):
+            c = ct.rows[0].cells[i]
+            _set_cell_bg(c, COLORS["dark_blue"])
+            p = c.paragraphs[0]
+            p.add_run(h).font.color.rgb = COLORS["white"]
+            p.runs[0].font.bold = True
+            p.runs[0].font.size = Pt(9)
+        for idx, cfg in enumerate(configs):
+            row = ct.add_row()
+            bg = COLORS["light_grey"] if idx % 2 == 0 else COLORS["white"]
+            for j, key in enumerate(["module", "area", "setting", "value"]):
+                c = row.cells[j]
+                _set_cell_bg(c, bg)
+                p = c.paragraphs[0]
+                p.add_run(cfg.get(key, "") + (f" | {cfg.get('justification','')}" if key == "value" else "")).font.size = Pt(9)
+        doc.add_paragraph()
+
+    # Workflow Design
+    _h1(doc, "4. Workflow and Approval Design")
+    workflows = sections.get("workflow_design", [])
+    for wf in workflows:
+        _h2(doc, wf.get("workflow_name", ""))
+        _h3(doc, f"Module: {wf.get('module','')} | Trigger: {wf.get('trigger','')}")
+        steps = wf.get("steps", [])
+        if steps:
+            wt = doc.add_table(rows=1, cols=4)
+            wt.style = 'Table Grid'
+            for i, h in enumerate(["Step", "Action", "Role", "Condition"]):
+                c = wt.rows[0].cells[i]
+                _set_cell_bg(c, COLORS["mid_blue"])
+                p = c.paragraphs[0]
+                p.add_run(h).font.color.rgb = COLORS["white"]
+                p.runs[0].font.bold = True
+                p.runs[0].font.size = Pt(9)
+            for s in steps:
+                row = wt.add_row()
+                if isinstance(s, dict):
+                    vals = [str(s.get("step","")), s.get("action",""), s.get("role",""), s.get("condition","")]
+                else:
+                    vals = [str(s), "", "", ""]
+                for j, val in enumerate(vals):
+                    p = row.cells[j].paragraphs[0]
+                    p.add_run(val).font.size = Pt(9)
+        doc.add_paragraph()
+
+    # Custom Developments
+    _h1(doc, "5. Custom Development Requirements")
+    devs = sections.get("custom_developments", [])
+    for dev in devs:
+        _h2(doc, f"{dev.get('id','')} — {dev.get('name','')}")
+        dt = doc.add_table(rows=7, cols=2)
+        dt.style = 'Table Grid'
+        dev_fields = [
+            ("Type", dev.get("type","")),
+            ("Purpose", dev.get("purpose","")),
+            ("FRD Reference", dev.get("frd_reference","")),
+            ("Technical Approach", dev.get("technical_approach","")),
+            ("Input", dev.get("input","")),
+            ("Output", dev.get("output","")),
+            ("Estimated Effort", f"{dev.get('estimated_effort_days',0)} days"),
+        ]
+        for i, (lbl, val) in enumerate(dev_fields):
+            if i < len(dt.rows):
+                lc, vc = dt.rows[i].cells
+                _set_cell_bg(lc, COLORS["light_blue"])
+                lc.paragraphs[0].add_run(lbl).font.bold = True
+                vc.paragraphs[0].add_run(str(val))
+        doc.add_paragraph()
+
+    # Integration Design
+    _h1(doc, "6. Integration Design")
+    integrations = sections.get("integration_design", [])
+    for intg in integrations:
+        _h2(doc, f"{intg.get('interface_id','')} — {intg.get('interface_name','')}")
+        _body(doc, f"Source: {intg.get('source_system','')} → Target: {intg.get('target_system','')} | {intg.get('direction','')} | {intg.get('frequency','')} | Tech: {intg.get('technology','')}")
+        mappings = intg.get("data_mapping", [])
+        if mappings:
+            _h3(doc, "Data Mapping")
+            mt = doc.add_table(rows=1, cols=3)
+            mt.style = 'Table Grid'
+            for i, h in enumerate(["Source Field", "Target Field", "Transformation"]):
+                c = mt.rows[0].cells[i]
+                _set_cell_bg(c, COLORS["mid_blue"])
+                p = c.paragraphs[0]
+                p.add_run(h).font.color.rgb = COLORS["white"]
+                p.runs[0].font.bold = True
+                p.runs[0].font.size = Pt(9)
+            for m in mappings:
+                row = mt.add_row()
+                for j, key in enumerate(["source_field", "target_field", "transformation"]):
+                    p = row.cells[j].paragraphs[0]
+                    p.add_run(m.get(key,"")).font.size = Pt(9)
+            doc.add_paragraph()
+
+    # Security Design
+    _h1(doc, "7. Security Design")
+    sec = sections.get("security_design", {})
+    _body(doc, sec.get("overview",""))
+    roles = sec.get("roles", [])
+    if roles:
+        rt = doc.add_table(rows=1, cols=4)
+        rt.style = 'Table Grid'
+        for i, h in enumerate(["Role Name", "Description", "Modules", "Access Level"]):
+            c = rt.rows[0].cells[i]
+            _set_cell_bg(c, COLORS["dark_blue"])
+            p = c.paragraphs[0]
+            p.add_run(h).font.color.rgb = COLORS["white"]
+            p.runs[0].font.bold = True
+            p.runs[0].font.size = Pt(9)
+        for idx, role in enumerate(roles):
+            row = rt.add_row()
+            bg = COLORS["light_grey"] if idx % 2 == 0 else COLORS["white"]
+            mods = role.get("modules", [])
+            if isinstance(mods, list):
+                mods_str = ", ".join(mods)
+            else:
+                mods_str = str(mods)
+            for j, (key, val) in enumerate([("role_name", role.get("role_name","")),
+                                            ("description", role.get("description","")),
+                                            ("modules", mods_str),
+                                            ("access_level", role.get("access_level",""))]):
+                c = row.cells[j]
+                _set_cell_bg(c, bg)
+                p = c.paragraphs[0]
+                p.add_run(val).font.size = Pt(9)
+        doc.add_paragraph()
+
+    # Cutover Design
+    _h1(doc, "8. Cutover Design")
+    co = sections.get("cutover_design", {})
+    _h2(doc, "8.1 Strategy")
+    _body(doc, co.get("strategy",""))
+    _h2(doc, "8.2 Cutover Sequence")
+    for step in co.get("sequence", []):
+        _bullet(doc, step)
+    _h2(doc, "8.3 Go/No-Go Criteria")
+    for criterion in co.get("go_no_go_criteria", []):
+        _bullet(doc, criterion)
+    _h2(doc, "8.4 Rollback Plan")
+    _body(doc, co.get("rollback_plan",""))
+
+    OUTPUT_DIR.mkdir(exist_ok=True)
+    filename = f"FDD_{company_name.replace(' ','_')}_{erp_system.replace(' ','_').replace('/','_')}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.docx"
+    filepath = OUTPUT_DIR / filename
+    doc.save(str(filepath))
+    return filename
+
+
+def create_training_manual(content: dict, erp_system: str, company_name: str,
+                            project_name: str, audience: str = "End User") -> str:
+    """Create a Word Training Manual."""
+    doc = Document()
+    section = doc.sections[0]
+    section.page_width = Inches(8.5)
+    section.page_height = Inches(11)
+    section.left_margin = Inches(1)
+    section.right_margin = Inches(1)
+    section.top_margin = Inches(1)
+    section.bottom_margin = Inches(1)
+
+    doc_title = content.get("document_title", f"{audience} Training Manual")
+    _add_cover_page(doc, doc_title, erp_system + " Training", company_name, erp_system)
+    _add_header_footer(doc, project_name, doc_title, company_name)
+
+    _h1(doc, "Training Manual Introduction")
+    _add_info_box(doc, "Purpose",
+                  f"This training manual provides step-by-step guidance for {audience}s on using {erp_system}. "
+                  f"Complete each module in order, practice the exercises, and refer to the Quick Reference Guide for daily use.")
+
+    modules = content.get("training_modules", [])
+    for mod in modules:
+        doc.add_page_break()
+        _h1(doc, f"Module {mod.get('module_number','')}: {mod.get('module_title','')}")
+
+        # Module header table
+        mt = doc.add_table(rows=3, cols=2)
+        mt.style = 'Table Grid'
+        for i, (lbl, key) in enumerate([("ERP Module", "erp_module"),
+                                          ("Duration", "duration_hours"),
+                                          ("Prerequisites", "prerequisites")]):
+            lc, vc = mt.rows[i].cells
+            _set_cell_bg(lc, COLORS["dark_blue"])
+            lc.paragraphs[0].add_run(lbl).font.color.rgb = COLORS["white"]
+            lc.paragraphs[0].runs[0].font.bold = True
+            val = mod.get(key, "")
+            if isinstance(val, list):
+                val = ", ".join(val)
+            elif key == "duration_hours":
+                val = f"{val} hour(s)"
+            vc.paragraphs[0].add_run(str(val))
+        doc.add_paragraph()
+
+        _h2(doc, "Learning Objectives")
+        for obj in mod.get("learning_objectives", []):
+            _bullet(doc, obj)
+
+        for sec in mod.get("sections", []):
+            _h2(doc, f"{sec.get('section_number','')} {sec.get('title','')}")
+            _body(doc, sec.get("content",""))
+
+            if sec.get("key_concepts"):
+                _h3(doc, "Key Concepts")
+                for kc in sec.get("key_concepts", []):
+                    _bullet(doc, kc)
+
+            steps = sec.get("step_by_step", [])
+            if steps:
+                _h3(doc, "Step-by-Step Instructions")
+                for step in steps:
+                    _bullet(doc, step)
+
+            tips = sec.get("tips_and_notes", [])
+            if tips:
+                _add_info_box(doc, "Tips & Notes", " | ".join(tips), "light_green")
+
+            errors = sec.get("common_errors", [])
+            if errors:
+                _add_info_box(doc, "Common Errors", " | ".join(errors), "light_red")
+
+        exercises = mod.get("practice_exercises", [])
+        if exercises:
+            _h2(doc, "Practice Exercises")
+            for ex in exercises:
+                _h3(doc, f"Exercise {ex.get('exercise_number','')}: {ex.get('title','')}")
+                _add_info_box(doc, "Scenario", ex.get("scenario",""), "light_blue")
+                for step in ex.get("steps", []):
+                    _bullet(doc, step)
+                _body(doc, f"Expected Result: {ex.get('expected_result','')}")
+
+        checks = mod.get("knowledge_check", [])
+        if checks:
+            _h2(doc, "Knowledge Check")
+            for i, q in enumerate(checks):
+                _h3(doc, f"Q{i+1}: {q.get('question','')}")
+                _body(doc, f"Answer: {q.get('answer','')}")
+
+    # Quick Reference Guide
+    doc.add_page_break()
+    _h1(doc, "Quick Reference Guide")
+    qrg = content.get("quick_reference_guide", [])
+    if qrg:
+        qt = doc.add_table(rows=1, cols=4)
+        qt.style = 'Table Grid'
+        for i, h in enumerate(["Task", "Menu Path", "Shortcut", "Notes"]):
+            c = qt.rows[0].cells[i]
+            _set_cell_bg(c, COLORS["dark_blue"])
+            p = c.paragraphs[0]
+            p.add_run(h).font.color.rgb = COLORS["white"]
+            p.runs[0].font.bold = True
+            p.runs[0].font.size = Pt(9)
+        for idx, item in enumerate(qrg):
+            row = qt.add_row()
+            bg = COLORS["light_grey"] if idx % 2 == 0 else COLORS["white"]
+            for j, key in enumerate(["task", "menu_path", "shortcut", "notes"]):
+                c = row.cells[j]
+                _set_cell_bg(c, bg)
+                p = c.paragraphs[0]
+                p.add_run(item.get(key,"")).font.size = Pt(9)
+        doc.add_paragraph()
+
+    # Glossary
+    doc.add_page_break()
+    _h1(doc, "Glossary")
+    glossary = content.get("glossary", [])
+    for g in glossary:
+        p = doc.add_paragraph()
+        run = p.add_run(g.get("term","") + ": ")
+        run.font.bold = True
+        run.font.size = Pt(10)
+        run.font.color.rgb = COLORS["dark_blue"]
+        p.add_run(g.get("definition","")).font.size = Pt(10)
+
+    OUTPUT_DIR.mkdir(exist_ok=True)
+    aud_short = audience.replace(" ","_")
+    filename = f"Training_Manual_{aud_short}_{company_name.replace(' ','_')}_{erp_system.replace(' ','_').replace('/','_')}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.docx"
+    filepath = OUTPUT_DIR / filename
+    doc.save(str(filepath))
+    return filename
+
+
+def create_project_charter(content: dict, erp_system: str, company_name: str,
+                            project_name: str) -> str:
+    """Create a Word Project Charter document."""
+    doc = Document()
+    section = doc.sections[0]
+    section.page_width = Inches(8.5)
+    section.page_height = Inches(11)
+    section.left_margin = Inches(1)
+    section.right_margin = Inches(1)
+    section.top_margin = Inches(1)
+    section.bottom_margin = Inches(1)
+
+    doc_title = content.get("document_title", "Project Charter")
+    _add_cover_page(doc, doc_title, erp_system + " Implementation", company_name, erp_system)
+    _add_header_footer(doc, project_name, doc_title, company_name)
+
+    sections = content.get("sections", {})
+
+    _h1(doc, "1. Project Overview")
+    po = sections.get("project_overview", {})
+    _body(doc, po.get("description",""))
+    _h2(doc, "1.1 Business Case")
+    _body(doc, po.get("business_case",""))
+    _h2(doc, "1.2 Strategic Alignment")
+    _body(doc, po.get("strategic_alignment",""))
+
+    _h1(doc, "2. Project Scope")
+    ps = sections.get("project_scope", {})
+    _h2(doc, "2.1 In Scope")
+    for item in ps.get("in_scope", []):
+        _bullet(doc, item)
+    _h2(doc, "2.2 Out of Scope")
+    for item in ps.get("out_of_scope", []):
+        _bullet(doc, item)
+    _h2(doc, "2.3 Key Deliverables")
+    for item in ps.get("deliverables", []):
+        _bullet(doc, item)
+
+    _h1(doc, "3. Project Objectives and Success Criteria")
+    for obj in sections.get("project_objectives", []):
+        _bullet(doc, obj)
+    _h2(doc, "Success Criteria")
+    for sc in sections.get("success_criteria", []):
+        _bullet(doc, sc)
+
+    _h1(doc, "4. Project Timeline")
+    timeline = sections.get("project_timeline", {})
+    _add_info_box(doc, "Target Go-Live", timeline.get("go_live_date","TBD"), "light_green")
+    phases = timeline.get("phases", [])
+    if phases:
+        pt = doc.add_table(rows=1, cols=3)
+        pt.style = 'Table Grid'
+        for i, h in enumerate(["Phase", "Duration (Weeks)", "Key Milestones"]):
+            c = pt.rows[0].cells[i]
+            _set_cell_bg(c, COLORS["dark_blue"])
+            p = c.paragraphs[0]
+            p.add_run(h).font.color.rgb = COLORS["white"]
+            p.runs[0].font.bold = True
+        for idx, ph in enumerate(phases):
+            row = pt.add_row()
+            bg = COLORS["light_grey"] if idx % 2 == 0 else COLORS["white"]
+            ms = ph.get("key_milestones",[])
+            ms_str = "\n".join(ms) if isinstance(ms, list) else str(ms)
+            for j, (key, val) in enumerate([("phase", ph.get("phase","")),
+                                             ("duration", str(ph.get("duration_weeks",""))),
+                                             ("milestones", ms_str)]):
+                c = row.cells[j]
+                _set_cell_bg(c, bg)
+                p = c.paragraphs[0]
+                p.add_run(val).font.size = Pt(9)
+        doc.add_paragraph()
+
+    _h1(doc, "5. Project Team")
+    team = sections.get("project_team", [])
+    if team:
+        tt = doc.add_table(rows=1, cols=4)
+        tt.style = 'Table Grid'
+        for i, h in enumerate(["Role", "Name", "Responsibility", "Time Commitment"]):
+            c = tt.rows[0].cells[i]
+            _set_cell_bg(c, COLORS["dark_blue"])
+            p = c.paragraphs[0]
+            p.add_run(h).font.color.rgb = COLORS["white"]
+            p.runs[0].font.bold = True
+        for idx, member in enumerate(team):
+            row = tt.add_row()
+            bg = COLORS["light_grey"] if idx % 2 == 0 else COLORS["white"]
+            for j, key in enumerate(["role","name","responsibility","time_commitment"]):
+                c = row.cells[j]
+                _set_cell_bg(c, bg)
+                p = c.paragraphs[0]
+                p.add_run(member.get(key,"")).font.size = Pt(9)
+        doc.add_paragraph()
+
+    _h1(doc, "6. Risks")
+    risks = sections.get("risks", [])
+    if risks:
+        rt = doc.add_table(rows=1, cols=5)
+        rt.style = 'Table Grid'
+        for i, h in enumerate(["ID", "Risk", "Probability", "Impact", "Mitigation"]):
+            c = rt.rows[0].cells[i]
+            _set_cell_bg(c, COLORS["dark_blue"])
+            p = c.paragraphs[0]
+            p.add_run(h).font.color.rgb = COLORS["white"]
+            p.runs[0].font.bold = True
+        for idx, risk in enumerate(risks):
+            row = rt.add_row()
+            bg = COLORS["light_red"] if risk.get("impact") == "High" else COLORS["light_grey"]
+            for j, key in enumerate(["id","risk","probability","impact","mitigation"]):
+                c = row.cells[j]
+                _set_cell_bg(c, bg)
+                p = c.paragraphs[0]
+                p.add_run(risk.get(key,"")).font.size = Pt(9)
+        doc.add_paragraph()
+
+    _h1(doc, "7. Assumptions and Constraints")
+    _h2(doc, "7.1 Assumptions")
+    for a in sections.get("assumptions", []):
+        _bullet(doc, a)
+    _h2(doc, "7.2 Constraints")
+    for c in sections.get("constraints", []):
+        _bullet(doc, c)
+
+    _h1(doc, "8. Approvals")
+    approvals = sections.get("approvals", [])
+    if approvals:
+        at = doc.add_table(rows=1, cols=4)
+        at.style = 'Table Grid'
+        for i, h in enumerate(["Role", "Name", "Signature", "Date"]):
+            c = at.rows[0].cells[i]
+            _set_cell_bg(c, COLORS["dark_blue"])
+            p = c.paragraphs[0]
+            p.add_run(h).font.color.rgb = COLORS["white"]
+            p.runs[0].font.bold = True
+        for appr in approvals:
+            row = at.add_row()
+            for j, key in enumerate(["role","name","signature","date"]):
+                p = row.cells[j].paragraphs[0]
+                p.add_run(appr.get(key,"")).font.size = Pt(10)
+
+    OUTPUT_DIR.mkdir(exist_ok=True)
+    filename = f"Project_Charter_{company_name.replace(' ','_')}_{erp_system.replace(' ','_').replace('/','_')}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.docx"
+    filepath = OUTPUT_DIR / filename
+    doc.save(str(filepath))
+    return filename
+
+
+def create_generic_document(content: dict, doc_type: str, erp_system: str,
+                             company_name: str, project_name: str) -> str:
+    """Generic Word document creator for Config Guide, Tech Spec, Gap Analysis, UAT Scripts, etc."""
+    doc = Document()
+    section = doc.sections[0]
+    section.page_width = Inches(8.5)
+    section.page_height = Inches(11)
+    section.left_margin = Inches(1)
+    section.right_margin = Inches(1)
+    section.top_margin = Inches(1)
+    section.bottom_margin = Inches(1)
+
+    doc_title = content.get("document_title", doc_type)
+    _add_cover_page(doc, doc_title, erp_system + " Implementation", company_name, erp_system)
+    _add_header_footer(doc, project_name, doc_title, company_name)
+    _add_revision_table(doc)
+
+    def render_value(val, depth=0):
+        if isinstance(val, str):
+            _body(doc, val)
+        elif isinstance(val, list):
+            for item in val:
+                if isinstance(item, dict):
+                    render_dict(item, depth + 1)
+                else:
+                    _bullet(doc, str(item), depth)
+        elif isinstance(val, dict):
+            render_dict(val, depth)
+
+    def render_dict(d: dict, depth=0):
+        for key, val in d.items():
+            label = key.replace("_", " ").title()
+            if depth == 0:
+                _h2(doc, label)
+            elif depth == 1:
+                _h3(doc, label)
+            else:
+                p = doc.add_paragraph()
+                run = p.add_run(label + ": ")
+                run.font.bold = True
+                run.font.size = Pt(10)
+            render_value(val, depth)
+
+    sections = content.get("sections", content)
+    if isinstance(sections, dict):
+        for i, (key, val) in enumerate(sections.items()):
+            label = key.replace("_", " ").title()
+            _h1(doc, f"{i+1}. {label}")
+            render_value(val)
+
+    OUTPUT_DIR.mkdir(exist_ok=True)
+    safe_type = doc_type.replace(" ", "_").replace("/", "_")
+    filename = f"{safe_type}_{company_name.replace(' ','_')}_{erp_system.replace(' ','_').replace('/','_')}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.docx"
+    filepath = OUTPUT_DIR / filename
+    doc.save(str(filepath))
+    return filename
