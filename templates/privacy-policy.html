@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — ERP Implementation Specialist AI</title>
+  <meta name="description" content="Privacy Policy for ERP Implementation Specialist AI — how we collect, use, and protect your data under UK GDPR." />
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy:    #0F1F3D;
+      --navy2:   #132B5E;
+      --blue:    #1A56DB;
+      --blue-lt: #3B82F6;
+      --cyan:    #06B6D4;
+      --green:   #10B981;
+      --bg:      #F8FAFC;
+      --surface: #FFFFFF;
+      --text:    #1E293B;
+      --muted:   #64748B;
+      --border:  #E2E8F0;
+      --radius:  12px;
+      --shadow:  0 4px 24px rgba(15,31,61,.08);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; font-size: 16px; }
+    body { font-family: 'Inter', sans-serif; color: var(--text); background: var(--bg); line-height: 1.6; }
+
+    /* NAV */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      background: rgba(15,31,61,.96); backdrop-filter: blur(16px);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 5%; height: 68px; border-bottom: 1px solid rgba(255,255,255,.06);
+    }
+    .nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .nav-logo-icon {
+      width: 36px; height: 36px; border-radius: 9px;
+      background: linear-gradient(135deg, var(--blue), var(--cyan));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; font-weight: 900; color: #fff;
+    }
+    .nav-logo-text { font-size: 15px; font-weight: 700; color: #fff; letter-spacing: -.3px; }
+    .nav-right { display: flex; align-items: center; gap: 14px; }
+    .nav-cta {
+      background: var(--blue); color: #fff; text-decoration: none;
+      padding: 9px 22px; border-radius: 8px; font-size: 14px; font-weight: 600;
+      transition: background .2s; white-space: nowrap;
+    }
+    .nav-cta:hover { background: var(--blue-lt); }
+
+    /* LEGAL CONTENT */
+    .legal-page { padding: 108px 5% 80px; }
+    .legal-inner { max-width: 800px; margin: 0 auto; }
+    .legal-header { margin-bottom: 48px; padding-bottom: 32px; border-bottom: 2px solid var(--border); }
+    .legal-tag { color: var(--blue); font-size: 13px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 10px; }
+    .legal-title { font-size: clamp(1.9rem,3vw,2.6rem); font-weight: 900; color: var(--navy); letter-spacing: -1px; line-height: 1.15; margin-bottom: 12px; }
+    .legal-meta { font-size: 14px; color: var(--muted); }
+
+    .legal-body h2 { font-size: 1.25rem; font-weight: 800; color: var(--navy); margin: 36px 0 12px; }
+    .legal-body h3 { font-size: 1rem; font-weight: 700; color: var(--navy); margin: 24px 0 8px; }
+    .legal-body p { font-size: 15px; color: var(--text); line-height: 1.8; margin-bottom: 14px; }
+    .legal-body ul { padding-left: 22px; margin-bottom: 14px; }
+    .legal-body ul li { font-size: 15px; color: var(--text); line-height: 1.8; margin-bottom: 6px; }
+    .legal-body a { color: var(--blue); text-decoration: underline; }
+    .legal-body a:hover { color: var(--blue-lt); }
+
+    .info-box {
+      background: rgba(26,86,219,.06); border: 1px solid rgba(26,86,219,.18);
+      border-left: 4px solid var(--blue); border-radius: 8px;
+      padding: 16px 20px; margin: 20px 0;
+    }
+    .info-box p { margin-bottom: 0; font-size: 14px; }
+
+    /* FOOTER */
+    footer { background: var(--navy); padding: 64px 5% 32px; border-top: 1px solid rgba(255,255,255,.06); }
+    .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 48px; margin-bottom: 48px; }
+    .footer-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+    .footer-logo-icon { width: 36px; height: 36px; border-radius: 9px; background: linear-gradient(135deg, var(--blue), var(--cyan)); display: flex; align-items: center; justify-content: center; font-weight: 900; color: #fff; font-size: 15px; }
+    .footer-logo-text { color: #fff; font-size: 14px; font-weight: 700; }
+    .footer-tagline { color: rgba(255,255,255,.4); font-size: 13px; line-height: 1.7; max-width: 250px; }
+    .footer-col h4 { color: rgba(255,255,255,.85); font-size: 13px; font-weight: 700; margin-bottom: 16px; letter-spacing: .4px; }
+    .footer-col ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .footer-col a { color: rgba(255,255,255,.4); font-size: 13px; text-decoration: none; transition: color .2s; }
+    .footer-col a:hover { color: rgba(255,255,255,.8); }
+    .footer-bottom { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(255,255,255,.06); padding-top: 24px; flex-wrap: wrap; gap: 12px; }
+    .footer-copy { color: rgba(255,255,255,.28); font-size: 12px; }
+    .footer-badges { display: flex; gap: 10px; flex-wrap: wrap; }
+    .footer-badge { background: rgba(255,255,255,.06); color: rgba(255,255,255,.4); font-size: 11px; font-weight: 600; padding: 4px 12px; border-radius: 100px; }
+
+    @media (max-width: 1024px) { .footer-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 640px) { .footer-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav role="navigation" aria-label="Main navigation">
+  <a href="/" class="nav-logo" aria-label="ERP Specialist AI — home">
+    <div class="nav-logo-icon">E</div>
+    <span class="nav-logo-text">ERP Specialist AI</span>
+  </a>
+  <div class="nav-right">
+    <a href="/app" class="nav-cta">Launch App →</a>
+  </div>
+</nav>
+
+<!-- CONTENT -->
+<main class="legal-page" id="main-content">
+  <div class="legal-inner">
+    <div class="legal-header">
+      <p class="legal-tag">Legal</p>
+      <h1 class="legal-title">Privacy Policy</h1>
+      <p class="legal-meta">Last updated: 5 November 2026 &nbsp;·&nbsp; Governing law: England &amp; Wales</p>
+    </div>
+
+    <div class="legal-body">
+
+      <div class="info-box">
+        <p><strong>Summary:</strong> We collect minimal data to deliver this service. Your business process descriptions are sent to Anthropic's Claude API for document generation. Generated documents are not stored on our servers. You have full rights under UK GDPR to access, correct, or delete your data.</p>
+      </div>
+
+      <h2>1. Who We Are</h2>
+      <p>ERP Implementation Specialist AI ("we", "us", "our") is the data controller for personal data processed through this website and application. This tool is an AI-powered document generation service for ERP implementation professionals.</p>
+      <p>Contact us regarding data privacy matters at: <a href="mailto:privacy@erp-specialist.com">privacy@erp-specialist.com</a> or via the contact form on our website.</p>
+
+      <h2>2. Data We Collect</h2>
+      <h3>2.1 Data you provide directly</h3>
+      <ul>
+        <li><strong>Name and email address</strong> — if you use a contact or registration form on this website</li>
+        <li><strong>Company name</strong> — entered in the document generation wizard</li>
+        <li><strong>Business process descriptions</strong> — the text you enter to describe your ERP implementation context</li>
+        <li><strong>Uploaded documents</strong> — files you optionally upload to enrich document generation context (processed in memory only; not stored)</li>
+      </ul>
+      <h3>2.2 Data collected automatically</h3>
+      <ul>
+        <li><strong>Usage data</strong> — pages visited, documents generated, timestamps</li>
+        <li><strong>Technical data</strong> — IP address, browser type, operating system (collected in server logs)</li>
+        <li><strong>Session cookies</strong> — temporary identifiers to maintain your session while using the app</li>
+      </ul>
+
+      <h2>3. How We Use Your Data</h2>
+      <ul>
+        <li><strong>Service delivery</strong> — to process your document generation requests and return results</li>
+        <li><strong>Service improvement</strong> — to understand how the tool is used and identify areas for improvement</li>
+        <li><strong>Security</strong> — to detect and prevent abuse, fraud, and security incidents</li>
+        <li><strong>Legal compliance</strong> — to fulfil our obligations under applicable law</li>
+      </ul>
+
+      <h2>4. Legal Basis for Processing</h2>
+      <p>We process your data on the following legal bases under UK GDPR Article 6:</p>
+      <ul>
+        <li><strong>Contract performance</strong> (Art. 6(1)(b)) — processing necessary to deliver the service you have requested</li>
+        <li><strong>Legitimate interests</strong> (Art. 6(1)(f)) — service improvement, security monitoring, and fraud prevention</li>
+        <li><strong>Legal obligation</strong> (Art. 6(1)(c)) — where processing is required by law</li>
+      </ul>
+
+      <h2>5. Third Parties</h2>
+      <h3>5.1 Anthropic Claude API</h3>
+      <p>When you generate documents, your business process description, company name, and selected configuration data are transmitted to Anthropic PBC's Claude API for AI processing. Anthropic processes this data as a data processor acting on our behalf. Anthropic's processing is subject to <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noopener">Anthropic's Privacy Policy</a>. By default, Anthropic does not use API data to train models.</p>
+      <h3>5.2 Google Fonts</h3>
+      <p>This website loads the Inter typeface from Google Fonts (fonts.googleapis.com). When your browser requests these font files, Google may process your IP address. We do not store or control this data. See <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google's Privacy Policy</a>.</p>
+      <p>We do not use any advertising networks, analytics trackers, or social media pixels.</p>
+
+      <h2>6. Data Retention</h2>
+      <ul>
+        <li><strong>Server access logs</strong> — retained for 90 days, then automatically deleted</li>
+        <li><strong>Generated documents</strong> — not stored on our servers; documents are generated and returned directly to your browser for download</li>
+        <li><strong>Uploaded files</strong> — processed in memory during your session only; not written to permanent storage</li>
+        <li><strong>Contact form data</strong> — retained for up to 2 years to handle follow-up queries</li>
+      </ul>
+
+      <h2>7. Your Rights Under UK GDPR</h2>
+      <p>You have the following rights regarding your personal data:</p>
+      <ul>
+        <li><strong>Right of access</strong> — request a copy of personal data we hold about you</li>
+        <li><strong>Right to rectification</strong> — request correction of inaccurate data</li>
+        <li><strong>Right to erasure</strong> — request deletion of your data ("right to be forgotten")</li>
+        <li><strong>Right to restrict processing</strong> — request that we limit how we use your data</li>
+        <li><strong>Right to data portability</strong> — request your data in a structured, machine-readable format</li>
+        <li><strong>Right to object</strong> — object to processing based on legitimate interests</li>
+      </ul>
+      <p>To exercise any of these rights, contact us at <a href="mailto:privacy@erp-specialist.com">privacy@erp-specialist.com</a>. We will respond within 30 days. You also have the right to lodge a complaint with the <a href="https://ico.org.uk" target="_blank" rel="noopener">Information Commissioner's Office (ICO)</a>.</p>
+
+      <h2>8. Cookies</h2>
+      <p>We use essential session cookies to maintain your session while using the app. We do not use advertising or tracking cookies. See our <a href="/cookie-policy">Cookie Policy</a> for full details.</p>
+
+      <h2>9. Data Security</h2>
+      <p>We implement appropriate technical and organisational measures to protect your data, including HTTPS encryption for all data in transit, security headers (Content Security Policy, HSTS), and rate limiting. No system is 100% secure; if you become aware of any security issue, please contact us immediately.</p>
+
+      <h2>10. Changes to This Policy</h2>
+      <p>We may update this Privacy Policy from time to time. The "Last updated" date at the top of this page reflects when changes were last made. Continued use of the service after changes constitutes acceptance of the updated policy.</p>
+
+      <h2>11. Contact</h2>
+      <p>For any privacy-related queries: <a href="mailto:privacy@erp-specialist.com">privacy@erp-specialist.com</a></p>
+
+    </div>
+  </div>
+</main>
+
+<!-- FOOTER -->
+<footer>
+  <div style="max-width:1200px;margin:0 auto;">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-logo">
+          <div class="footer-logo-icon">E</div>
+          <span class="footer-logo-text">ERP Implementation Specialist AI</span>
+        </div>
+        <p class="footer-tagline">AI-powered ERP documentation platform. Built on the WAT framework — Workflows, Agents, Tools.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Platform</h4>
+        <ul>
+          <li><a href="/app">Document Generator</a></li>
+          <li><a href="/app">Solution Recommender</a></li>
+          <li><a href="/app">Integration Advisor</a></li>
+          <li><a href="/app">Error Reference</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Legal</h4>
+        <ul>
+          <li><a href="/privacy-policy">Privacy Policy</a></li>
+          <li><a href="/terms">Terms &amp; Conditions</a></li>
+          <li><a href="/cookie-policy">Cookie Policy</a></li>
+          <li><a href="/refund-policy">Refund Policy</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>ERP Systems</h4>
+        <ul>
+          <li><a href="/app">SAP S/4HANA</a></li>
+          <li><a href="/app">Microsoft Dynamics 365</a></li>
+          <li><a href="/app">Oracle Fusion Cloud</a></li>
+          <li><a href="/app">Workday</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span class="footer-copy">© 2026 ERP Implementation Specialist AI · Built with the WAT Framework</span>
+      <div class="footer-badges">
+        <span class="footer-badge">Anthropic Claude</span>
+        <span class="footer-badge">Flask</span>
+        <span class="footer-badge">UK GDPR Compliant</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- Cookie Consent Banner -->
+<div id="cookie-banner" style="display:none;position:fixed;bottom:0;left:0;right:0;background:#0F1F3D;border-top:1px solid rgba(255,255,255,.12);padding:16px 5%;display:flex;align-items:center;justify-content:space-between;gap:16px;z-index:9999;flex-wrap:wrap;">
+  <p style="color:rgba(255,255,255,.8);font-size:13px;margin:0;flex:1;min-width:200px;">
+    We use essential cookies to run this service and Google Fonts for typography. See our
+    <a href="/cookie-policy" style="color:#06B6D4;text-decoration:underline;">Cookie Policy</a>.
+  </p>
+  <div style="display:flex;gap:10px;flex-shrink:0;">
+    <button onclick="setCookieConsent('declined')" style="background:transparent;border:1px solid rgba(255,255,255,.3);color:rgba(255,255,255,.7);padding:8px 18px;border-radius:7px;cursor:pointer;font-size:13px;">Decline optional</button>
+    <button onclick="setCookieConsent('accepted')" style="background:#1A56DB;border:none;color:#fff;padding:8px 18px;border-radius:7px;cursor:pointer;font-size:13px;font-weight:600;">Accept</button>
+  </div>
+</div>
+<script>
+(function(){
+  var b=document.getElementById('cookie-banner');
+  if(!localStorage.getItem('cookie-consent') && b){ b.style.display='flex'; }
+  window.setCookieConsent=function(v){
+    localStorage.setItem('cookie-consent',v);
+    if(b) b.style.display='none';
+  };
+})();
+</script>
+</body>
+</html>

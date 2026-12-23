@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ERP Implementation Specialist | Document Generator</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+<!-- ═══ SIDEBAR ════════════════════════════════════════════════════════════════ -->
+<aside class="sidebar">
+  <!-- Logo — links back to the marketing website -->
+  <a href="/" style="text-decoration:none;" title="Back to home">
+    <div class="sidebar-logo" style="cursor:pointer;">
+      <div class="logo-icon">⚙</div>
+      <div class="logo-text">
+        <span class="logo-main">ERP Specialist</span>
+        <span class="logo-sub">← Back to Home</span>
+      </div>
+    </div>
+  </a>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">SUPPORTED PLATFORMS</div>
+
+    <div id="erp-sidebar-list" class="erp-list">
+      {% for name, info in erp_systems.items() %}
+      <div class="erp-sidebar-item" data-erp="{{ name }}" onclick="selectErpFromSidebar('{{ name }}')">
+        <span class="erp-sidebar-icon">{{ info.get('icon','🔵') }}</span>
+        <div class="erp-sidebar-info">
+          <span class="erp-sidebar-name">{{ name }}</span>
+          <span class="erp-sidebar-cat">{{ info.get('category','') }}</span>
+        </div>
+      </div>
+      {% endfor %}
+      <!-- Other / Custom ERP in sidebar -->
+      <div class="erp-sidebar-item" data-erp="Other" onclick="selectErpFromSidebar('Other')">
+        <span class="erp-sidebar-icon">✏️</span>
+        <div class="erp-sidebar-info">
+          <span class="erp-sidebar-name">Other / Custom</span>
+          <span class="erp-sidebar-cat">Any ERP Platform</span>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- AI Tools -->
+  <div style="padding:8px 16px 4px;">
+    <div style="font-size:10px;font-weight:700;color:rgba(255,255,255,.4);letter-spacing:1.2px;text-transform:uppercase;margin-bottom:8px;">AI TOOLS</div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <button onclick="openRecommender()" style="width:100%;background:linear-gradient(135deg,#1A56DB,#3B82F6);color:#fff;border:none;padding:11px 16px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:8px;justify-content:center;position:relative;">
+        📊 Solution Recommender
+      </button>
+      <button onclick="openIntegrations()" style="width:100%;background:linear-gradient(135deg,#059669,#10B981);color:#fff;border:none;padding:11px 16px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:8px;justify-content:center;position:relative;">
+        🔗 Integrations Advisor
+        <span style="background:rgba(255,255,255,.25);font-size:8px;padding:1px 5px;border-radius:4px;font-weight:800;letter-spacing:.5px;">NEW</span>
+      </button>
+      <button onclick="openErrorLookup()" style="width:100%;background:linear-gradient(135deg,#DC2626,#EF4444);color:#fff;border:none;padding:11px 16px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:8px;justify-content:center;position:relative;">
+        ⚠️ Error Reference
+        <span style="background:rgba(255,255,255,.25);font-size:8px;padding:1px 5px;border-radius:4px;font-weight:800;letter-spacing:.5px;">NEW</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="sidebar-footer-info">
+      <span>{{ erp_systems|length + 1 }} ERP Systems</span>
+      <span>•</span>
+      <span>{{ document_types|length }} Doc Types</span>
+    </div>
+    <div class="sidebar-footer-powered">
+      Powered by Claude AI
+    </div>
+  </div>
+</aside>
+
+<!-- ═══ MAIN CONTENT ════════════════════════════════════════════════════════════ -->
+<main class="main-content">
+
+  <!-- API Key Warning — hidden by JS if key is present -->
+  <div class="api-warning" id="api-warning" style="display:none;flex-direction:column;gap:12px;">
+    <div style="display:flex;align-items:flex-start;gap:12px;">
+      <span style="font-size:20px;flex-shrink:0;">⚠️</span>
+      <div>
+        <strong>API Key Not Configured</strong> — Document generation requires a valid Anthropic API key.<br>
+        <span style="opacity:.8;font-size:13px;">Enter your key below and click Save — no restart needed. <a href="https://console.anthropic.com" target="_blank" style="color:#93C5FD;">Get your key at console.anthropic.com →</a></span>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+      <input
+        id="api-key-input"
+        type="password"
+        placeholder="sk-ant-api03-..."
+        style="flex:1;min-width:260px;padding:10px 14px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;font-size:14px;font-family:monospace;outline:none;"
+      />
+      <button onclick="saveApiKey()" style="padding:10px 22px;background:#1A56DB;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;">
+        Save Key
+      </button>
+      <span id="api-key-status" style="font-size:13px;"></span>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="page-header">
+    <div class="header-left">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+        <a href="/" style="font-size:12px;color:#64748B;text-decoration:none;font-weight:600;display:flex;align-items:center;gap:4px;" onmouseover="this.style.color='#1A56DB'" onmouseout="this.style.color='#64748B'">← Home</a>
+        <span style="color:#CBD5E1;font-size:12px;">/</span>
+        <span style="font-size:12px;color:#374151;font-weight:600;">Document Generator</span>
+      </div>
+      <h1 class="page-title">ERP Implementation Document Generator</h1>
+      <p class="page-subtitle">Transform business processes into professional implementation documentation for any ERP system</p>
+    </div>
+    <div class="header-right">
+      <div class="header-badges">
+        <span class="badge badge-word">📄 Word</span>
+        <span class="badge badge-excel">📊 Excel</span>
+        <span class="badge badge-ai">🤖 AI-Powered</span>
+        <span class="badge" style="background:rgba(5,150,105,.12);color:#059669;border:1px solid rgba(5,150,105,.25);">🔗 Integrations</span>
+        <span class="badge" style="background:rgba(220,38,38,.1);color:#DC2626;border:1px solid rgba(220,38,38,.2);">⚠️ Error Ref</span>
+        <span class="badge" style="background:rgba(124,58,237,.1);color:#7C3AED;border:1px solid rgba(124,58,237,.2);">📋 ISO / Compliance</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Step Progress ─────────────────────────────────────────────────────── -->
+  <div class="step-progress">
+    <div class="step active" id="step-indicator-1">
+      <div class="step-num">1</div>
+      <div class="step-label">Select ERP</div>
+    </div>
+    <div class="step-connector"></div>
+    <div class="step" id="step-indicator-2">
+      <div class="step-num">2</div>
+      <div class="step-label">Choose Modules</div>
+    </div>
+    <div class="step-connector"></div>
+    <div class="step" id="step-indicator-3">
+      <div class="step-num">3</div>
+      <div class="step-label">Project Details</div>
+    </div>
+    <div class="step-connector"></div>
+    <div class="step" id="step-indicator-4">
+      <div class="step-num">4</div>
+      <div class="step-label">Documents</div>
+    </div>
+    <div class="step-connector"></div>
+    <div class="step" id="step-indicator-5">
+      <div class="step-num">5</div>
+      <div class="step-label">Generate</div>
+    </div>
+  </div>
+
+  <!-- ── STEP 1: ERP Selection ─────────────────────────────────────────────── -->
+  <section class="form-section active" id="step-1">
+    <div class="section-header">
+      <div class="section-icon">🔧</div>
+      <div>
+        <h2>Step 1: Select Your ERP System</h2>
+        <p>Choose the ERP platform you are implementing</p>
+      </div>
+    </div>
+
+    <div class="erp-grid" id="erp-grid">
+      {% for name, info in erp_systems.items() %}
+      <div class="erp-card" data-erp="{{ name }}" onclick="selectErp('{{ name }}')">
+        <div class="erp-card-icon">{{ info.get('icon','🔵') }}</div>
+        <div class="erp-card-name">{{ name }}</div>
+        <div class="erp-card-meta">
+          <span class="erp-card-cat">{{ info.get('category','') }}</span>
+          <span class="erp-card-modules">{{ info['modules']|length }} modules</span>
+        </div>
+        <div class="erp-card-method">{{ info['methodology'] }}</div>
+      </div>
+      {% endfor %}
+      <!-- Other / Custom ERP -->
+      <div class="erp-card" data-erp="Other" onclick="selectErp('Other')" id="erp-card-other">
+        <div class="erp-card-icon">✏️</div>
+        <div class="erp-card-name">Other</div>
+        <div class="erp-card-meta">
+          <span class="erp-card-cat">Custom</span>
+          <span class="erp-card-modules">Free type</span>
+        </div>
+        <div class="erp-card-method">Any ERP / Platform</div>
+      </div>
+    </div>
+
+    <!-- Custom ERP name input — shown only when "Other" is selected -->
+    <div id="other-erp-input" style="display:none;margin-top:16px;padding:20px;background:#F8FAFC;border:2px dashed #CBD5E1;border-radius:12px;">
+      <label style="font-size:13px;font-weight:700;color:#374151;display:block;margin-bottom:8px;">Enter your ERP / Platform name</label>
+      <input id="other-erp-name" type="text" placeholder="e.g. Sage 300, Unit4, Acumatica, SAP Business One…"
+        style="width:100%;padding:12px 16px;border:2px solid #CBD5E1;border-radius:10px;font-size:15px;outline:none;transition:border-color .2s;box-sizing:border-box;"
+        oninput="confirmOtherErp(this.value)"
+        onfocus="this.style.borderColor='#1A56DB'"
+        onblur="this.style.borderColor='#CBD5E1'" />
+      <p style="font-size:12px;color:#94A3B8;margin-top:8px;">The AI will generate documents tailored to this platform using best-practice ERP implementation standards.</p>
+    </div>
+
+    <div class="step-nav">
+      <button class="btn btn-primary" onclick="goToStep(2)" id="step1-next" disabled>
+        Next: Choose Modules →
+      </button>
+    </div>
+  </section>
+
+  <!-- ── STEP 2: Module Selection ──────────────────────────────────────────── -->
+  <section class="form-section" id="step-2">
+    <div class="section-header">
+      <div class="section-icon">📦</div>
+      <div>
+        <h2>Step 2: Select Modules in Scope</h2>
+        <p id="step2-erp-label">Choose the modules for your implementation</p>
+      </div>
+    </div>
+
+    <div class="module-controls">
+      <button class="btn btn-sm btn-outline" onclick="selectAllModules()">Select All</button>
+      <button class="btn btn-sm btn-outline" onclick="clearAllModules()">Clear All</button>
+      <span class="module-count" id="module-count">0 modules selected</span>
+    </div>
+
+    <div class="module-grid" id="module-grid">
+      <!-- Populated by JS -->
+    </div>
+
+    <div class="step-nav">
+      <button class="btn btn-outline" onclick="goToStep(1)">← Back</button>
+      <button class="btn btn-primary" onclick="goToStep(3)" id="step2-next" disabled>
+        Next: Project Details →
+      </button>
+    </div>
+  </section>
+
+  <!-- ── STEP 3: Project Details ───────────────────────────────────────────── -->
+  <section class="form-section" id="step-3">
+    <div class="section-header">
+      <div class="section-icon">🏢</div>
+      <div>
+        <h2>Step 3: Project Details</h2>
+        <p>Tell us about the company and business processes</p>
+      </div>
+    </div>
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label required">Company / Organization Name</label>
+        <input type="text" id="company-name" class="form-input"
+               placeholder="e.g., Acme Manufacturing Corp" />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label required">Project Name</label>
+        <input type="text" id="project-name" class="form-input"
+               placeholder="e.g., SAP S/4HANA Go-Live 2025" />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label required">Company Size</label>
+        <select id="company-size" class="form-select">
+          <option value="">Select company size...</option>
+          {% for size in company_sizes %}
+          <option value="{{ size }}">{{ size }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label required">Industry</label>
+        <select id="industry" class="form-select">
+          <option value="">Select industry...</option>
+          {% for ind in industries %}
+          <option value="{{ ind }}">{{ ind }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group form-group-full">
+        <label class="form-label required">Business Process Description</label>
+        <p class="form-help">Describe your business processes, current challenges, and what you want to achieve with this ERP implementation. The more detail you provide, the more tailored and specific the documents will be.</p>
+        <textarea id="business-process" class="form-textarea" rows="8"
+                  placeholder="Example: We are a mid-size discrete manufacturer implementing SAP S/4HANA to replace our legacy ERP system. Our key challenges include: (1) Manual financial month-end close taking 10+ days, (2) No real-time inventory visibility across 3 warehouses, (3) Disconnected procurement and production planning processes, (4) Manual payroll processing with frequent errors. We need to automate procure-to-pay, order-to-cash, and plan-to-produce processes. We have 150 users across finance, operations, supply chain, and HR departments..."></textarea>
+        <div class="char-count" id="char-count">0 characters</div>
+
+        <!-- ── Document Upload ── -->
+        <div style="margin-top:16px;border:2px dashed #CBD5E1;border-radius:12px;padding:20px;background:#F8FAFC;">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+            <span style="font-size:24px;">📎</span>
+            <div>
+              <div style="font-size:14px;font-weight:700;color:#1E293B;">Upload Supporting Document (Optional)</div>
+              <div style="font-size:12px;color:#64748B;">Upload a Word, PDF, or Excel file — its content will be added to your business process description automatically</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <label for="doc-upload" style="background:#fff;border:1px solid #CBD5E1;color:#374151;padding:9px 18px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;transition:border-color .2s;" onmouseover="this.style.borderColor='#1A56DB'" onmouseout="this.style.borderColor='#CBD5E1'">
+              📂 Choose File
+            </label>
+            <input type="file" id="doc-upload" accept=".docx,.doc,.pdf,.xlsx,.xls,.csv,.txt" style="display:none;" onchange="handleDocumentUpload(this)" />
+            <div id="upload-status" style="font-size:13px;color:#64748B;display:flex;align-items:center;gap:8px;">
+              <span>Supported: .docx .pdf .xlsx .xls .csv .txt (max 20MB)</span>
+            </div>
+          </div>
+          <div id="upload-result" style="display:none;margin-top:12px;background:#ECFDF5;border:1px solid #6EE7B7;border-radius:8px;padding:10px 14px;font-size:13px;color:#065F46;">
+          </div>
+          <div id="upload-error" style="display:none;margin-top:12px;background:#FEF2F2;border:1px solid #FCA5A5;border-radius:8px;padding:10px 14px;font-size:13px;color:#991B1B;">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-nav">
+      <button class="btn btn-outline" onclick="goToStep(2)">← Back</button>
+      <button class="btn btn-primary" onclick="goToStep(4)" id="step3-next" disabled>
+        Next: Select Documents →
+      </button>
+    </div>
+  </section>
+
+  <!-- ── STEP 4: Document Type Selection ───────────────────────────────────── -->
+  <section class="form-section" id="step-4">
+    <div class="section-header">
+      <div class="section-icon">📋</div>
+      <div>
+        <h2>Step 4: Select Document Types</h2>
+        <p>Choose which documents to generate for your implementation</p>
+      </div>
+    </div>
+
+    <div class="doc-type-groups">
+
+      <!-- ── Pillar 1: Consultation & Assessment ── -->
+      <div class="doc-group">
+        <div class="doc-group-header" style="border-left:4px solid #F59E0B;padding-left:12px;">
+          <span class="doc-group-icon">🎯</span>
+          <span class="doc-group-title">Pillar 1 — Consultation &amp; Assessment</span>
+          <button class="btn btn-xs btn-outline" onclick="selectDocGroup('1_consultation')">Select</button>
+        </div>
+        <div class="doc-type-grid">
+          {% for key, dt in document_types.items() %}
+          {% if dt.get('pillar') == '1_consultation' %}
+          <div class="doc-type-card" data-doc="{{ key }}" data-format="word" data-pillar="1_consultation" onclick="toggleDocType('{{ key }}')">
+            <div class="doc-card-check"><span class="checkmark">✓</span></div>
+            <div class="doc-card-icon">{{ dt.icon }}</div>
+            <div class="doc-card-name">{{ dt.name }}</div>
+            <div class="doc-card-desc">{{ dt.description }}</div>
+          </div>
+          {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- ── Pillar 2: Implementation Delivery ── -->
+      <div class="doc-group">
+        <div class="doc-group-header" style="border-left:4px solid #1A56DB;padding-left:12px;">
+          <span class="doc-group-icon">🔧</span>
+          <span class="doc-group-title">Pillar 2 — Implementation Delivery</span>
+          <button class="btn btn-xs btn-outline" onclick="selectDocGroup('2_implementation')">Select All</button>
+        </div>
+        <div class="doc-type-grid">
+          {% for key, dt in document_types.items() %}
+          {% if dt.get('pillar') == '2_implementation' %}
+          <div class="doc-type-card" data-doc="{{ key }}" data-format="word" data-pillar="2_implementation" onclick="toggleDocType('{{ key }}')">
+            <div class="doc-card-check"><span class="checkmark">✓</span></div>
+            <div class="doc-card-icon">{{ dt.icon }}</div>
+            <div class="doc-card-name">{{ dt.name }}</div>
+            <div class="doc-card-desc">{{ dt.description }}</div>
+          </div>
+          {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- ── Pillar 3: Migration & AI Adoption ── -->
+      <div class="doc-group">
+        <div class="doc-group-header" style="border-left:4px solid #10B981;padding-left:12px;">
+          <span class="doc-group-icon">🚀</span>
+          <span class="doc-group-title">Pillar 3 — Migration &amp; AI Adoption</span>
+          <button class="btn btn-xs btn-outline" onclick="selectDocGroup('3_migration')">Select All</button>
+        </div>
+        <div class="doc-type-grid">
+          {% for key, dt in document_types.items() %}
+          {% if dt.get('pillar') == '3_migration' %}
+          <div class="doc-type-card" data-doc="{{ key }}" data-format="word" data-pillar="3_migration" onclick="toggleDocType('{{ key }}')">
+            <div class="doc-card-check"><span class="checkmark">✓</span></div>
+            <div class="doc-card-icon">{{ dt.icon }}</div>
+            <div class="doc-card-name">{{ dt.name }}</div>
+            <div class="doc-card-desc">{{ dt.description }}</div>
+          </div>
+          {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- ── Pillar 4: Training & Support ── -->
+      <div class="doc-group">
+        <div class="doc-group-header" style="border-left:4px solid #8B5CF6;padding-left:12px;">
+          <span class="doc-group-icon">🏥</span>
+          <span class="doc-group-title">Pillar 4 — Training &amp; Support</span>
+          <button class="btn btn-xs btn-outline" onclick="selectDocGroup('4_training')">Select All</button>
+        </div>
+        <div class="doc-type-grid">
+          {% for key, dt in document_types.items() %}
+          {% if dt.get('pillar') == '4_training' %}
+          <div class="doc-type-card" data-doc="{{ key }}" data-format="word" data-pillar="4_training" onclick="toggleDocType('{{ key }}')">
+            <div class="doc-card-check"><span class="checkmark">✓</span></div>
+            <div class="doc-card-icon">{{ dt.icon }}</div>
+            <div class="doc-card-name">{{ dt.name }}</div>
+            <div class="doc-card-desc">{{ dt.description }}</div>
+          </div>
+          {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- ── Excel Workbooks ── -->
+      <div class="doc-group">
+        <div class="doc-group-header">
+          <span class="doc-group-icon">📊</span>
+          <span class="doc-group-title">Excel Workbooks (.xlsx)</span>
+          <button class="btn btn-xs btn-outline" onclick="selectDocGroup('excel')">Select All Excel</button>
+        </div>
+        <div class="doc-type-grid">
+          {% for key, dt in document_types.items() %}
+          {% if dt.format == 'excel' %}
+          <div class="doc-type-card" data-doc="{{ key }}" data-format="excel" data-pillar="excel" onclick="toggleDocType('{{ key }}')">
+            <div class="doc-card-check"><span class="checkmark">✓</span></div>
+            <div class="doc-card-icon">{{ dt.icon }}</div>
+            <div class="doc-card-name">{{ dt.name }}</div>
+            <div class="doc-card-desc">{{ dt.description }}</div>
+          </div>
+          {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+
+    </div>
+
+    <div class="selected-docs-summary" id="selected-docs-summary">
+      <span class="selected-docs-count" id="selected-docs-count">0 documents selected</span>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-sm btn-outline" onclick="selectDocGroup('1_consultation');selectDocGroup('2_implementation');selectDocGroup('3_migration');selectDocGroup('4_training');selectDocGroup('excel')">Select All 24</button>
+        <button class="btn btn-sm" style="background:#F1F5F9;color:#374151;border:none;" onclick="state.selectedDocTypes=[];document.querySelectorAll('.doc-type-card').forEach(c=>c.classList.remove('selected'));updateDocCount()">Clear All</button>
+      </div>
+    </div>
+
+    <div class="step-nav">
+      <button class="btn btn-outline" onclick="goToStep(3)">← Back</button>
+      <button class="btn btn-primary" onclick="goToStep(5)" id="step4-next" disabled>
+        Next: Review & Generate →
+      </button>
+    </div>
+  </section>
+
+  <!-- ── STEP 5: Review & Generate ─────────────────────────────────────────── -->
+  <section class="form-section" id="step-5">
+    <div class="section-header">
+      <div class="section-icon">🚀</div>
+      <div>
+        <h2>Step 5: Review & Generate Documents</h2>
+        <p>Review your selections and start document generation</p>
+      </div>
+    </div>
+
+    <!-- Review Summary -->
+    <div class="review-grid" id="review-grid">
+      <!-- Populated by JS -->
+    </div>
+
+    <!-- Estimated Time -->
+    <div class="estimate-box" id="estimate-box">
+      <div class="estimate-icon">⏱️</div>
+      <div class="estimate-text">
+        <strong>Estimated Generation Time:</strong>
+        <span id="estimate-time">Calculating...</span>
+      </div>
+    </div>
+
+    <!-- Generate Button -->
+    <div class="generate-section">
+      <button class="btn btn-generate" onclick="startGeneration()" id="generate-btn">
+        <span class="btn-icon">⚡</span>
+        Generate All Documents
+      </button>
+      <p class="generate-note">Documents are generated in parallel using Claude AI — a full set of 24 across all four delivery pillars (including D365 CRM, CCaaS, and Microsoft Copilot documents) typically completes in 4–12 minutes.</p>
+    </div>
+
+    <!-- Progress Section (hidden until generation starts) -->
+    <div class="progress-section" id="progress-section" style="display:none">
+      <div class="progress-header">
+        <h3>Generating Documents in Parallel...</h3>
+        <div class="progress-stats">
+          <span id="progress-current">0</span> / <span id="progress-total">0</span>
+        </div>
+      </div>
+      <div class="progress-bar-container">
+        <div class="progress-bar" id="progress-bar" style="width:0%"></div>
+      </div>
+      <div class="progress-task" id="progress-task">Initializing...</div>
+
+      <!-- Generated Files List -->
+      <div class="generated-files" id="generated-files" style="display:none">
+        <h3>Generated Documents</h3>
+        <div class="files-grid" id="files-grid">
+          <!-- Populated dynamically -->
+        </div>
+        <div class="download-all-section">
+          <button class="btn btn-success" onclick="downloadAll()" id="download-all-btn" style="display:none">
+            📦 Download All as ZIP
+          </button>
+        </div>
+      </div>
+
+      <!-- Error Log -->
+      <div class="error-log" id="error-log" style="display:none">
+        <h4>⚠️ Errors During Generation</h4>
+        <div id="error-list"></div>
+      </div>
+    </div>
+
+    <div class="step-nav">
+      <button class="btn btn-outline" onclick="goToStep(4)" id="back-to-4">← Back</button>
+      <button class="btn btn-outline" onclick="resetForm()" id="reset-btn" style="display:none">
+        🔄 Start New Generation
+      </button>
+    </div>
+  </section>
+
+</main>
+
+<!-- ═══ INTEGRATIONS ADVISOR PANEL ════════════════════════════════════════ -->
+<div id="integrations-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;overflow-y:auto;">
+  <div style="max-width:960px;margin:40px auto;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.25);">
+
+    <div style="background:linear-gradient(135deg,#064E3B,#059669);padding:28px 36px;display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <div style="color:#6EE7B7;font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px;">Multi-ERP Architecture</div>
+        <h2 style="color:#fff;font-size:24px;font-weight:800;margin:0;">Integration Advisor</h2>
+        <p style="color:rgba(255,255,255,.7);font-size:14px;margin-top:4px;">Design cross-ERP integration architecture — Workday HR + D365 Finance + SAP Manufacturing + more</p>
+      </div>
+      <button onclick="document.getElementById('integrations-overlay').style.display='none'" style="background:rgba(255,255,255,.15);border:none;color:#fff;width:40px;height:40px;border-radius:50%;cursor:pointer;font-size:20px;">×</button>
+    </div>
+
+    <!-- ERP System Selection -->
+    <div style="padding:28px 36px;border-bottom:1px solid #E2E8F0;">
+      <div style="font-size:14px;font-weight:700;color:#1E293B;margin-bottom:12px;">Select ERP Systems in Your Landscape (choose 2–5)</div>
+      <div id="int-erp-grid" style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:20px;">
+        {% for name, info in erp_systems.items() %}
+        <div class="int-erp-card" data-erp="{{ name }}" onclick="toggleIntERP(this,'{{ name }}')" style="border:2px solid #E2E8F0;border-radius:10px;padding:12px 8px;text-align:center;cursor:pointer;transition:all .2s;">
+          <div style="font-size:22px;">{{ info.get('icon','🔵') }}</div>
+          <div style="font-size:10px;font-weight:600;color:#374151;margin-top:6px;line-height:1.3;">{{ name }}</div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px;">
+        <div>
+          <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Company Name</label>
+          <input id="int-company" type="text" placeholder="Acme Corp" style="width:100%;padding:10px 14px;border:1px solid #D1D5DB;border-radius:8px;font-size:14px;" />
+        </div>
+        <div>
+          <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Industry</label>
+          <select id="int-industry" style="width:100%;padding:10px 14px;border:1px solid #D1D5DB;border-radius:8px;font-size:14px;background:#fff;">
+            <option>Manufacturing</option><option>Distribution / Wholesale</option><option>Professional Services</option>
+            <option>Healthcare / Life Sciences</option><option>Retail / eCommerce</option>
+            <option>Construction / Engineering</option><option>Aerospace & Defense</option><option>Energy / Utilities</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Company Size</label>
+          <select id="int-size" style="width:100%;padding:10px 14px;border:1px solid #D1D5DB;border-radius:8px;font-size:14px;background:#fff;">
+            <option value="SMB (50 - 500 employees)">SMB (50–500)</option>
+            <option value="Mid-Market (500 - 5000 employees)" selected>Mid-Market (500–5,000)</option>
+            <option value="Enterprise (5000+ employees)">Enterprise (5,000+)</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-bottom:16px;">
+        <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Use Case / Integration Context</label>
+        <textarea id="int-usecase" rows="2" placeholder="e.g. Workday for global HR/Payroll, D365 F&O for Finance, SAP S/4HANA for Manufacturing — need seamless data flow for payroll journals, cost centre sync, and intercompany transactions" style="width:100%;padding:10px 14px;border:1px solid #D1D5DB;border-radius:8px;font-size:14px;resize:vertical;"></textarea>
+      </div>
+
+      <div style="display:flex;gap:12px;">
+        <button id="int-quick-btn" onclick="runIntegrationQuick()" style="background:#E2E8F0;color:#374151;border:none;padding:11px 24px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;">⚡ Quick Info (instant)</button>
+        <button id="int-ai-btn" onclick="runIntegrationAI()" style="background:linear-gradient(135deg,#059669,#10B981);color:#fff;border:none;padding:11px 24px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;">🤖 Full AI Architecture Design</button>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div id="int-results" style="padding:28px 36px;display:none;">
+      <div id="int-loading" style="text-align:center;padding:40px;display:none;">
+        <div style="font-size:32px;margin-bottom:12px;">🔗</div>
+        <div style="font-size:16px;font-weight:600;color:#374151;">Designing integration architecture…</div>
+        <div style="font-size:13px;color:#6B7280;margin-top:6px;">This may take 30–60 seconds</div>
+      </div>
+      <div id="int-quick-result" style="display:none;"></div>
+      <div id="int-ai-result" style="display:none;">
+        <h3 style="font-size:18px;font-weight:700;color:#0F1F3D;margin-bottom:16px;">Integration Architecture Design</h3>
+        <pre id="int-json-output" style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:20px;font-size:12px;overflow-x:auto;white-space:pre-wrap;max-height:500px;overflow-y:auto;"></pre>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══ ERROR REFERENCE PANEL ════════════════════════════════════════════ -->
+<div id="error-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;overflow-y:auto;">
+  <div style="max-width:1000px;margin:40px auto;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.25);">
+
+    <div style="background:linear-gradient(135deg,#7F1D1D,#DC2626);padding:28px 36px;display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <div style="color:#FCA5A5;font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px;">All 10 ERP Systems</div>
+        <h2 style="color:#fff;font-size:24px;font-weight:800;margin:0;">ERP Error Reference</h2>
+        <p style="color:rgba(255,255,255,.7);font-size:14px;margin-top:4px;">Error codes, plain English meanings, and step-by-step solutions</p>
+      </div>
+      <button onclick="document.getElementById('error-overlay').style.display='none'" style="background:rgba(255,255,255,.15);border:none;color:#fff;width:40px;height:40px;border-radius:50%;cursor:pointer;font-size:20px;">×</button>
+    </div>
+
+    <!-- Search Bar -->
+    <div style="padding:24px 36px;border-bottom:1px solid #E2E8F0;display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
+      <div style="flex:2;min-width:200px;">
+        <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Search Error Code or Message</label>
+        <div style="display:flex;gap:8px;">
+          <input id="err-search-q" type="text" placeholder="e.g. F5 001, credit limit, period closed..." style="flex:1;padding:10px 14px;border:1px solid #D1D5DB;border-radius:8px;font-size:14px;" onkeydown="if(event.key==='Enter')searchErrors()" />
+          <button onclick="searchErrors()" style="background:#DC2626;color:#fff;border:none;padding:10px 20px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;">Search</button>
+          <button onclick="aiLookupError()" style="background:#7C3AED;color:#fff;border:none;padding:10px 18px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;" title="Use AI for errors not in local database">🤖 AI Lookup</button>
+        </div>
+      </div>
+      <div style="flex:1;min-width:180px;">
+        <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">ERP System</label>
+        <select id="err-erp-filter" style="width:100%;padding:10px 14px;border:1px solid #D1D5DB;border-radius:8px;font-size:14px;background:#fff;">
+          <option value="">All ERP Systems</option>
+          {% for name in erp_systems %}
+          <option value="{{ name }}">{{ name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div style="flex:1;min-width:160px;">
+        <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Browse by ERP</label>
+        <select id="err-browse-erp" style="width:100%;padding:10px 14px;border:1px solid #D1D5DB;border-radius:8px;font-size:14px;background:#fff;" onchange="browseErpErrors(this.value)">
+          <option value="">— Select to Browse —</option>
+          {% for name in erp_systems %}
+          <option value="{{ name }}">{{ name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <!-- Results Area -->
+    <div id="err-results-area" style="padding:24px 36px;max-height:65vh;overflow-y:auto;">
+      <div id="err-placeholder" style="text-align:center;padding:48px;color:#94A3B8;">
+        <div style="font-size:48px;margin-bottom:16px;">🔍</div>
+        <div style="font-size:16px;font-weight:600;">Search for an error code or browse by ERP system</div>
+        <div style="font-size:14px;margin-top:8px;">Covers SAP, D365 F&O, Business Central, Oracle Fusion, NetSuite, Workday, Epicor, Infor, Sage, IFS Cloud</div>
+      </div>
+      <div id="err-loading" style="text-align:center;padding:40px;display:none;">
+        <div style="font-size:28px;margin-bottom:10px;">⚙️</div><div style="color:#374151;font-weight:600;">Searching...</div>
+      </div>
+      <div id="err-results-list" style="display:none;"></div>
+      <div id="err-browse-list" style="display:none;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SOLUTION RECOMMENDER PANEL ════════════════════════════════════════ -->
+<div id="recommender-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;overflow-y:auto;">
+  <div style="max-width:900px;margin:40px auto;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.25);">
+
+    <!-- Header -->
+    <div style="background:linear-gradient(135deg,#0F1F3D,#1A3A72);padding:28px 36px;display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <div style="color:#60A5FA;font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px;">Solution Intelligence</div>
+        <h2 style="color:#fff;font-size:24px;font-weight:800;margin:0;">ERP Solution Recommender</h2>
+        <p style="color:rgba(255,255,255,.6);font-size:14px;margin-top:4px;">Algorithmic ranking + AI-powered solution blueprint</p>
+      </div>
+      <button onclick="document.getElementById('recommender-overlay').style.display='none'" style="background:rgba(255,255,255,.1);border:none;color:#fff;width:40px;height:40px;border-radius:50%;cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center;">×</button>
+    </div>
+
+    <!-- Form -->
+    <div style="padding:32px 36px;border-bottom:1px solid #E2E8F0;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+        <div>
+          <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Company Name</label>
+          <input id="rec-company" type="text" placeholder="Acme Corp" style="width:100%;padding:10px 14px;border:1px solid #D1D5DB;border-radius:8px;font-size:14px;" />
+        </div>
+        <div>
+          <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Company Size</label>
+          <select id="rec-size" style="width:100%;padding:10px 14px;border:1px solid #D1D5DB;border-radius:8px;font-size:14px;background:#fff;">
+            <option value="Startup (< 50 employees)">Startup (&lt; 50 employees)</option>
+            <option value="SMB (50 - 500 employees)" selected>SMB (50–500 employees)</option>
+            <option value="Mid-Market (500 - 5000 employees)">Mid-Market (500–5,000)</option>
+            <option value="Enterprise (5000+ employees)">Enterprise (5,000+)</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Industry</label>
+          <select id="rec-industry" style="width:100%;padding:10px 14px;border:1px solid #D1D5DB;border-radius:8px;font-size:14px;background:#fff;">
+            <option>Manufacturing</option>
+            <option>Distribution / Wholesale</option>
+            <option>Retail / eCommerce</option>
+            <option>Professional Services</option>
+            <option>Healthcare / Life Sciences</option>
+            <option>Nonprofit / Education</option>
+            <option>Construction / Engineering</option>
+            <option>Aerospace & Defense</option>
+            <option>Energy / Utilities</option>
+            <option>Financial Services</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Mode</label>
+          <select id="rec-mode" style="width:100%;padding:10px 14px;border:1px solid #D1D5DB;border-radius:8px;font-size:14px;background:#fff;">
+            <option value="rank">Quick Ranking (instant, no AI)</option>
+            <option value="recommend">Deep Recommendation (AI — needs API key)</option>
+            <option value="compare">Full Comparison Matrix (AI — all 10 ERPs)</option>
+          </select>
+        </div>
+      </div>
+      <div id="rec-bp-row" style="margin-top:16px;display:none;">
+        <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Business Context (for AI modes)</label>
+        <textarea id="rec-bp" rows="3" placeholder="Describe your business processes and key requirements..." style="width:100%;padding:10px 14px;border:1px solid #D1D5DB;border-radius:8px;font-size:14px;resize:vertical;"></textarea>
+      </div>
+      <div id="rec-erp-row" style="margin-top:16px;display:none;">
+        <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">ERP to Recommend For</label>
+        <select id="rec-erp" style="width:100%;padding:10px 14px;border:1px solid #D1D5DB;border-radius:8px;font-size:14px;background:#fff;">
+          <option>SAP S/4HANA</option>
+          <option>Microsoft Dynamics 365 F&amp;O</option>
+          <option>Microsoft Dynamics 365 Business Central</option>
+          <option>Oracle Fusion Cloud ERP</option>
+          <option>Workday</option>
+          <option>Oracle NetSuite</option>
+          <option>Infor CloudSuite</option>
+          <option>Epicor ERP</option>
+          <option>Sage Intacct / Sage X3</option>
+          <option>IFS Cloud</option>
+        </select>
+      </div>
+      <div style="margin-top:20px;">
+        <button id="rec-run-btn" onclick="runRecommender()" style="background:linear-gradient(135deg,#1A56DB,#3B82F6);color:#fff;border:none;padding:12px 32px;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;">Run Recommender →</button>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div id="rec-results" style="padding:32px 36px;display:none;">
+      <div id="rec-loading" style="text-align:center;padding:40px;display:none;">
+        <div style="font-size:32px;margin-bottom:12px;">⚙️</div>
+        <div style="font-size:16px;font-weight:600;color:#374151;">Generating recommendation…</div>
+        <div style="font-size:13px;color:#6B7280;margin-top:6px;">This may take 30–60 seconds</div>
+      </div>
+      <div id="rec-ranking-table" style="display:none;">
+        <h3 style="font-size:18px;font-weight:700;color:#0F1F3D;margin-bottom:20px;">ERP Rankings</h3>
+        <table style="width:100%;border-collapse:collapse;font-size:14px;">
+          <thead>
+            <tr style="background:#F1F5F9;">
+              <th style="padding:10px 14px;text-align:left;font-weight:600;color:#374151;border-radius:8px 0 0 0;">Rank</th>
+              <th style="padding:10px 14px;text-align:left;font-weight:600;color:#374151;">ERP System</th>
+              <th style="padding:10px 14px;text-align:center;font-weight:600;color:#374151;">Score</th>
+              <th style="padding:10px 14px;text-align:left;font-weight:600;color:#374151;border-radius:0 8px 0 0;">Tier</th>
+            </tr>
+          </thead>
+          <tbody id="rec-ranking-body"></tbody>
+        </table>
+      </div>
+      <div id="rec-recommendation-detail" style="display:none;margin-top:28px;">
+        <h3 style="font-size:18px;font-weight:700;color:#0F1F3D;margin-bottom:16px;">Solution Recommendation</h3>
+        <pre id="rec-json-output" style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:20px;font-size:12px;overflow-x:auto;white-space:pre-wrap;max-height:500px;overflow-y:auto;"></pre>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══ TOOLTIP OVERLAY ══════════════════════════════════════════════════════ -->
+<div class="tooltip" id="tooltip"></div>
+
+<script src="/static/js/app.js"></script>
+<script>
+// ── API Key Check ─────────────────────────────────────────────────────────────
+fetch('/api/health').then(r=>r.json()).then(d=>{
+  if (!d.api_key_configured) {
+    document.getElementById('api-warning').style.display = 'flex';
+  }
+}).catch(()=>{});
+
+async function saveApiKey() {
+  const key = document.getElementById('api-key-input').value.trim();
+  const status = document.getElementById('api-key-status');
+  if (!key) { status.style.color='#FCA5A5'; status.textContent='Please enter your key.'; return; }
+  status.style.color='#93C5FD'; status.textContent='Saving...';
+  try {
+    const res = await fetch('/api/configure-key', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({api_key: key}),
+    });
+    const d = await res.json();
+    if (res.ok) {
+      status.style.color='#6EE7B7'; status.textContent='Key saved! You can now generate documents.';
+      document.getElementById('api-warning').style.background='rgba(5,150,105,.25)';
+      document.getElementById('api-warning').style.borderColor='rgba(5,150,105,.4)';
+      document.getElementById('api-key-input').style.display='none';
+      document.querySelector('#api-warning button').style.display='none';
+    } else {
+      status.style.color='#FCA5A5'; status.textContent=d.error || 'Failed to save key.';
+    }
+  } catch(e) {
+    status.style.color='#FCA5A5'; status.textContent='Network error — try again.';
+  }
+}
+
+// ── Document Upload JS ───────────────────────────────────────────────────────
+async function handleDocumentUpload(input) {
+  const file = input.files[0];
+  if (!file) return;
+
+  const statusEl = document.getElementById('upload-status');
+  const resultEl = document.getElementById('upload-result');
+  const errorEl  = document.getElementById('upload-error');
+  resultEl.style.display = 'none';
+  errorEl.style.display  = 'none';
+  statusEl.innerHTML = `<span style="color:#1A56DB;font-weight:600;">⏳ Uploading ${file.name}…</span>`;
+
+  const formData = new FormData();
+  formData.append('file', file);
+
+  try {
+    const resp = await fetch('/api/upload-document', { method: 'POST', body: formData });
+    const data = await resp.json();
+
+    if (!resp.ok || !data.success) {
+      statusEl.innerHTML = '<span>Supported: .docx .pdf .xlsx .xls .csv .txt (max 20MB)</span>';
+      errorEl.textContent = '❌ ' + (data.error || 'Upload failed');
+      errorEl.style.display = 'block';
+      return;
+    }
+
+    // Append extracted text to business process description
+    const bp = document.getElementById('business-process');
+    const extracted = data.text || '';
+    if (extracted) {
+      const existing = bp.value.trim();
+      bp.value = (existing ? existing + '\n\n--- EXTRACTED FROM: ' + data.filename + ' ---\n' : '') + extracted;
+      bp.dispatchEvent(new Event('input'));
+    }
+
+    statusEl.innerHTML = '<span style="color:#059669;font-weight:600;">✅ ' + file.name + '</span>';
+    resultEl.innerHTML = `✅ <strong>${data.filename}</strong> parsed successfully — ${data.word_count.toLocaleString()} words extracted and added to the description.`;
+    resultEl.style.display = 'block';
+  } catch (err) {
+    statusEl.innerHTML = '<span>Supported: .docx .pdf .xlsx .xls .csv .txt (max 20MB)</span>';
+    errorEl.textContent = '❌ Upload error: ' + err.message;
+    errorEl.style.display = 'block';
+  }
+  input.value = '';
+}
+
+// ── Integrations Advisor JS ──────────────────────────────────────────────────
+let selectedIntERPs = [];
+
+function openIntegrations() {
+  document.getElementById('integrations-overlay').style.display = 'block';
+}
+
+function toggleIntERP(el, name) {
+  const idx = selectedIntERPs.indexOf(name);
+  if (idx === -1) {
+    if (selectedIntERPs.length >= 5) { alert('Maximum 5 ERP systems'); return; }
+    selectedIntERPs.push(name);
+    el.style.borderColor = '#059669';
+    el.style.background  = 'rgba(5,150,105,.1)';
+  } else {
+    selectedIntERPs.splice(idx, 1);
+    el.style.borderColor = '#E2E8F0';
+    el.style.background  = '';
+  }
+}
+
+function _intResultsShow(loading) {
+  const res = document.getElementById('int-results');
+  const ld  = document.getElementById('int-loading');
+  const qr  = document.getElementById('int-quick-result');
+  const ar  = document.getElementById('int-ai-result');
+  res.style.display = 'block';
+  ld.style.display  = loading ? 'block' : 'none';
+  qr.style.display  = 'none';
+  ar.style.display  = 'none';
+}
+
+async function runIntegrationQuick() {
+  if (selectedIntERPs.length < 2) { alert('Select at least 2 ERP systems'); return; }
+  _intResultsShow(true);
+  const pairs = [];
+  for (let i = 0; i < selectedIntERPs.length; i++) {
+    for (let j = i+1; j < selectedIntERPs.length; j++) {
+      try {
+        const r = await fetch('/api/integrations/quick-info', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({erp_a: selectedIntERPs[i], erp_b: selectedIntERPs[j]})
+        });
+        pairs.push(await r.json());
+      } catch(e) {}
+    }
+  }
+  document.getElementById('int-loading').style.display = 'none';
+  const qr = document.getElementById('int-quick-result');
+  qr.style.display = 'block';
+  qr.innerHTML = `<h3 style="font-size:18px;font-weight:700;color:#0F1F3D;margin-bottom:16px;">Integration Quick Reference</h3>` +
+    pairs.map(p => `
+      <div style="border:1px solid #E2E8F0;border-radius:10px;padding:18px;margin-bottom:14px;">
+        <div style="font-size:15px;font-weight:700;color:#059669;margin-bottom:10px;">🔗 ${p.pair}</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div>
+            <div style="font-size:12px;font-weight:700;color:#64748B;margin-bottom:6px;">RECOMMENDED MIDDLEWARE</div>
+            ${(p.recommended_middleware||[]).map(m=>`<div style="background:#ECFDF5;color:#065F46;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:600;margin-bottom:4px;display:inline-block;margin-right:4px;">${m}</div>`).join('')}
+          </div>
+          <div>
+            <div style="font-size:12px;font-weight:700;color:#64748B;margin-bottom:6px;">TYPICAL DATA OBJECTS</div>
+            ${(p.typical_integration_objects||[]).map(o=>`<div style="font-size:12px;color:#374151;margin-bottom:3px;">• ${o}</div>`).join('')}
+          </div>
+        </div>
+        <div style="margin-top:10px;display:flex;gap:16px;font-size:12px;color:#64748B;">
+          <span>Complexity: <strong style="color:#374151;">${p.complexity||'Medium'}</strong></span>
+          <span>Typical effort: <strong style="color:#374151;">~${p.typical_effort_days||15} days</strong></span>
+        </div>
+      </div>`).join('');
+}
+
+async function runIntegrationAI() {
+  if (selectedIntERPs.length < 2) { alert('Select at least 2 ERP systems'); return; }
+  _intResultsShow(true);
+  try {
+    const r = await fetch('/api/integrations/advice', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        erp_systems:      selectedIntERPs,
+        use_case:         document.getElementById('int-usecase').value,
+        company_name:     document.getElementById('int-company').value || 'Client',
+        company_size:     document.getElementById('int-size').value,
+        industry:         document.getElementById('int-industry').value,
+      })
+    });
+    const data = await r.json();
+    document.getElementById('int-loading').style.display = 'none';
+    const ar = document.getElementById('int-ai-result');
+    ar.style.display = 'block';
+    if (data.mode === 'quick') {
+      document.getElementById('int-json-output').textContent = JSON.stringify(data.pairs, null, 2);
+    } else {
+      document.getElementById('int-json-output').textContent = JSON.stringify(data.integration_design || data, null, 2);
+    }
+  } catch(err) {
+    document.getElementById('int-loading').style.display = 'none';
+    const ar = document.getElementById('int-ai-result');
+    ar.style.display = 'block';
+    document.getElementById('int-json-output').textContent = 'Error: ' + err.message;
+  }
+}
+
+// ── Error Reference JS ───────────────────────────────────────────────────────
+function openErrorLookup() {
+  document.getElementById('error-overlay').style.display = 'block';
+}
+
+function _errShow(section) {
+  ['err-placeholder','err-loading','err-results-list','err-browse-list'].forEach(id => {
+    document.getElementById(id).style.display = id === section ? 'block' : 'none';
+  });
+}
+
+function _renderErrorCards(errors, container) {
+  if (!errors || errors.length === 0) {
+    container.innerHTML = '<div style="text-align:center;padding:32px;color:#94A3B8;font-size:15px;">No results found. Try a different search term or use AI Lookup.</div>';
+    return;
+  }
+  const colors = {'sap':'#0F7CC0','d365':'#0078D4','oracle':'#C74634','workday':'#F5A623','netsuite':'#35B757','epicor':'#E05A1C','infor':'#6B3FA0','sage':'#00B140','ifs':'#004B87'};
+  container.innerHTML = errors.map(e => {
+    const erps = (e.erp_systems || [e.erp_system || '']).join(', ');
+    return `<div style="border:1px solid #E2E8F0;border-radius:10px;padding:16px 20px;margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+        <div>
+          <span style="background:#FEF2F2;color:#DC2626;padding:3px 10px;border-radius:6px;font-size:12px;font-weight:800;font-family:monospace;">${e.code||'—'}</span>
+          ${e.module ? `<span style="background:#EFF6FF;color:#1A56DB;padding:3px 10px;border-radius:6px;font-size:11px;font-weight:600;margin-left:6px;">${e.module}</span>` : ''}
+        </div>
+        <span style="font-size:11px;color:#94A3B8;">${erps}</span>
+      </div>
+      ${e.message ? `<div style="font-size:13px;color:#64748B;margin-bottom:8px;font-style:italic;">"${e.message}"</div>` : ''}
+      <div style="margin-bottom:8px;">
+        <span style="font-size:12px;font-weight:700;color:#374151;">What it means: </span>
+        <span style="font-size:13px;color:#1E293B;">${e.plain_english||'—'}</span>
+      </div>
+      <div>
+        <span style="font-size:12px;font-weight:700;color:#059669;">Solution: </span>
+        <span style="font-size:13px;color:#1E293B;">${e.solution||'—'}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function searchErrors() {
+  const q   = document.getElementById('err-search-q').value.trim();
+  const erp = document.getElementById('err-erp-filter').value;
+  if (!q) return;
+  _errShow('err-loading');
+  try {
+    const url  = `/api/errors/search?q=${encodeURIComponent(q)}` + (erp ? `&erp=${encodeURIComponent(erp)}` : '');
+    const resp = await fetch(url);
+    const data = await resp.json();
+    const list = document.getElementById('err-results-list');
+    _errShow('err-results-list');
+    const header = `<div style="font-size:14px;font-weight:600;color:#374151;margin-bottom:16px;">${data.total} result(s) for "<em>${q}</em>"${erp ? ' in '+erp : ''}</div>`;
+    list.innerHTML = header;
+    _renderErrorCards(data.results || [], list);
+  } catch(err) {
+    _errShow('err-results-list');
+    document.getElementById('err-results-list').innerHTML = '<div style="color:#DC2626;">Error: ' + err.message + '</div>';
+  }
+}
+
+async function browseErpErrors(erpName) {
+  if (!erpName) return;
+  _errShow('err-loading');
+  try {
+    const resp = await fetch(`/api/errors/${encodeURIComponent(erpName)}`);
+    const data = await resp.json();
+    const list = document.getElementById('err-browse-list');
+    _errShow('err-browse-list');
+    let html = `<div style="font-size:15px;font-weight:700;color:#0F1F3D;margin-bottom:20px;">${erpName} — ${data.total_errors} errors across ${Object.keys(data.modules||{}).length} modules</div>`;
+    for (const [mod, errs] of Object.entries(data.modules || {})) {
+      html += `<div style="margin-bottom:8px;"><div style="background:#F1F5F9;padding:10px 14px;border-radius:8px;font-size:13px;font-weight:700;color:#374151;cursor:pointer;display:flex;justify-content:space-between;" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none'">
+        ${mod} <span style="color:#94A3B8;font-weight:400;">${errs.length} errors ▾</span></div>
+        <div style="display:none;margin-top:4px;">`;
+      errs.forEach(e => {
+        html += `<div style="border:1px solid #E2E8F0;border-radius:8px;padding:12px 16px;margin-bottom:8px;">
+          <div style="margin-bottom:6px;"><span style="background:#FEF2F2;color:#DC2626;padding:2px 8px;border-radius:5px;font-size:12px;font-weight:800;font-family:monospace;">${e.code||'—'}</span></div>
+          <div style="font-size:13px;color:#64748B;margin-bottom:6px;font-style:italic;">${e.message||''}</div>
+          <div style="font-size:13px;color:#1E293B;margin-bottom:4px;"><strong>Meaning:</strong> ${e.plain_english||'—'}</div>
+          <div style="font-size:13px;color:#059669;"><strong>Solution:</strong> ${e.solution||'—'}</div>
+        </div>`;
+      });
+      html += '</div></div>';
+    }
+    list.innerHTML = html;
+  } catch(err) {
+    _errShow('err-browse-list');
+    document.getElementById('err-browse-list').innerHTML = '<div style="color:#DC2626;">Error: ' + err.message + '</div>';
+  }
+}
+
+async function aiLookupError() {
+  const code = document.getElementById('err-search-q').value.trim();
+  const erp  = document.getElementById('err-erp-filter').value;
+  if (!code) { alert('Enter an error code or message to look up'); return; }
+  if (!erp)  { alert('Select an ERP system for AI lookup'); return; }
+  _errShow('err-loading');
+  try {
+    const r = await fetch('/api/errors/ai-lookup', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ error_code: code, erp_system: erp, context: '' })
+    });
+    const data = await r.json();
+    const list = document.getElementById('err-results-list');
+    _errShow('err-results-list');
+    list.innerHTML = `<div style="font-size:14px;font-weight:600;color:#7C3AED;margin-bottom:16px;">🤖 AI Lookup Result for "${code}" in ${erp}</div>`;
+    _renderErrorCards([{
+      code:          data.code,
+      erp_systems:   [data.erp_system],
+      module:        data.module || '',
+      message:       data.root_causes ? data.root_causes.join('; ') : '',
+      plain_english: data.plain_english,
+      solution:      data.solution_steps ? data.solution_steps.join(' ') : data.solution,
+    }], list);
+  } catch(err) {
+    _errShow('err-results-list');
+    document.getElementById('err-results-list').innerHTML = '<div style="color:#DC2626;">AI lookup error: ' + err.message + '</div>';
+  }
+}
+
+// ── Solution Recommender JS ──────────────────────────────────────────────────
+const recModeEl = document.getElementById('rec-mode');
+const recBpRow  = document.getElementById('rec-bp-row');
+const recErpRow = document.getElementById('rec-erp-row');
+
+if (recModeEl) {
+  recModeEl.addEventListener('change', () => {
+    const m = recModeEl.value;
+    recBpRow.style.display  = (m === 'recommend' || m === 'compare') ? 'block' : 'none';
+    recErpRow.style.display = (m === 'recommend') ? 'block' : 'none';
+  });
+}
+
+function openRecommender() {
+  document.getElementById('recommender-overlay').style.display = 'block';
+}
+
+async function runRecommender() {
+  const mode     = document.getElementById('rec-mode').value;
+  const company  = document.getElementById('rec-company').value || 'Client';
+  const size     = document.getElementById('rec-size').value;
+  const industry = document.getElementById('rec-industry').value;
+  const bp       = document.getElementById('rec-bp') ? document.getElementById('rec-bp').value : '';
+  const erp      = document.getElementById('rec-erp') ? document.getElementById('rec-erp').value : '';
+
+  const results  = document.getElementById('rec-results');
+  const loading  = document.getElementById('rec-loading');
+  const rankTbl  = document.getElementById('rec-ranking-table');
+  const detail   = document.getElementById('rec-recommendation-detail');
+
+  results.style.display = 'block';
+  loading.style.display = 'block';
+  rankTbl.style.display = 'none';
+  detail.style.display  = 'none';
+
+  try {
+    let url, body;
+    if (mode === 'rank') {
+      url  = '/api/rank-erps';
+      body = { company_size: size, industry, modules: [] };
+    } else if (mode === 'recommend') {
+      url  = '/api/recommend';
+      body = { erp_system: erp, modules: [], business_process: bp, company_name: company, company_size: size, industry };
+    } else {
+      url  = '/api/compare-erps';
+      body = { company_name: company, company_size: size, industry, modules: [], business_process: bp };
+    }
+
+    const resp = await fetch(url, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    const data = await resp.json();
+
+    loading.style.display = 'none';
+
+    if (!resp.ok) {
+      document.getElementById('rec-json-output').textContent = '⚠️ ' + (data.error || 'Request failed');
+      detail.style.display = 'block';
+      return;
+    }
+
+    // Render ranking table
+    const ranking = data.ranking || data.comparison_matrix?.algorithmic_ranking || [];
+    if (ranking.length) {
+      const tbody = document.getElementById('rec-ranking-body');
+      tbody.innerHTML = ranking.map(r => {
+        const tierColor = r.rank <= 2 ? '#10B981' : r.rank <= 4 ? '#1A56DB' : r.rank <= 7 ? '#F59E0B' : '#6B7280';
+        return `<tr style="border-bottom:1px solid #F1F5F9;">
+          <td style="padding:10px 14px;font-weight:700;color:#374151;">#${r.rank}</td>
+          <td style="padding:10px 14px;font-weight:600;color:#0F1F3D;">${r.erp}</td>
+          <td style="padding:10px 14px;text-align:center;">
+            <span style="background:#EFF6FF;color:#1A56DB;padding:3px 10px;border-radius:100px;font-weight:700;font-size:13px;">${r.total_score}</span>
+          </td>
+          <td style="padding:10px 14px;"><span style="color:${tierColor};font-size:12px;font-weight:600;">${r.recommendation_tier}</span></td>
+        </tr>`;
+      }).join('');
+      rankTbl.style.display = 'block';
+    }
+
+    // Render detail / JSON for AI modes
+    if (mode !== 'rank') {
+      const out = data.recommendation || data.comparison_matrix || data;
+      document.getElementById('rec-json-output').textContent = JSON.stringify(out, null, 2);
+      detail.style.display = 'block';
+    }
+  } catch (err) {
+    loading.style.display = 'none';
+    document.getElementById('rec-json-output').textContent = '⚠️ Error: ' + err.message;
+    detail.style.display = 'block';
+  }
+}
+</script>
+
+<!-- Cookie Consent Banner -->
+<div id="cookie-banner" style="display:none;position:fixed;bottom:0;left:0;right:0;background:#0F1F3D;border-top:1px solid rgba(255,255,255,.12);padding:16px 5%;display:flex;align-items:center;justify-content:space-between;gap:16px;z-index:9999;flex-wrap:wrap;">
+  <p style="color:rgba(255,255,255,.8);font-size:13px;margin:0;flex:1;min-width:200px;">
+    We use essential cookies to run this service and Google Fonts for typography. See our
+    <a href="/cookie-policy" style="color:#06B6D4;text-decoration:underline;">Cookie Policy</a>.
+  </p>
+  <div style="display:flex;gap:10px;flex-shrink:0;">
+    <button onclick="setCookieConsent('declined')" style="background:transparent;border:1px solid rgba(255,255,255,.3);color:rgba(255,255,255,.7);padding:8px 18px;border-radius:7px;cursor:pointer;font-size:13px;">Decline optional</button>
+    <button onclick="setCookieConsent('accepted')" style="background:#1A56DB;border:none;color:#fff;padding:8px 18px;border-radius:7px;cursor:pointer;font-size:13px;font-weight:600;">Accept</button>
+  </div>
+</div>
+<script>
+(function(){
+  var b=document.getElementById('cookie-banner');
+  if(!localStorage.getItem('cookie-consent') && b){ b.style.display='flex'; }
+  window.setCookieConsent=function(v){
+    localStorage.setItem('cookie-consent',v);
+    if(b) b.style.display='none';
+  };
+})();
+</script>
+</body>
+</html>

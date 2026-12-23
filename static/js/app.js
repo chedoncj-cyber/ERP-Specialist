@@ -1,0 +1,571 @@
+/* ============================================================
+   ERP Implementation Specialist App — Frontend JavaScript
+   Handles multi-step form, API calls, and document generation UI
+   ============================================================ */
+
+// ─── App State ────────────────────────────────────────────────────────────────
+const state = {
+  currentStep: 1,
+  selectedErp: null,
+  selectedModules: [],
+  selectedDocTypes: [],
+  jobId: null,
+  pollInterval: null,
+  generatedFiles: [],
+};
+
+// ─── ERP Data (from Jinja2 template, available globally) ─────────────────────
+// erp_systems and document_types are rendered into the HTML
+
+// ─── Step Navigation ──────────────────────────────────────────────────────────
+
+function goToStep(step) {
+  if (!validateStep(state.currentStep)) return;
+
+  // Hide current
+  document.getElementById(`step-${state.currentStep}`).classList.remove('active');
+  document.getElementById(`step-indicator-${state.currentStep}`).classList.remove('active');
+  document.getElementById(`step-indicator-${state.currentStep}`).classList.add('completed');
+
+  // Show new step
+  state.currentStep = step;
+  document.getElementById(`step-${step}`).classList.add('active');
+
+  // Update step indicators
+  for (let i = 1; i <= 5; i++) {
+    const indicator = document.getElementById(`step-indicator-${i}`);
+    indicator.classList.remove('active', 'completed');
+    if (i < step) indicator.classList.add('completed');
+    else if (i === step) indicator.classList.add('active');
+  }
+
+  if (step === 5) buildReviewSummary();
+
+  // Scroll to top
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function validateStep(step) {
+  if (step === 1 && !state.selectedErp) {
+    alert('Please select an ERP system to continue.');
+    return false;
+  }
+  if (step === 2 && state.selectedModules.length === 0) {
+    alert('Please select at least one module to continue.');
+    return false;
+  }
+  if (step === 3) {
+    const company = document.getElementById('company-name').value.trim();
+    const size    = document.getElementById('company-size').value;
+    const industry= document.getElementById('industry').value;
+    const process = document.getElementById('business-process').value.trim();
+    if (!company || !size || !industry || !process) {
+      alert('Please fill in all required fields to continue.');
+      return false;
+    }
+  }
+  if (step === 4 && state.selectedDocTypes.length === 0) {
+    alert('Please select at least one document type to continue.');
+    return false;
+  }
+  return true;
+}
+
+// ─── ERP Selection ────────────────────────────────────────────────────────────
+
+function selectErp(erpName) {
+  const otherInput = document.getElementById('other-erp-input');
+  const otherField = document.getElementById('other-erp-name');
+
+  if (erpName === 'Other') {
+    // Show the free-text box; don't enable Next until they type a name
+    otherInput.style.display = 'block';
+    otherField.focus();
+    document.querySelectorAll('.erp-card').forEach(card => {
+      card.classList.toggle('selected', card.dataset.erp === 'Other');
+    });
+    document.querySelectorAll('.erp-sidebar-item').forEach(item => {
+      item.classList.remove('active');
+    });
+    // Don't set selectedErp yet — wait for confirmOtherErp
+    state.selectedErp = null;
+    document.getElementById('step1-next').disabled = true;
+    return;
+  }
+
+  // Hide the Other input if a standard ERP is picked
+  otherInput.style.display = 'none';
+  otherField.value = '';
+
+  state.selectedErp = erpName;
+  state.selectedModules = [];
+
+  // Update grid cards
+  document.querySelectorAll('.erp-card').forEach(card => {
+    card.classList.toggle('selected', card.dataset.erp === erpName);
+  });
+
+  // Update sidebar
+  document.querySelectorAll('.erp-sidebar-item').forEach(item => {
+    item.classList.toggle('active', item.dataset.erp === erpName);
+  });
+
+  // Enable step 1 next button
+  document.getElementById('step1-next').disabled = false;
+
+  // Load modules for this ERP
+  loadModulesForErp(erpName);
+
+  // Update step 2 label
+  document.getElementById('step2-erp-label').textContent =
+    `Select which ${erpName} modules are in scope for your implementation`;
+}
+
+function confirmOtherErp(value) {
+  const name = value.trim();
+  if (!name) {
+    state.selectedErp = null;
+    document.getElementById('step1-next').disabled = true;
+    return;
+  }
+  state.selectedErp = name;
+  state.selectedModules = [];
+  document.getElementById('step1-next').disabled = false;
+  loadModulesForErp('Other');
+  document.getElementById('step2-erp-label').textContent =
+    `Select which ${name} modules are in scope for your implementation`;
+}
+
+function selectErpFromSidebar(erpName) {
+  selectErp(erpName);
+  if (state.currentStep > 1) goToStep(1);
+}
+
+const GENERIC_MODULES = [
+  'Financial Management', 'Accounts Payable', 'Accounts Receivable',
+  'General Ledger', 'Fixed Assets', 'Cash & Banking',
+  'Procurement', 'Inventory Management', 'Supply Chain',
+  'Sales & Order Management', 'Human Resources', 'Payroll',
+  'Project Management', 'Manufacturing', 'Reporting & Analytics',
+  'System Administration', 'Integrations', 'Compliance & Audit',
+];
+
+function loadModulesForErp(erpName) {
+  const moduleGrid = document.getElementById('module-grid');
+  moduleGrid.innerHTML = '';
+
+  const renderModules = (modules) => {
+    modules.forEach(mod => {
+      const card = document.createElement('div');
+      card.className = 'module-card';
+      card.dataset.module = mod;
+      card.innerHTML = `
+        <div class="module-checkbox">✓</div>
+        <span>${mod}</span>
+      `;
+      card.addEventListener('click', () => toggleModule(mod, card));
+      moduleGrid.appendChild(card);
+    });
+  };
+
+  if (erpName === 'Other') {
+    renderModules(GENERIC_MODULES);
+    return;
+  }
+
+  fetch(`/api/modules/${encodeURIComponent(erpName)}`)
+    .then(r => r.json())
+    .then(data => renderModules(data.modules || []))
+    .catch(() => renderModules(GENERIC_MODULES));
+}
+
+function toggleModule(modName, card) {
+  if (state.selectedModules.includes(modName)) {
+    state.selectedModules = state.selectedModules.filter(m => m !== modName);
+    card.classList.remove('selected');
+  } else {
+    state.selectedModules.push(modName);
+    card.classList.add('selected');
+  }
+  updateModuleCount();
+}
+
+function selectAllModules() {
+  document.querySelectorAll('.module-card').forEach(card => {
+    const mod = card.dataset.module;
+    if (!state.selectedModules.includes(mod)) {
+      state.selectedModules.push(mod);
+    }
+    card.classList.add('selected');
+  });
+  updateModuleCount();
+}
+
+function clearAllModules() {
+  state.selectedModules = [];
+  document.querySelectorAll('.module-card').forEach(c => c.classList.remove('selected'));
+  updateModuleCount();
+}
+
+function updateModuleCount() {
+  const count = state.selectedModules.length;
+  document.getElementById('module-count').textContent = `${count} module${count !== 1 ? 's' : ''} selected`;
+  document.getElementById('step2-next').disabled = count === 0;
+}
+
+// ─── Form Validation (Step 3) ─────────────────────────────────────────────────
+
+document.addEventListener('DOMContentLoaded', () => {
+  const requiredFields = ['company-name', 'company-size', 'industry', 'business-process'];
+  requiredFields.forEach(id => {
+    document.getElementById(id).addEventListener('input', checkStep3);
+    document.getElementById(id).addEventListener('change', checkStep3);
+  });
+
+  document.getElementById('business-process').addEventListener('input', function() {
+    document.getElementById('char-count').textContent = `${this.value.length} characters`;
+  });
+});
+
+function checkStep3() {
+  const company  = document.getElementById('company-name').value.trim();
+  const size     = document.getElementById('company-size').value;
+  const industry = document.getElementById('industry').value;
+  const process  = document.getElementById('business-process').value.trim();
+  document.getElementById('step3-next').disabled = !(company && size && industry && process.length >= 50);
+}
+
+// ─── Document Type Selection ──────────────────────────────────────────────────
+
+function toggleDocType(docKey) {
+  const card = document.querySelector(`.doc-type-card[data-doc="${docKey}"]`);
+  if (!card) return;
+
+  if (state.selectedDocTypes.includes(docKey)) {
+    state.selectedDocTypes = state.selectedDocTypes.filter(d => d !== docKey);
+    card.classList.remove('selected');
+  } else {
+    state.selectedDocTypes.push(docKey);
+    card.classList.add('selected');
+  }
+  updateDocCount();
+}
+
+function selectDocGroup(groupKey) {
+  // Match by data-pillar (new pillar grouping) or data-format (legacy / excel)
+  document.querySelectorAll('.doc-type-card').forEach(card => {
+    if (card.dataset.pillar === groupKey || card.dataset.format === groupKey) {
+      const key = card.dataset.doc;
+      if (!state.selectedDocTypes.includes(key)) {
+        state.selectedDocTypes.push(key);
+      }
+      card.classList.add('selected');
+    }
+  });
+  updateDocCount();
+}
+
+function updateDocCount() {
+  const count = state.selectedDocTypes.length;
+  document.getElementById('selected-docs-count').textContent =
+    `${count} document${count !== 1 ? 's' : ''} selected`;
+  document.getElementById('step4-next').disabled = count === 0;
+}
+
+// ─── Review Summary ───────────────────────────────────────────────────────────
+
+function buildReviewSummary() {
+  const company  = document.getElementById('company-name').value.trim();
+  const project  = document.getElementById('project-name').value.trim() || `${company} ${state.selectedErp} Implementation`;
+  const size     = document.getElementById('company-size').value;
+  const industry = document.getElementById('industry').value;
+  const process  = document.getElementById('business-process').value.trim();
+
+  const cards = [
+    { label: 'ERP System', value: state.selectedErp, sub: '' },
+    { label: 'Company', value: company, sub: size },
+    { label: 'Industry', value: industry, sub: '' },
+    { label: 'Project Name', value: project, sub: '' },
+    { label: 'Modules in Scope', value: `${state.selectedModules.length} modules`, sub: state.selectedModules.slice(0, 3).join(', ') + (state.selectedModules.length > 3 ? ` +${state.selectedModules.length - 3} more` : '') },
+    { label: 'Documents to Generate', value: `${state.selectedDocTypes.length} documents`, sub: '' },
+  ];
+
+  const grid = document.getElementById('review-grid');
+  grid.innerHTML = cards.map(c => `
+    <div class="review-card">
+      <div class="review-card-label">${c.label}</div>
+      <div class="review-card-value">${c.value}</div>
+      ${c.sub ? `<div class="review-card-sub">${c.sub}</div>` : ''}
+    </div>
+  `).join('');
+
+  // Show doc types as tags
+  const docTagsHtml = state.selectedDocTypes.map(key => {
+    const dt = getDocTypeName(key);
+    return `<span class="review-tag">${dt}</span>`;
+  }).join('');
+  grid.innerHTML += `
+    <div class="review-card" style="grid-column: 1/-1">
+      <div class="review-card-label">Selected Documents</div>
+      <div style="margin-top:8px">${docTagsHtml}</div>
+    </div>
+  `;
+
+  // Estimate time (roughly 45s per AI document, 5s for Excel-only)
+  const wordDocs   = state.selectedDocTypes.filter(d => !['project_plan','data_migration','gap_analysis_xl','uat_scripts','config_workbook'].includes(d)).length;
+  const excelDocs  = state.selectedDocTypes.length - wordDocs;
+  const estimateMins = Math.ceil((wordDocs * 45 + excelDocs * 5) / 60);
+  document.getElementById('estimate-time').textContent = `~${estimateMins}-${estimateMins + 5} minutes`;
+}
+
+function getDocTypeName(key) {
+  const names = {
+    frd: 'FRD', fdd: 'FDD', technical_spec: 'Tech Spec',
+    training_manual_user: 'Training (User)', training_manual_admin: 'Training (Admin)',
+    config_guide: 'Config Guide', project_charter: 'Project Charter',
+    gap_analysis: 'Gap Analysis', change_management: 'Change Mgmt Plan',
+    golive_checklist: 'Go-Live Checklist', project_plan: 'Project Plan',
+    data_migration: 'Data Migration', gap_analysis_xl: 'Gap Analysis (XL)',
+    uat_scripts: 'UAT Scripts', config_workbook: 'Config Workbook',
+  };
+  return names[key] || key;
+}
+
+// ─── Document Generation ──────────────────────────────────────────────────────
+
+async function startGeneration() {
+  const company  = document.getElementById('company-name').value.trim();
+  const project  = document.getElementById('project-name').value.trim() || `${company} ${state.selectedErp} Implementation`;
+  const size     = document.getElementById('company-size').value;
+  const industry = document.getElementById('industry').value;
+  const process  = document.getElementById('business-process').value.trim();
+
+  const payload = {
+    erp_system:       state.selectedErp,
+    modules:          state.selectedModules,
+    document_types:   state.selectedDocTypes,
+    company_name:     company,
+    project_name:     project,
+    company_size:     size,
+    industry:         industry,
+    business_process: process,
+  };
+
+  // Disable generate button, show progress
+  const genBtn = document.getElementById('generate-btn');
+  genBtn.disabled = true;
+  genBtn.innerHTML = '<span class="spinner"></span> Generating...';
+
+  document.getElementById('back-to-4').style.display = 'none';
+  document.getElementById('progress-section').style.display = 'block';
+  document.getElementById('generated-files').style.display = 'none';
+  document.getElementById('error-log').style.display = 'none';
+
+  try {
+    const response = await fetch('/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      showGenerationError(data.error || 'Failed to start generation');
+      return;
+    }
+
+    state.jobId = data.job_id;
+    startPolling();
+
+  } catch (err) {
+    showGenerationError('Network error: ' + err.message);
+  }
+}
+
+function startPolling() {
+  state.pollInterval = setInterval(pollJobStatus, 3000);
+}
+
+async function pollJobStatus() {
+  if (!state.jobId) return;
+
+  try {
+    const response = await fetch(`/api/status/${state.jobId}`);
+    const job = await response.json();
+
+    // Update progress bar
+    const pct = job.percentage || 0;
+    document.getElementById('progress-bar').style.width = `${pct}%`;
+    document.getElementById('progress-current').textContent = job.progress || 0;
+    document.getElementById('progress-total').textContent = job.total || 0;
+    document.getElementById('progress-task').textContent = job.current_task || '';
+
+    // Update file list
+    if (job.files && job.files.length > 0) {
+      state.generatedFiles = job.files;
+      updateFileList(job.files);
+      document.getElementById('generated-files').style.display = 'block';
+    }
+
+    // Show errors / notices
+    if (job.errors && job.errors.length > 0) {
+      const errorLog = document.getElementById('error-log');
+      const errorList = document.getElementById('error-list');
+
+      const isTemplateModeMsg = e => e.includes('switching to Template Mode') || e.includes('[TEMPLATE');
+      const templateMsgs = job.errors.filter(isTemplateModeMsg);
+      const realErrors   = job.errors.filter(e => !isTemplateModeMsg(e));
+
+      let html = '';
+
+      if (templateMsgs.length > 0) {
+        html += `<div class="error-item" style="background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.4);color:#92400E;">
+          <strong>📋 Template Mode Active</strong> — Documents generated as professional structured templates.<br>
+          <span style="font-size:12px;">To generate AI-personalised content, enter a valid Anthropic API key in the banner at the top.</span>
+        </div>`;
+      }
+
+      html += realErrors.map(e => `<div class="error-item">${e}</div>`).join('');
+
+      if (html) {
+        errorLog.style.display = 'block';
+        errorList.innerHTML = html;
+      }
+    }
+
+    // Check if done
+    if (job.status === 'completed' || job.status === 'failed') {
+      clearInterval(state.pollInterval);
+      state.pollInterval = null;
+
+      if (job.status === 'completed') {
+        document.getElementById('progress-bar').style.width = '100%';
+        const isTemplateMode = job.errors && job.errors.some(e => e.includes('switching to Template Mode'));
+        if (isTemplateMode) {
+          document.getElementById('progress-task').textContent = '📋 Generated as Templates — add API key for AI content';
+          document.getElementById('generate-btn').innerHTML = '📋 Generated as Templates';
+          document.getElementById('generate-btn').style.background = '#B45309';
+          document.getElementById('api-warning').style.display = 'flex';
+        } else {
+          document.getElementById('progress-task').textContent = '✅ Generation complete!';
+          document.getElementById('generate-btn').innerHTML = '✅ Generation Complete';
+          document.getElementById('generate-btn').style.background = '#37863D';
+        }
+
+        if (job.files && job.files.length > 1) {
+          document.getElementById('download-all-btn').style.display = 'inline-flex';
+        }
+        document.getElementById('reset-btn').style.display = 'inline-flex';
+      } else {
+        document.getElementById('progress-task').textContent = '❌ Generation failed. See errors above.';
+        document.getElementById('generate-btn').disabled = false;
+        document.getElementById('generate-btn').innerHTML = '⚡ Retry Generation';
+      }
+    }
+
+  } catch (err) {
+    console.error('Polling error:', err);
+  }
+}
+
+function updateFileList(files) {
+  const grid = document.getElementById('files-grid');
+  grid.innerHTML = files.map(f => {
+    const ext = f.filename.split('.').pop().toUpperCase();
+    const icon = ext === 'DOCX' ? '📄' : '📊';
+    return `
+      <div class="file-card">
+        <div class="file-icon">${icon}</div>
+        <div class="file-info">
+          <div class="file-name" title="${f.filename}">${f.doc_name || f.filename}</div>
+          <div class="file-meta">
+            <span class="file-size">${f.size || ''}</span>
+            <span class="file-format-badge ${ext.toLowerCase()}">${ext}</span>
+          </div>
+        </div>
+        <button class="btn-download" onclick="downloadFile('${f.filename}')">⬇ Download</button>
+      </div>
+    `;
+  }).join('');
+}
+
+function downloadFile(filename) {
+  window.location.href = `/api/download/${encodeURIComponent(filename)}`;
+}
+
+function downloadAll() {
+  if (!state.jobId) return;
+  window.location.href = `/api/download-all/${state.jobId}`;
+}
+
+function showGenerationError(message) {
+  const genBtn = document.getElementById('generate-btn');
+  genBtn.disabled = false;
+  genBtn.innerHTML = '⚡ Generate All Documents';
+
+  const errorLog = document.getElementById('error-log');
+  const errorList = document.getElementById('error-list');
+  errorLog.style.display = 'block';
+  errorList.innerHTML = `<div class="error-item">${message}</div>`;
+}
+
+function resetForm() {
+  // Reset state
+  state.currentStep = 1;
+  state.selectedErp = null;
+  state.selectedModules = [];
+  state.selectedDocTypes = [];
+  state.jobId = null;
+  state.generatedFiles = [];
+
+  if (state.pollInterval) {
+    clearInterval(state.pollInterval);
+    state.pollInterval = null;
+  }
+
+  // Reset UI
+  document.querySelectorAll('.erp-card').forEach(c => c.classList.remove('selected'));
+  document.querySelectorAll('.erp-sidebar-item').forEach(c => c.classList.remove('active'));
+  document.querySelectorAll('.module-card').forEach(c => c.classList.remove('selected'));
+  document.querySelectorAll('.doc-type-card').forEach(c => c.classList.remove('selected'));
+
+  document.getElementById('company-name').value = '';
+  document.getElementById('project-name').value = '';
+  document.getElementById('company-size').value = '';
+  document.getElementById('industry').value = '';
+  document.getElementById('business-process').value = '';
+  document.getElementById('char-count').textContent = '0 characters';
+  document.getElementById('module-count').textContent = '0 modules selected';
+  document.getElementById('selected-docs-count').textContent = '0 documents selected';
+
+  document.getElementById('progress-section').style.display = 'none';
+  document.getElementById('generate-btn').disabled = false;
+  document.getElementById('generate-btn').innerHTML = '<span class="btn-icon">⚡</span> Generate All Documents';
+  document.getElementById('generate-btn').style.background = '';
+  document.getElementById('reset-btn').style.display = 'none';
+  document.getElementById('back-to-4').style.display = '';
+
+  // Go to step 1
+  document.querySelectorAll('.form-section').forEach(s => s.classList.remove('active'));
+  document.getElementById('step-1').classList.add('active');
+  for (let i = 1; i <= 5; i++) {
+    const ind = document.getElementById(`step-indicator-${i}`);
+    ind.classList.remove('active', 'completed');
+    if (i === 1) ind.classList.add('active');
+  }
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ─── Keyboard Shortcuts ────────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' && e.altKey) {
+    const nextBtn = document.querySelector(`#step-${state.currentStep} .btn-primary`);
+    if (nextBtn && !nextBtn.disabled) nextBtn.click();
+  }
+  if (e.key === 'ArrowLeft' && e.altKey) {
+    const backBtn = document.querySelector(`#step-${state.currentStep} .btn-outline`);
+    if (backBtn) backBtn.click();
+  }
+});
