@@ -276,6 +276,40 @@
     @media(max-width:1024px){ .copilot-pillars,.copilot-capabilities { grid-template-columns: 1fr 1fr; } }
     @media(max-width:640px){ .copilot-pillars,.copilot-capabilities { grid-template-columns: 1fr; } }
 
+    /* ── ERP PLATFORM INTELLIGENCE SELECTOR ── */
+    .erp-sel-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 40px; justify-content: center; }
+    .erp-sel-btn {
+      background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
+      color: rgba(255,255,255,.7); border-radius: 100px; padding: 9px 18px;
+      font-size: 13px; font-weight: 600; cursor: pointer; transition: all .18s;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .erp-sel-btn:hover { background: rgba(6,182,212,.15); border-color: rgba(6,182,212,.4); color: #fff; }
+    .erp-sel-btn.active { background: rgba(6,182,212,.2); border-color: var(--cyan); color: #fff; }
+    .erp-intel-panel {
+      margin-top: 28px; border-radius: 20px;
+      border: 1px solid rgba(6,182,212,.25);
+      background: rgba(255,255,255,.04);
+      padding: 32px; min-height: 320px;
+      transition: opacity .22s ease;
+    }
+    .eip-top { display: flex; align-items: flex-start; gap: 20px; margin-bottom: 28px; }
+    .eip-logo { width: 56px; height: 56px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 28px; flex-shrink: 0; }
+    .eip-name { font-size: 22px; font-weight: 900; color: #fff; letter-spacing: -.3px; }
+    .eip-framework-name { font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; margin-top: 4px; }
+    .eip-body { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .eip-pillars-col h4, .eip-ai-col h4 { font-size: 11px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 14px; color: var(--cyan); }
+    .eip-pillar-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+    .eip-pillar-num { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; flex-shrink: 0; margin-top: 1px; }
+    .eip-pillar-name { font-size: 13px; font-weight: 700; color: #fff; }
+    .eip-pillar-desc { font-size: 11px; color: rgba(255,255,255,.5); margin-top: 2px; }
+    .eip-ai-box { background: rgba(6,182,212,.08); border: 1px solid rgba(6,182,212,.2); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+    .eip-ai-brand { font-size: 15px; font-weight: 800; color: #fff; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+    .eip-ai-cap { display: flex; align-items: center; gap: 8px; font-size: 12px; color: rgba(255,255,255,.65); padding: 4px 0; }
+    .eip-ai-cap::before { content: '✦'; color: var(--cyan); font-size: 8px; flex-shrink: 0; }
+    @media(max-width:800px){ .eip-body { grid-template-columns: 1fr; } }
+    @media(max-width:640px){ .erp-sel-btn { font-size: 12px; padding: 7px 14px; } }
+
     /* ── 4-PILLAR METHODOLOGY ── */
     .methodology-section { background: var(--bg); }
     .pillar-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 20px; margin-top: 52px; }
@@ -1061,8 +1095,293 @@
         </div>
       </div>
     </div>
+
+    <!-- ── ERP PLATFORM INTELLIGENCE SELECTOR ─────────────────────────── -->
+    <div style="margin-top:72px;" id="erp-platform-intelligence">
+      <p class="section-tag center" style="color:var(--cyan);">All ERP Platforms</p>
+      <h3 style="color:#fff;font-size:1.5rem;font-weight:800;text-align:center;margin-bottom:12px;letter-spacing:-.5px;">Platform Intelligence Frameworks &amp; AI Capabilities</h3>
+      <p style="color:rgba(255,255,255,.6);text-align:center;font-size:14px;max-width:620px;margin:0 auto;">Select an ERP platform below to explore its core pillar framework, business domain structure, and embedded AI capabilities.</p>
+
+      <!-- Selector buttons -->
+      <div class="erp-sel-tabs" id="erp-sel-tabs">
+        <button class="erp-sel-btn active" onclick="showErpIntel('d365',this)">🔵 Microsoft D365</button>
+        <button class="erp-sel-btn" onclick="showErpIntel('sap',this)">🔶 SAP S/4HANA</button>
+        <button class="erp-sel-btn" onclick="showErpIntel('oracle',this)">🔴 Oracle Cloud ERP</button>
+        <button class="erp-sel-btn" onclick="showErpIntel('salesforce',this)">☁️ Salesforce</button>
+        <button class="erp-sel-btn" onclick="showErpIntel('netsuite',this)">🟣 NetSuite</button>
+        <button class="erp-sel-btn" onclick="showErpIntel('workday',this)">🟡 Workday</button>
+        <button class="erp-sel-btn" onclick="showErpIntel('infor',this)">🟢 Infor CloudSuite</button>
+        <button class="erp-sel-btn" onclick="showErpIntel('epicor',this)">⚙️ Epicor Kinetic</button>
+        <button class="erp-sel-btn" onclick="showErpIntel('servicenow',this)">🔷 ServiceNow</button>
+      </div>
+
+      <!-- Detail panel (populated by JS) -->
+      <div class="erp-intel-panel" id="erp-intel-panel"></div>
+    </div>
+
   </div>
 </section>
+
+<script>
+const ERP_INTEL = {
+  d365: {
+    name: 'Microsoft Dynamics 365', icon: '🔵', color: '#00A4EF',
+    framework: 'Six Pillars of the Intelligent Platform',
+    pillars: [
+      { name: 'Finance & Operations', desc: 'Core financials, GL, AP/AR, fixed assets, budgeting, cash & bank management' },
+      { name: 'Supply Chain Intelligence', desc: 'Inventory, procurement, warehouse management, manufacturing, IoT integration' },
+      { name: 'Connected Commerce', desc: 'Sales, B2B/B2C e-commerce, omnichannel pricing & promotions' },
+      { name: 'Field Service & Assets', desc: 'Work orders, resource scheduling, predictive maintenance, IoT-connected assets' },
+      { name: 'Customer Engagement', desc: 'CRM (Sales, Customer Service, Customer Insights), Marketing, Omnichannel' },
+      { name: 'People & Culture', desc: 'HR, payroll, talent management, learning, Viva workforce insights' }
+    ],
+    ai: {
+      brand: '🤖 Microsoft Copilot', accentColor: '#00A4EF',
+      caps: [
+        'Natural language queries across Finance, Sales & Supply Chain',
+        'Draft emails & proposals contextually within D365',
+        'Predict demand, flag anomalies & suggest reorder points',
+        'Autonomous agents via Copilot Studio (no-code/low-code)',
+        'Meeting summaries & action items via Teams integration',
+        'AI-generated account summaries in Sales & Customer Service',
+        'Copilot in Finance: account reconciliation suggestions',
+        'Copilot in Supply Chain: disruption prediction & mitigation'
+      ]
+    }
+  },
+  sap: {
+    name: 'SAP S/4HANA', icon: '🔶', color: '#F0AB00',
+    framework: 'RISE with SAP / Clean Core',
+    pillars: [
+      { name: 'Finance', desc: 'Financial accounting, management accounting, treasury, group reporting, revenue recognition' },
+      { name: 'Supply Chain', desc: 'Inventory management, materials management, production planning, logistics execution' },
+      { name: 'Procurement', desc: 'Strategic sourcing, operational procurement, supplier management, contract management' },
+      { name: 'Manufacturing', desc: 'Discrete, process & repetitive manufacturing; quality management; plant maintenance' },
+      { name: 'Human Resources', desc: 'Core HR, payroll, talent management, workforce analytics (via SAP SuccessFactors)' }
+    ],
+    ai: {
+      brand: '🤖 SAP Joule', accentColor: '#F0AB00',
+      caps: [
+        'Natural language copilot across SAP S/4HANA & SuccessFactors',
+        'Predictive analytics on HANA in-memory platform',
+        'Generative AI embedded in SAP Business Technology Platform (BTP)',
+        'Intelligent document processing & OCR for invoices',
+        'AI-driven cash flow forecasting & payment prediction',
+        'Automated journal entry suggestions & reconciliation',
+        'Skills-based talent matching in SuccessFactors',
+        'Process automation via SAP Build Process Automation'
+      ]
+    }
+  },
+  oracle: {
+    name: 'Oracle Cloud ERP', icon: '🔴', color: '#C74634',
+    framework: 'Oracle Fusion Cloud — Six Pillars',
+    pillars: [
+      { name: 'Financials', desc: 'General ledger, AP/AR, fixed assets, cash management, revenue management' },
+      { name: 'Procurement', desc: 'Strategic sourcing, supplier qualification, purchasing, self-service procurement' },
+      { name: 'Project Management', desc: 'Project costing, billing, revenue recognition, resource management' },
+      { name: 'Risk Management', desc: 'Controls monitoring, financial compliance, audit management, access governance' },
+      { name: 'Supply Chain Management', desc: 'Inventory, order management, manufacturing, planning, logistics' },
+      { name: 'HCM', desc: 'Core HR, payroll, talent management, workforce management, learning & development' }
+    ],
+    ai: {
+      brand: '🤖 Oracle AI & Autonomous Cloud', accentColor: '#C74634',
+      caps: [
+        'Autonomous Finance — self-patching, self-tuning, self-securing database',
+        'AI-suggested journal entries & automated period-close',
+        'Fraud detection & expense anomaly identification',
+        'Intelligent document recognition (AP invoice automation)',
+        'Predictive workforce analytics & attrition modelling',
+        'AI-assisted sourcing & supplier risk scoring',
+        'Digital assistant (chatbot) across all Fusion modules',
+        'Oracle Analytics Cloud — ML-powered insights & forecasting'
+      ]
+    }
+  },
+  salesforce: {
+    name: 'Salesforce', icon: '☁️', color: '#00A1E0',
+    framework: 'Customer 360 Platform — Five Pillars',
+    pillars: [
+      { name: 'Sales', desc: 'Pipeline management, opportunity scoring, CPQ, revenue intelligence, Sales Cloud' },
+      { name: 'Service', desc: 'Case management, omnichannel routing, field service, self-service portals, Service Cloud' },
+      { name: 'Marketing', desc: 'Journey builder, account-based marketing, personalisation, Marketing Cloud' },
+      { name: 'Commerce', desc: 'B2B/B2C storefronts, order management, subscriptions, Commerce Cloud' },
+      { name: 'Analytics', desc: 'CRM Analytics, Tableau, revenue intelligence, pipeline inspection & forecasting' }
+    ],
+    ai: {
+      brand: '🤖 Einstein AI & Agentforce', accentColor: '#00A1E0',
+      caps: [
+        'Einstein Copilot — conversational AI across Sales, Service & Commerce',
+        'Agentforce — autonomous AI agents for sales prospecting & service triage',
+        'Predictive lead & opportunity scoring (Einstein Scoring)',
+        'Generative CRM summaries, email drafts & call transcription',
+        'Einstein Forecasting — AI-driven pipeline & revenue prediction',
+        'Next Best Action recommendations for sales reps',
+        'Einstein Bots — intelligent self-service conversational agents',
+        'Automated case classification & routing in Service Cloud'
+      ]
+    }
+  },
+  netsuite: {
+    name: 'NetSuite', icon: '🟣', color: '#7B6FAA',
+    framework: 'Unified Business Platform — Four Pillars',
+    pillars: [
+      { name: 'Financials', desc: 'Accounting, AP/AR, fixed assets, multi-currency, revenue recognition, consolidation' },
+      { name: 'Operations', desc: 'Inventory, supply chain, procurement, warehouse management, manufacturing (SuiteSuccess)' },
+      { name: 'Commerce', desc: 'SuiteCommerce — unified B2B/B2C e-commerce, POS, order management' },
+      { name: 'Human Resources', desc: 'SuitePeople — HR, payroll, performance management, workforce analytics' }
+    ],
+    ai: {
+      brand: '🤖 NetSuite AI', accentColor: '#7B6FAA',
+      caps: [
+        'Intelligent document recognition — automated bill & receipt capture',
+        'Anomaly detection flagging unusual transactions & spend patterns',
+        'Text Enhance — AI-generated descriptions for items, records & emails',
+        'Cash flow forecasting with ML-driven prediction models',
+        'Intelligent collections recommendations for AR teams',
+        'Automated expense report processing & policy enforcement',
+        'SuiteAnalytics — embedded reporting with AI-assisted insights',
+        'AI-powered demand planning for inventory optimisation'
+      ]
+    }
+  },
+  workday: {
+    name: 'Workday', icon: '🟡', color: '#F5A623',
+    framework: 'Power of One Architecture — Three Pillars',
+    pillars: [
+      { name: 'Finance', desc: 'Financial management, accounting, planning & analysis, revenue management, expenses' },
+      { name: 'Human Resources', desc: 'Core HCM, payroll, benefits, talent acquisition, learning, compensation, DEI analytics' },
+      { name: 'Planning', desc: 'Workday Adaptive Planning — financial, workforce, operational & scenario planning' }
+    ],
+    ai: {
+      brand: '🤖 Workday AI & ML', accentColor: '#F5A623',
+      caps: [
+        'Workforce planning predictions & headcount modelling',
+        'Skills Cloud — AI-driven skills intelligence & talent marketplace',
+        'Payroll anomaly detection & compliance monitoring',
+        'Financial anomaly detection across journal entries & transactions',
+        'AI-assisted candidate matching in Recruiting',
+        'Workday Assistant — conversational AI for HR & Finance queries',
+        'Predictive attrition & retention analytics',
+        'Generative AI for job description creation & performance reviews'
+      ]
+    }
+  },
+  infor: {
+    name: 'Infor CloudSuite', icon: '🟢', color: '#008542',
+    framework: 'Industry-Specific Suites (varies by vertical)',
+    pillars: [
+      { name: 'Industrial Manufacturing', desc: 'CloudSuite Industrial — ERP for discrete & process manufacturers; Infor LN' },
+      { name: 'Healthcare', desc: 'CloudSuite Healthcare — financial management, supply chain, HR for health systems' },
+      { name: 'Distribution', desc: 'CloudSuite Distribution — inventory, warehouse, transportation, 3PL management' },
+      { name: 'Food & Beverage', desc: 'CloudSuite Food & Beverage — recipe, compliance, lot traceability, quality' },
+      { name: 'Fashion & Retail', desc: 'CloudSuite Fashion — PLM, demand planning, omnichannel, supplier collaboration' }
+    ],
+    ai: {
+      brand: '🤖 Infor Coleman AI', accentColor: '#008542',
+      caps: [
+        'Coleman AI — embedded intelligence across CloudSuite applications',
+        'Predictive maintenance for industrial assets & equipment',
+        'AI-driven demand forecasting for manufacturing & distribution',
+        'Automated accounts payable processing & invoice matching',
+        'Natural language querying across ERP data via Coleman NLP',
+        'Infor Birst — cloud analytics with ML-powered insights',
+        'Workforce management optimisation with predictive scheduling',
+        'Quality control anomaly detection in F&B and manufacturing'
+      ]
+    }
+  },
+  epicor: {
+    name: 'Epicor Kinetic', icon: '⚙️', color: '#E8792A',
+    framework: 'Manufacturing Excellence — Five Pillars',
+    pillars: [
+      { name: 'Finance', desc: 'Financial management, multi-company accounting, cash management, project accounting' },
+      { name: 'Manufacturing', desc: 'MES integration, job costing, production management, MRP/MPS, shop floor control' },
+      { name: 'Supply Chain', desc: 'Procurement, inventory, supplier management, demand planning, WMS' },
+      { name: 'Human Resources', desc: 'HR, payroll, time & attendance, expense management, workforce analytics' },
+      { name: 'Analytics', desc: 'Epicor Data Analytics — embedded BI, operational dashboards, KPI monitoring' }
+    ],
+    ai: {
+      brand: '🤖 Epicor AI & Automation', accentColor: '#E8792A',
+      caps: [
+        'Kinetic AI — embedded intelligence for production scheduling & planning',
+        'AI-assisted purchase order management & supplier recommendations',
+        'Automated invoice processing & three-way matching',
+        'Predictive maintenance alerts based on machine sensor data',
+        'Demand sensing & AI-driven inventory replenishment',
+        'Smart search across all ERP data using natural language',
+        'Automated quality inspection routing & exception handling',
+        'Epicor Virtual Agent — conversational support for end users'
+      ]
+    }
+  },
+  servicenow: {
+    name: 'ServiceNow', icon: '🔷', color: '#62D84E',
+    framework: 'Now Platform — Workflow Pillars',
+    pillars: [
+      { name: 'IT Service Management', desc: 'Incident, problem, change, service request management; CMDB; ITOM' },
+      { name: 'Customer Workflows', desc: 'CSM, field service, connected operations, customer portals' },
+      { name: 'Employee Workflows', desc: 'HR Service Delivery, legal, facilities, finance operations, ESG management' },
+      { name: 'Technology Workflows', desc: 'IT Asset Management, cloud management, DevOps, security operations (SecOps)' },
+      { name: 'Creator Workflows', desc: 'App Engine — low-code app development, process automation, integrations hub' }
+    ],
+    ai: {
+      brand: '🤖 Now Assist (GenAI)', accentColor: '#62D84E',
+      caps: [
+        'Now Assist — generative AI for ITSM, CSM, HR & HRSD case summarisation',
+        'AI-generated incident resolution notes & knowledge article drafts',
+        'Intelligent routing & triage based on NLP classification',
+        'Virtual Agent — conversational AI for self-service (IT, HR, Facilities)',
+        'Predictive Intelligence — ML models for work routing & categorisation',
+        'AI-generated change impact assessments & risk scoring',
+        'Now Assist for Security Operations — alert triage & playbook generation',
+        'Workflow optimisation recommendations via Process Mining'
+      ]
+    }
+  }
+};
+
+function showErpIntel(key, btn) {
+  const d = ERP_INTEL[key];
+  if (!d) return;
+  document.querySelectorAll('.erp-sel-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const panel = document.getElementById('erp-intel-panel');
+  panel.style.opacity = '0';
+  setTimeout(() => {
+    const pillarsHtml = d.pillars.map((p, i) => `
+      <div class="eip-pillar-row">
+        <div class="eip-pillar-num" style="background:${d.ai.accentColor}22;color:${d.ai.accentColor};">${i+1}</div>
+        <div><div class="eip-pillar-name">${p.name}</div><div class="eip-pillar-desc">${p.desc}</div></div>
+      </div>`).join('');
+    const capsHtml = d.ai.caps.map(c => `<div class="eip-ai-cap">${c}</div>`).join('');
+    panel.innerHTML = `
+      <div class="eip-top">
+        <div class="eip-logo" style="background:${d.ai.accentColor}22;">${d.icon}</div>
+        <div>
+          <div class="eip-name">${d.name}</div>
+          <div class="eip-framework-name" style="color:${d.ai.accentColor};">${d.framework}</div>
+        </div>
+      </div>
+      <div class="eip-body">
+        <div class="eip-pillars-col">
+          <h4>Core Business Pillars</h4>
+          ${pillarsHtml}
+        </div>
+        <div class="eip-ai-col">
+          <h4>AI Capabilities</h4>
+          <div class="eip-ai-box" style="border-color:${d.ai.accentColor}33;">
+            <div class="eip-ai-brand" style="color:${d.ai.accentColor};">${d.ai.brand}</div>
+            ${capsHtml}
+          </div>
+        </div>
+      </div>`;
+    panel.style.opacity = '1';
+  }, 160);
+}
+// Render D365 by default on load
+document.addEventListener('DOMContentLoaded', () => showErpIntel('d365'));
+</script>
 
 <!-- ─── DOCUMENTS ─── -->
 <section class="docs-section" id="documents">
