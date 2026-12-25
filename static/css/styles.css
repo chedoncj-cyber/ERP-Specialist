@@ -277,6 +277,8 @@ body {
   grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
   gap: 12px;
   margin-bottom: 24px;
+  justify-items: center;
+  justify-content: center;
 }
 
 .erp-card {
@@ -881,31 +883,43 @@ body.dark-mode .doc-type-card { background:var(--bg-card); border-color:var(--bo
   object-fit: cover; pointer-events: none;
   transition: opacity .7s ease;
 }
-/* Light mode: topdown video at low opacity */
-#bg-light  { opacity: .10; }
+/* Light mode: topdown video clearly visible */
+#bg-light  { opacity: .28; }
 #bg-dark   { opacity: 0; }
 /* Dark mode: swap */
 body.dark-mode #bg-light { opacity: 0; }
-body.dark-mode #bg-dark  { opacity: .22; }
+body.dark-mode #bg-dark  { opacity: .28; }
 
 /* Make sidebar slightly more opaque so it stays readable over video */
 body.dark-mode .sidebar  { background: rgba(15,25,35,.97); }
 .sidebar { background: rgba(15,25,35,.98); }
 
-/* ─── MATRIX HEADER VIDEO ───────────────────────────────── */
-.matrix-video {
+/* ─── MATRIX WRAPPER — video plays as border ring ───────── */
+.matrix-wrapper {
+  position: relative;
+  padding: 5px;                     /* this 5px gap is where video shows */
+  border-radius: 21px;              /* slightly larger than matrix-header's r-lg */
+  overflow: hidden;
+  margin-bottom: 20px;
+  animation: matrixBorderPulse 2.6s ease-in-out infinite;
+}
+@keyframes matrixBorderPulse {
+  0%,100% { box-shadow: 0 0 18px rgba(220,38,38,.55), 0 0 36px rgba(220,38,38,.25), 0 0 70px rgba(220,38,38,.1); }
+  50%      { box-shadow: 0 0 32px rgba(220,38,38,.85), 0 0 56px rgba(220,38,38,.45), 0 0 100px rgba(220,38,38,.22); }
+}
+.matrix-border-video {
   position: absolute; inset: 0;
   width: 100%; height: 100%;
   object-fit: cover; z-index: 0;
-  opacity: .45; border-radius: var(--r-lg);
   pointer-events: none;
+  /* No opacity reduction — full video visible at the 5px border ring */
 }
-/* Ensure content above video */
-.matrix-header .matrix-eye,
-.matrix-header .matrix-body { position: relative; z-index: 1; }
-/* Darken video overlay so text stays readable */
-.matrix-header::before { z-index: 0; }
-.matrix-header::after  { z-index: 0; }
+/* Matrix header sits on top, its solid dark bg covers the video interior */
+.matrix-header {
+  position: relative; z-index: 1;
+  margin-bottom: 0;                 /* wrapper now owns the margin */
+  border-radius: var(--r-lg);
+}
 
 /* ─── ERP CARD HOVER VIDEO ──────────────────────────────── */
 .erp-card {
