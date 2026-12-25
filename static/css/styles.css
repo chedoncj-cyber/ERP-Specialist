@@ -38,7 +38,8 @@
 
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  background: var(--bg-main);
+  /* transparent so the bg video shows through the gaps between cards */
+  background: rgba(241,245,249,.08);
   color: var(--text-1);
   display: flex;
   min-height: 100vh;
@@ -792,6 +793,7 @@ body {
 
 /* 6. DARK MODE */
 body.dark-mode {
+  background: rgba(13,17,23,.08);
   --bg-main:#0D1117; --bg-card:#161B22;
   --text-1:#E6EDF3;  --text-2:#8B949E;
   --text-3:#6E7681;  --text-4:#484F58;
@@ -895,7 +897,7 @@ body.dark-mode .doc-type-card { background:var(--bg-card); border-color:var(--bo
   transition: opacity .7s ease;
 }
 /* Light mode: topdown video clearly visible */
-#bg-light  { opacity: .28; }
+#bg-light  { opacity: .45; }
 #bg-dark   { opacity: 0; }
 /* Dark mode: swap */
 body.dark-mode #bg-light { opacity: 0; }
