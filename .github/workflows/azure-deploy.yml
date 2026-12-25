@@ -85,13 +85,6 @@ jobs:
               "AZURE_OPENAI_ENDPOINT=${{ secrets.AZURE_OPENAI_ENDPOINT }}" \
               "AZURE_OPENAI_DEPLOYMENT=${{ secrets.AZURE_OPENAI_DEPLOYMENT }}"
 
-      - name: Set target port
-        run: |
-          az containerapp ingress update \
-            --name "${{ env.CONTAINER_APP }}" \
-            --resource-group "${{ env.RESOURCE_GROUP }}" \
-            --target-port 5000
-
       - name: Health check
         run: |
           sleep 30
