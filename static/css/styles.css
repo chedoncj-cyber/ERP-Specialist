@@ -951,6 +951,18 @@ body.dark-mode .sidebar  { background: rgba(15,25,35,.97); }
 .step-matrix-header .matrix-eye { font-size: 32px !important; }
 .step-matrix-header .matrix-title { font-size: 13px !important; letter-spacing: 2px !important; }
 
+/* Next button — same Matrix style but as a clickable button */
+.step-nav-wrapper { margin-top: 20px; cursor: pointer; transition: opacity .3s ease; }
+.step-nav-btn {
+  width: 100%; border: none; cursor: pointer; text-align: left;
+  display: flex; align-items: center; gap: 18px;
+  background: linear-gradient(135deg,#000D1A 0%,#001830 60%,#000D1A 100%);
+}
+.step-nav-btn:disabled { cursor: not-allowed; }
+.step-nav-wrapper.unlocked { opacity: 1 !important; pointer-events: auto !important; }
+.step-nav-wrapper.unlocked .matrix-wrapper { animation: matrixBorderPulse 2.6s ease-in-out infinite; }
+.step-nav-wrapper.unlocked .matrix-sub::after { content: ' — CLICK TO CONTINUE'; }
+
 /* ─── ERP CARD HOVER VIDEO — border ring via CSS mask ───── */
 #card-video {
   /* CSS mask: outer rectangle visible, inner rectangle cut out → shows only border ring */

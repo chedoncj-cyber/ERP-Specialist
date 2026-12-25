@@ -234,20 +234,33 @@
       <p style="font-size:12px;color:#94A3B8;margin-top:8px;">The AI will generate documents tailored to this platform using best-practice ERP implementation standards.</p>
     </div>
 
-    <div class="step-nav">
-      <button class="btn btn-primary" onclick="goToStep(2)" id="step1-next" disabled>
-        Next: Choose Modules →
+    <!-- Next button styled as mini Matrix box -->
+    <div class="matrix-wrapper step-wrapper step-nav-wrapper" id="step1-next-wrapper" style="opacity:.35;pointer-events:none;">
+      <video class="matrix-border-video" autoplay muted loop playsinline>
+        <source src="/static/videos/extreme_ma.mp4" type="video/mp4">
+      </video>
+      <button class="matrix-header step-matrix-header step-nav-btn" onclick="goToStep(2)" id="step1-next" disabled>
+        <div class="matrix-eye" style="font-size:26px;">📦</div>
+        <div class="matrix-body">
+          <div class="matrix-title" style="font-size:12px;letter-spacing:2px;">NEXT: CHOOSE MODULES →</div>
+          <div class="matrix-sub">&gt; SELECT ERP FIRST TO UNLOCK</div>
+        </div>
       </button>
     </div>
   </section>
 
   <!-- ── STEP 2: Module Selection ──────────────────────────────────────────── -->
   <section class="form-section" id="step-2">
-    <div class="section-header">
-      <div class="section-icon">📦</div>
-      <div>
-        <h2>Step 2: Select Modules in Scope</h2>
-        <p id="step2-erp-label">Choose the modules for your implementation</p>
+    <div class="matrix-wrapper step-wrapper">
+      <video class="matrix-border-video" autoplay muted loop playsinline>
+        <source src="/static/videos/extreme_ma.mp4" type="video/mp4">
+      </video>
+      <div class="matrix-header step-matrix-header">
+        <div class="matrix-eye" style="font-size:34px;">📦</div>
+        <div class="matrix-body">
+          <div class="matrix-title" style="font-size:13px;letter-spacing:2px;">STEP 2: SELECT MODULES IN SCOPE</div>
+          <div class="matrix-sub" id="step2-erp-label">&gt; CHOOSE THE MODULES FOR YOUR IMPLEMENTATION</div>
+        </div>
       </div>
     </div>
 

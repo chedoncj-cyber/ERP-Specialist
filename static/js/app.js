@@ -110,8 +110,12 @@ function selectErp(erpName) {
     item.classList.toggle('active', item.dataset.erp === erpName);
   });
 
-  // Enable step 1 next button
+  // Enable step 1 next button + unlock Matrix nav box
   document.getElementById('step1-next').disabled = false;
+  const wrapper = document.getElementById('step1-next-wrapper');
+  if (wrapper) { wrapper.classList.add('unlocked'); wrapper.style.opacity='1'; wrapper.style.pointerEvents='auto'; }
+  const sub = wrapper ? wrapper.querySelector('.matrix-sub') : null;
+  if (sub) sub.textContent = `> ${erpName} SELECTED — CLICK TO CHOOSE MODULES →`;
 
   // Load modules for this ERP
   loadModulesForErp(erpName);
@@ -131,6 +135,10 @@ function confirmOtherErp(value) {
   state.selectedErp = name;
   state.selectedModules = [];
   document.getElementById('step1-next').disabled = false;
+  const wrapper2 = document.getElementById('step1-next-wrapper');
+  if (wrapper2) { wrapper2.classList.add('unlocked'); wrapper2.style.opacity='1'; wrapper2.style.pointerEvents='auto'; }
+  const sub2 = wrapper2 ? wrapper2.querySelector('.matrix-sub') : null;
+  if (sub2) sub2.textContent = `> ${name} SELECTED — CLICK TO CHOOSE MODULES →`;
   loadModulesForErp('Other');
   document.getElementById('step2-erp-label').textContent =
     `Select which ${name} modules are in scope for your implementation`;
