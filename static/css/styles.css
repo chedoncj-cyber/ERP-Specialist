@@ -160,8 +160,9 @@ body {
 .main-content {
   margin-left: var(--sidebar-w);
   flex: 1;
-  padding: 24px 32px 40px;
-  max-width: 1200px;
+  /* Responsive side padding centres the ~960px content column in the available space.
+     As the screen gets wider, the padding grows symmetrically, keeping content centred. */
+  padding: 24px max(32px, calc((100% - 920px) / 2)) 40px;
   width: calc(100% - var(--sidebar-w));
 }
 
