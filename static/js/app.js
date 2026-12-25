@@ -599,3 +599,307 @@ document.addEventListener('keydown', e => {
     if (backBtn) backBtn.click();
   }
 });
+
+/* ═══════════════════════════════════════════════════════════
+   WOW EFFECTS
+   ═══════════════════════════════════════════════════════════ */
+
+// ─── 2. ERP BRAND COLORS ─────────────────────────────────────
+const ERP_BRAND = {
+  'SAP S/4HANA':                             '#0F7CC0',
+  'Microsoft Dynamics 365 F&O':              '#0078D4',
+  'Microsoft Dynamics 365 Business Central': '#0078D4',
+  'Oracle Fusion Cloud ERP':                 '#C74634',
+  'Oracle NetSuite':                         '#35B757',
+  'Workday':                                 '#F5A623',
+  'Infor CloudSuite':                        '#6B3FA0',
+  'Epicor ERP':                              '#E05A1C',
+  'Sage Intacct':                            '#00B050',
+  'IFS Cloud':                               '#0071CE',
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  // Apply brand glow + 3D tilt to ERP cards
+  document.querySelectorAll('.erp-card').forEach(card => {
+    const color = ERP_BRAND[card.dataset.erp] || '#1A56DB';
+    card.style.setProperty('--erp-glow', color);
+
+    card.addEventListener('mousemove', e => {
+      const r = card.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width  - 0.5;
+      const y = (e.clientY - r.top)  / r.height - 0.5;
+      card.style.transform = `translateY(-6px) perspective(600px) rotateY(${x * 10}deg) rotateX(${-y * 8}deg)`;
+      card.classList.add('brand-glow');
+    });
+    card.addEventListener('mouseleave', () => {
+      card.style.transform = '';
+      card.classList.remove('brand-glow');
+    });
+  });
+
+  // Dark mode persistence
+  if (localStorage.getItem('erp-dark') === '1') {
+    document.body.classList.add('dark-mode');
+    const btn = document.getElementById('dark-mode-btn');
+    if (btn) btn.textContent = '☀️ Light';
+  }
+
+  // Initial stagger on ERP cards
+  staggerCards('#erp-grid .erp-card');
+});
+
+// ─── 3. STAGGER ──────────────────────────────────────────────
+function staggerCards(selector, delay = 0) {
+  document.querySelectorAll(selector).forEach((el, i) => {
+    el.classList.remove('stagger-child');
+    void el.offsetWidth;
+    el.classList.add('stagger-child');
+    el.style.animationDelay = `${delay + i * 45}ms`;
+  });
+}
+
+// ─── 6. DARK MODE ────────────────────────────────────────────
+function toggleDarkMode() {
+  const on = document.body.classList.toggle('dark-mode');
+  localStorage.setItem('erp-dark', on ? '1' : '0');
+  const btn = document.getElementById('dark-mode-btn');
+  if (btn) btn.textContent = on ? '☀️ Light' : '🌙 Dark';
+}
+
+// ─── 7. SLIDE TRANSITIONS (override goToStep) ─────────────────
+function goToStep(step) {
+  if (!validateStep(state.currentStep)) return;
+
+  const dir = step > state.currentStep ? 1 : -1;
+  const oldEl = document.getElementById(`step-${state.currentStep}`);
+
+  // Slide out
+  Object.assign(oldEl.style, {
+    transition: 'opacity .18s ease, transform .18s ease',
+    opacity: '0',
+    transform: `translateX(${dir * -24}px)`,
+  });
+
+  setTimeout(() => {
+    oldEl.classList.remove('active');
+    Object.assign(oldEl.style, { transition:'', opacity:'', transform:'' });
+
+    // Update indicators
+    document.getElementById(`step-indicator-${state.currentStep}`).classList.remove('active');
+    document.getElementById(`step-indicator-${state.currentStep}`).classList.add('completed');
+    state.currentStep = step;
+
+    for (let i = 1; i <= 5; i++) {
+      const ind = document.getElementById(`step-indicator-${i}`);
+      ind.classList.remove('active', 'completed');
+      if (i < step) ind.classList.add('completed');
+      else if (i === step) ind.classList.add('active');
+    }
+
+    // Slide in
+    const newEl = document.getElementById(`step-${step}`);
+    newEl.style.opacity = '0';
+    newEl.style.transform = `translateX(${dir * 24}px)`;
+    newEl.classList.add('active');
+
+    requestAnimationFrame(() => {
+      Object.assign(newEl.style, { transition:'opacity .28s ease, transform .28s cubic-bezier(.34,1.1,.64,1)', opacity:'1', transform:'translateX(0)' });
+      setTimeout(() => Object.assign(newEl.style, { transition:'', transform:'', opacity:'' }), 320);
+    });
+
+    if (step === 5) buildReviewSummary();
+
+    // Stagger cards on relevant steps
+    if (step === 1) staggerCards('#erp-grid .erp-card');
+    if (step === 2) setTimeout(() => staggerCards('#module-grid .module-card'), 50);
+    if (step === 4) staggerCards('.doc-type-card', 0);
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, 190);
+}
+
+// ─── 4. GENERATION OVERLAY ───────────────────────────────────
+function showGenOverlay() {
+  document.getElementById('gen-overlay').classList.add('active');
+}
+function hideGenOverlay() {
+  document.getElementById('gen-overlay').classList.remove('active');
+}
+function updateGenOverlay(current, total, task, pct) {
+  const pctEl = document.getElementById('gen-pct');
+  if (pctEl) pctEl.textContent = Math.round(pct);
+  const fill = document.getElementById('gen-bar-fill');
+  if (fill) fill.style.width = `${pct}%`;
+  const ctr = document.getElementById('gen-counter');
+  if (ctr) ctr.textContent = current;
+  const tot = document.getElementById('gen-total');
+  if (tot) tot.textContent = ` / ${total}`;
+  const tsk = document.getElementById('gen-task');
+  if (tsk) tsk.textContent = task || '';
+}
+
+// ─── 5. CONFETTI ─────────────────────────────────────────────
+function fireConfetti() {
+  if (typeof confetti === 'undefined') return;
+  const shoot = (o) => confetti({ particleCount: 70, spread: 65, origin: o, colors: ['#1A56DB','#06B6D4','#059669','#F59E0B'] });
+  shoot({ y: 0.6 });
+  setTimeout(() => shoot({ x: 0.15, y: 0.5 }), 280);
+  setTimeout(() => shoot({ x: 0.85, y: 0.5 }), 560);
+}
+
+// ─── 9. NEURAL CANVAS ────────────────────────────────────────
+let _neuralRaf = null;
+
+function startNeuralCanvas() {
+  const canvas = document.getElementById('neural-canvas');
+  if (!canvas) return;
+  const section = document.getElementById('progress-section');
+  canvas.width  = section.offsetWidth;
+  canvas.height = section.offsetHeight;
+  const ctx = canvas.getContext('2d');
+
+  const nodes = Array.from({ length: 55 }, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    vx: (Math.random() - .5) * .9,
+    vy: (Math.random() - .5) * .9,
+    r:  Math.random() * 2.2 + 1,
+  }));
+
+  function frame() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    nodes.forEach(n => {
+      n.x += n.vx; n.y += n.vy;
+      if (n.x < 0 || n.x > canvas.width)  n.vx *= -1;
+      if (n.y < 0 || n.y > canvas.height) n.vy *= -1;
+    });
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        const dx = nodes[i].x - nodes[j].x, dy = nodes[i].y - nodes[j].y;
+        const d  = Math.sqrt(dx*dx + dy*dy);
+        if (d < 110) {
+          ctx.beginPath();
+          ctx.moveTo(nodes[i].x, nodes[i].y);
+          ctx.lineTo(nodes[j].x, nodes[j].y);
+          ctx.strokeStyle = `rgba(26,86,219,${.45 * (1 - d / 110)})`;
+          ctx.lineWidth = .7;
+          ctx.stroke();
+        }
+      }
+      ctx.beginPath();
+      ctx.arc(nodes[i].x, nodes[i].y, nodes[i].r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(6,182,212,.65)';
+      ctx.fill();
+    }
+    _neuralRaf = requestAnimationFrame(frame);
+  }
+  frame();
+}
+
+function stopNeuralCanvas() {
+  if (_neuralRaf) { cancelAnimationFrame(_neuralRaf); _neuralRaf = null; }
+}
+
+// ─── PATCH startGeneration ────────────────────────────────────
+const _origStartGen = startGeneration;
+async function startGeneration() {
+  showGenOverlay();
+  startNeuralCanvas();
+
+  const company  = document.getElementById('company-name').value.trim();
+  const project  = document.getElementById('project-name').value.trim() || `${company} ${state.selectedErp} Implementation`;
+  const size     = document.getElementById('company-size').value;
+  const industry = document.getElementById('industry').value;
+  const biz      = document.getElementById('business-process').value.trim();
+  const complianceChecked = [...document.querySelectorAll('input[name="compliance"]:checked')].map(c => c.value);
+
+  const payload = {
+    erp_system: state.selectedErp, modules: state.selectedModules,
+    document_types: state.selectedDocTypes, company_name: company,
+    project_name: project, company_size: size, industry,
+    business_process: biz,
+    compliance_requirements: complianceChecked,
+    data_residency:    document.getElementById('data-residency')?.value || '',
+    audit_log_retention: document.getElementById('audit-retention')?.value || '',
+    compliance_notes:  document.getElementById('compliance-notes')?.value.trim() || '',
+  };
+
+  const genBtn = document.getElementById('generate-btn');
+  genBtn.disabled = true;
+  genBtn.innerHTML = '<span class="spinner"></span> Generating...';
+  document.getElementById('back-to-4').style.display = 'none';
+  document.getElementById('progress-section').style.display = 'block';
+  document.getElementById('generated-files').style.display = 'none';
+  document.getElementById('error-log').style.display = 'none';
+
+  try {
+    const res  = await fetch('/api/generate', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+    const data = await res.json();
+    if (!res.ok) { hideGenOverlay(); stopNeuralCanvas(); showGenerationError(data.error || 'Failed'); return; }
+    state.jobId = data.job_id;
+    state.pollInterval = setInterval(pollJobStatus, 3000);
+  } catch (err) {
+    hideGenOverlay(); stopNeuralCanvas(); showGenerationError('Network error: ' + err.message);
+  }
+}
+
+// ─── PATCH pollJobStatus ──────────────────────────────────────
+async function pollJobStatus() {
+  if (!state.jobId) return;
+  try {
+    const res = await fetch(`/api/status/${state.jobId}`);
+    const job = await res.json();
+    const pct = job.percentage || 0;
+
+    // Update inline bar
+    document.getElementById('progress-bar').style.width   = `${pct}%`;
+    document.getElementById('progress-current').textContent = job.progress || 0;
+    document.getElementById('progress-total').textContent   = job.total    || 0;
+    document.getElementById('progress-task').textContent    = job.current_task || '';
+
+    // Update overlay
+    updateGenOverlay(job.progress || 0, job.total || 0, job.current_task || '', pct);
+
+    if (job.files?.length) {
+      state.generatedFiles = job.files;
+      updateFileList(job.files);
+      document.getElementById('generated-files').style.display = 'block';
+    }
+
+    if (job.errors?.length) {
+      const isTpl = e => e.includes('switching to Template Mode') || e.includes('[TEMPLATE');
+      let html = '';
+      if (job.errors.some(isTpl))
+        html += `<div class="error-item" style="background:rgba(245,158,11,.1);color:#92400E;"><strong>📋 Template Mode</strong> — Add API key for AI content.</div>`;
+      html += job.errors.filter(e => !isTpl(e)).map(e => `<div class="error-item">${e}</div>`).join('');
+      if (html) { document.getElementById('error-log').style.display='block'; document.getElementById('error-list').innerHTML=html; }
+    }
+
+    if (job.status === 'completed' || job.status === 'failed') {
+      clearInterval(state.pollInterval); state.pollInterval = null;
+      hideGenOverlay(); stopNeuralCanvas();
+
+      if (job.status === 'completed') {
+        document.getElementById('progress-bar').style.width = '100%';
+        const tplMode = job.errors?.some(e => e.includes('switching to Template Mode'));
+        if (tplMode) {
+          document.getElementById('progress-task').textContent = '📋 Generated as Templates';
+          document.getElementById('generate-btn').innerHTML    = '📋 Generated as Templates';
+          document.getElementById('generate-btn').style.background = '#B45309';
+          document.getElementById('api-warning').style.display = 'flex';
+        } else {
+          document.getElementById('progress-task').textContent = '✅ Generation complete!';
+          document.getElementById('generate-btn').innerHTML    = '✅ Generation Complete';
+          document.getElementById('generate-btn').style.background = '#059669';
+          fireConfetti();
+        }
+        if (job.files?.length > 1) document.getElementById('download-all-btn').style.display = 'inline-flex';
+        document.getElementById('reset-btn').style.display = 'inline-flex';
+      } else {
+        document.getElementById('progress-task').textContent = '❌ Generation failed.';
+        document.getElementById('generate-btn').disabled = false;
+        document.getElementById('generate-btn').innerHTML = '⚡ Retry Generation';
+      }
+    }
+  } catch (err) { console.error('Poll error:', err); }
+}

@@ -710,3 +710,166 @@ body {
   z-index: 9999; white-space: nowrap;
   box-shadow: var(--shadow-md);
 }
+
+/* ═══════════════════════════════════════════════════
+   WOW EFFECTS
+   ═══════════════════════════════════════════════════ */
+
+/* 1. ANIMATED DOT-GRID */
+.main-content {
+  background-image: radial-gradient(circle, rgba(26,86,219,.13) 1px, transparent 1px);
+  background-size: 28px 28px;
+  animation: dotDrift 80s linear infinite;
+}
+@keyframes dotDrift {
+  0%   { background-position: 0 0; }
+  100% { background-position: 56px 56px; }
+}
+
+/* 2. ERP CARD BRAND GLOW + 3D TILT */
+.erp-card {
+  transition: all .22s cubic-bezier(.34,1.4,.64,1);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.erp-card:hover {
+  transform: translateY(-6px) perspective(600px) rotateX(2deg);
+}
+.erp-card.brand-glow {
+  box-shadow: 0 0 0 2px var(--erp-glow,var(--blue)),
+              0 8px 24px color-mix(in srgb,var(--erp-glow,var(--blue)) 28%,transparent),
+              var(--shadow-lg);
+}
+
+/* 3. STAGGER ENTRANCE */
+@keyframes staggerIn {
+  from { opacity: 0; transform: translateY(16px) scale(.97); }
+  to   { opacity: 1; transform: translateY(0)   scale(1); }
+}
+.stagger-child {
+  opacity: 0;
+  animation: staggerIn .38s cubic-bezier(.34,1.2,.64,1) forwards;
+}
+
+/* 4. GENERATION OVERLAY */
+.gen-overlay {
+  position: fixed; inset: 0; z-index: 1000;
+  background: linear-gradient(135deg,rgba(8,12,24,.97),rgba(4,18,44,.97));
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none; transition: opacity .4s;
+}
+.gen-overlay.active { opacity: 1; pointer-events: all; }
+.gen-brain {
+  font-size: 72px; margin-bottom: 24px;
+  animation: brainPulse 2.2s ease-in-out infinite;
+}
+@keyframes brainPulse {
+  0%,100% { transform:scale(1);   filter:drop-shadow(0 0 16px rgba(26,86,219,.7)); }
+  50%     { transform:scale(1.1); filter:drop-shadow(0 0 36px rgba(6,182,212,1)); }
+}
+.gen-title    { color:#fff; font-size:22px; font-weight:800; margin-bottom:6px; }
+.gen-subtitle { color:rgba(255,255,255,.45); font-size:13px; margin-bottom:32px; }
+.gen-wrap     { width:min(480px,90vw); margin-bottom:20px; }
+.gen-label    { display:flex; justify-content:space-between; color:rgba(255,255,255,.55); font-size:12px; margin-bottom:8px; }
+.gen-bar-bg   { background:rgba(255,255,255,.1); border-radius:20px; height:8px; overflow:hidden; }
+.gen-bar-fill {
+  height:100%; border-radius:20px;
+  background: linear-gradient(90deg,#1A56DB,#06B6D4,#1A56DB);
+  background-size:200% 100%;
+  animation:shimmer 1.8s linear infinite; transition:width .5s ease;
+}
+@keyframes shimmer { 0%{background-position:100% 0} 100%{background-position:-100% 0} }
+.gen-counter  { color:#fff; font-size:36px; font-weight:900; font-family:monospace; letter-spacing:-1px; margin-top:16px; }
+.gen-task     { color:rgba(6,182,212,.85); font-size:12px; font-style:italic; min-height:18px; text-align:center; margin-top:4px; max-width:420px; }
+
+/* 5. CONFETTI */
+#confetti-canvas { position:fixed; inset:0; pointer-events:none; z-index:9998; }
+
+/* 6. DARK MODE */
+body.dark-mode {
+  --bg-main:#0D1117; --bg-card:#161B22;
+  --text-1:#E6EDF3;  --text-2:#8B949E;
+  --text-3:#6E7681;  --text-4:#484F58;
+  --border:#21262D;
+  --shadow-sm:0 1px 4px rgba(0,0,0,.45);
+  --shadow-md:0 4px 16px rgba(0,0,0,.55);
+  --shadow-lg:0 8px 32px rgba(0,0,0,.65);
+}
+body.dark-mode .main-content {
+  background-image: radial-gradient(circle, rgba(26,86,219,.22) 1px, transparent 1px);
+}
+body.dark-mode .form-input,
+body.dark-mode .form-select,
+body.dark-mode .form-textarea  { background:#1C2128; border-color:#30363D; color:var(--text-1); }
+body.dark-mode .step-progress,
+body.dark-mode .section-header,
+body.dark-mode .review-card,
+body.dark-mode .doc-group,
+body.dark-mode .progress-section,
+body.dark-mode .module-controls { background:var(--bg-card); border-color:var(--border); }
+body.dark-mode .estimate-box { background:rgba(245,158,11,.1); border-color:rgba(245,158,11,.3); }
+body.dark-mode .erp-card { background:var(--bg-card); border-color:var(--border); }
+body.dark-mode .module-card { background:var(--bg-card); border-color:var(--border); }
+body.dark-mode .doc-type-card { background:var(--bg-card); border-color:var(--border); }
+.dark-toggle {
+  position:fixed; top:16px; right:20px; z-index:300;
+  background:rgba(15,25,35,.85); border:1px solid rgba(255,255,255,.12);
+  color:rgba(255,255,255,.8); border-radius:10px;
+  padding:7px 14px; font-size:12px; font-weight:600;
+  cursor:pointer; backdrop-filter:blur(12px);
+  transition:all .15s; white-space:nowrap;
+}
+.dark-toggle:hover { background:rgba(26,86,219,.5); border-color:rgba(26,86,219,.5); }
+
+/* 7. STEP SLIDE (applied via JS inline transitions) */
+
+/* 8. MATRIX / GOD EYE HEADER */
+.matrix-header {
+  position:relative; overflow:hidden;
+  background:linear-gradient(135deg,#000D1A 0%,#001830 60%,#000D1A 100%);
+  border:1px solid rgba(0,255,65,.18);
+  border-radius:var(--r-lg);
+  padding:18px 24px; margin-bottom:20px;
+  display:flex; align-items:center; gap:18px;
+}
+.matrix-header::before {
+  content:''; position:absolute; inset:0;
+  background:repeating-linear-gradient(0deg,transparent 0,transparent 3px,rgba(0,255,65,.025) 3px,rgba(0,255,65,.025) 4px);
+  pointer-events:none;
+}
+.matrix-header::after {
+  content:''; position:absolute; top:0; left:-80%;
+  width:60%; height:100%;
+  background:linear-gradient(90deg,transparent,rgba(0,255,65,.07),transparent);
+  animation:matrixSweep 4s ease-in-out infinite;
+}
+@keyframes matrixSweep { 0%{left:-80%} 100%{left:160%} }
+.matrix-eye {
+  font-size:52px; flex-shrink:0;
+  animation:eyePulse 3s ease-in-out infinite;
+  filter:drop-shadow(0 0 10px rgba(0,255,65,.5));
+}
+@keyframes eyePulse {
+  0%,100%{filter:drop-shadow(0 0 8px rgba(0,255,65,.4));transform:scale(1);}
+  50%    {filter:drop-shadow(0 0 22px rgba(0,255,65,.9));transform:scale(1.07);}
+}
+.matrix-body { flex:1; min-width:0; }
+.matrix-title {
+  font-size:18px; font-weight:900; letter-spacing:3px;
+  text-transform:uppercase; color:#00FF41;
+  text-shadow:0 0 10px rgba(0,255,65,.7),0 0 28px rgba(0,255,65,.3);
+  animation:matrixGlow 2.4s ease-in-out infinite;
+}
+@keyframes matrixGlow {
+  0%,100%{text-shadow:0 0 8px rgba(0,255,65,.6),0 0 18px rgba(0,255,65,.2);}
+  50%    {text-shadow:0 0 16px rgba(0,255,65,1),0 0 40px rgba(0,255,65,.55),0 0 60px rgba(0,255,65,.2);}
+}
+.matrix-sub  { color:rgba(0,255,65,.5); font-size:11px; letter-spacing:.8px; margin-top:3px; font-family:monospace; }
+.matrix-stats { display:flex; gap:22px; margin-top:10px; flex-wrap:wrap; }
+.matrix-stat-val { font-size:22px; font-weight:900; color:#00FF41; font-family:monospace; line-height:1; text-shadow:0 0 10px rgba(0,255,65,.7); }
+.matrix-stat-lbl { font-size:9px; color:rgba(0,255,65,.45); letter-spacing:1px; text-transform:uppercase; margin-top:2px; }
+
+/* 9. NEURAL CANVAS */
+#neural-canvas { position:absolute; inset:0; pointer-events:none; opacity:.35; border-radius:var(--r-lg); }
+.progress-section { position:relative; overflow:hidden; }

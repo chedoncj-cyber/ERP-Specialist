@@ -93,27 +93,39 @@
 <!-- ═══ MAIN CONTENT ════════════════════════════════════════════════════════════ -->
 <main class="main-content">
 
-  <!-- API Key Warning — hidden by JS if key is present -->
-  <div class="api-warning" id="api-warning" style="display:none;flex-direction:column;gap:12px;">
-    <div style="display:flex;align-items:flex-start;gap:12px;">
-      <span style="font-size:20px;flex-shrink:0;">⚠️</span>
-      <div>
-        <strong>API Key Not Configured</strong> — Document generation requires a valid Anthropic API key.<br>
-        <span style="opacity:.8;font-size:13px;">Enter your key below and click Save — no restart needed. <a href="https://console.anthropic.com" target="_blank" style="color:#93C5FD;">Get your key at console.anthropic.com →</a></span>
+  <!-- Matrix / God Eye Header — always shown -->
+  <div class="matrix-header" id="matrix-header">
+    <div class="matrix-eye">🌐</div>
+    <div class="matrix-body">
+      <div class="matrix-title">ERP Specialist</div>
+      <div class="matrix-sub">&gt; SYSTEM ONLINE · AI-POWERED DOCUMENT ENGINE · 9 PROVIDERS</div>
+      <div class="matrix-stats">
+        <div>
+          <div class="matrix-stat-val">{{ erp_systems|length + 1 }}</div>
+          <div class="matrix-stat-lbl">ERP Systems</div>
+        </div>
+        <div>
+          <div class="matrix-stat-val">{{ document_types|length }}</div>
+          <div class="matrix-stat-lbl">Doc Types</div>
+        </div>
+        <div>
+          <div class="matrix-stat-val">9</div>
+          <div class="matrix-stat-lbl">AI Providers</div>
+        </div>
+        <div>
+          <div class="matrix-stat-val">18</div>
+          <div class="matrix-stat-lbl">Pillars</div>
+        </div>
       </div>
     </div>
-    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-      <input
-        id="api-key-input"
-        type="password"
-        placeholder="sk-ant-api03-..."
-        style="flex:1;min-width:260px;padding:10px 14px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;font-size:14px;font-family:monospace;outline:none;"
-      />
-      <button onclick="saveApiKey()" style="padding:10px 22px;background:#1A56DB;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;">
-        Save Key
-      </button>
-      <span id="api-key-status" style="font-size:13px;"></span>
-    </div>
+  </div>
+
+  <!-- API Key fallback — only shown if no key configured -->
+  <div id="api-warning" style="display:none;align-items:center;gap:10px;background:rgba(26,86,219,.12);border:1px solid rgba(26,86,219,.3);border-radius:10px;padding:10px 16px;margin-bottom:14px;flex-wrap:wrap;">
+    <span style="color:#93C5FD;font-size:13px;">⚡ <strong>Quick start:</strong> Enter your Anthropic key to enable AI generation</span>
+    <input id="api-key-input" type="password" placeholder="sk-ant-api03-..." style="flex:1;min-width:220px;padding:8px 12px;border-radius:7px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.08);color:#fff;font-size:13px;font-family:monospace;outline:none;"/>
+    <button onclick="saveApiKey()" style="padding:8px 18px;background:#1A56DB;color:#fff;border:none;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;">Save</button>
+    <span id="api-key-status" style="font-size:12px;"></span>
   </div>
 
   <!-- Header -->
@@ -593,6 +605,7 @@
 
     <!-- Progress Section (hidden until generation starts) -->
     <div class="progress-section" id="progress-section" style="display:none">
+      <canvas id="neural-canvas"></canvas>
       <div class="progress-header">
         <h3>Generating Documents in Parallel...</h3>
         <div class="progress-stats">
@@ -886,6 +899,31 @@
 <!-- ═══ TOOLTIP OVERLAY ══════════════════════════════════════════════════════ -->
 <div class="tooltip" id="tooltip"></div>
 
+<!-- Dark Mode Toggle -->
+<button class="dark-toggle" id="dark-mode-btn" onclick="toggleDarkMode()">🌙 Dark</button>
+
+<!-- Generation Overlay -->
+<div class="gen-overlay" id="gen-overlay">
+  <div class="gen-brain">🧠</div>
+  <div class="gen-title">Generating Documents</div>
+  <div class="gen-subtitle">Claude AI is writing your implementation documents in parallel</div>
+  <div class="gen-wrap">
+    <div class="gen-label">
+      <span>Progress</span>
+      <span><span id="gen-pct">0</span>%</span>
+    </div>
+    <div class="gen-bar-bg">
+      <div class="gen-bar-fill" id="gen-bar-fill" style="width:0%"></div>
+    </div>
+  </div>
+  <div class="gen-counter"><span id="gen-counter">0</span><span id="gen-total" style="font-size:18px;opacity:.5;"> / 0</span></div>
+  <div class="gen-task" id="gen-task">Initialising generation engine...</div>
+</div>
+
+<!-- Confetti Canvas -->
+<canvas id="confetti-canvas"></canvas>
+
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
 <script src="/static/js/app.js"></script>
 <script>
 // ── API Key Check ─────────────────────────────────────────────────────────────
