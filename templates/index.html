@@ -33,12 +33,18 @@
 
     <div id="erp-sidebar-list" class="erp-list">
       {% for name, info in erp_systems.items() %}
-      <div class="erp-sidebar-item" data-erp="{{ name }}" onclick="selectErpFromSidebar('{{ name }}')">
+      <div class="erp-sidebar-item" data-erp="{{ name }}"
+           onclick="selectErpFromSidebar('{{ name }}'); showErpInfoPanel('{{ name }}')">
+        {% if info.get('logo') %}
+        <img src="{{ info['logo'] }}" alt="{{ name }}" class="erp-sidebar-logo-img" />
+        {% else %}
         <span class="erp-sidebar-icon">{{ info.get('icon','🔵') }}</span>
+        {% endif %}
         <div class="erp-sidebar-info">
           <span class="erp-sidebar-name">{{ name }}</span>
           <span class="erp-sidebar-cat">{{ info.get('category','') }}</span>
         </div>
+        <span class="erp-sidebar-info-btn" title="Platform info">ℹ</span>
       </div>
       {% endfor %}
       <!-- Other / Custom ERP in sidebar -->
@@ -89,6 +95,13 @@
     </div>
   </div>
 </aside>
+
+<!-- ═══ ERP INFO FLYOUT PANEL ════════════════════════════════════════════════════ -->
+<div id="erp-info-panel" class="erp-info-panel">
+  <button class="erp-info-close" onclick="closeErpPanel()">✕</button>
+  <div id="erp-info-panel-content"></div>
+</div>
+<div id="erp-info-backdrop" class="erp-info-backdrop" onclick="closeErpPanel()"></div>
 
 <!-- ═══ MAIN CONTENT ════════════════════════════════════════════════════════════ -->
 <main class="main-content">
