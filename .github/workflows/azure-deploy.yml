@@ -82,6 +82,7 @@ jobs:
               "EXA_API_KEY=${{ secrets.EXA_API_KEY }}" \
               "NEWSDATA_API_KEY=${{ secrets.NEWSDATA_API_KEY }}" \
               "AZURE_OPENAI_API_KEY=${{ secrets.AZURE_OPENAI_API_KEY }}" \
+              "AZURE_OPENAI_ENDPOINT=${{ secrets.AZURE_OPENAI_ENDPOINT }}" \
               "AZURE_OPENAI_DEPLOYMENT=${{ secrets.AZURE_OPENAI_DEPLOYMENT }}"
 
       - name: Set target port
