@@ -1541,8 +1541,10 @@ ERP SYSTEM: {erp_system}
 MODULES IN SCOPE: {', '.join(modules)}
 CONTEXT: {business_process}
 
-Identify and map the native AI / Copilot capabilities for {erp_system} (e.g. Microsoft Copilot for D365,
-SAP Joule, Oracle AI, Workday AI, NetSuite AI) to specific business processes across the in-scope modules.
+Identify and map the native AI / Copilot capabilities for {erp_system} to specific business processes.
+AI platforms by ERP: D365 → Microsoft Copilot & Power Automate; SAP → SAP Joule; Oracle → Oracle AI;
+Salesforce → Einstein / Agentforce; NetSuite → NetSuite AI; Workday → Workday AI;
+Infor → Coleman AI; Epicor → Epicor AI; ServiceNow → Now Assist.
 
 Return as structured JSON:
 {{
@@ -1551,6 +1553,18 @@ Return as structured JSON:
   "ai_platform": "...",
   "sections": {{
     "executive_summary": "...",
+    "platform_intelligence_framework": {{
+      "framework_name": "...",
+      "pillars": [
+        {{"pillar_number": 1, "name": "...", "description": "...", "ai_capability_in_this_pillar": "..."}}
+      ],
+      "ai_brand_overview": "...",
+      "ai_maturity_model": [
+        {{"level": 1, "name": "Assisted", "description": "..."}},
+        {{"level": 2, "name": "Augmented", "description": "..."}},
+        {{"level": 3, "name": "Autonomous", "description": "..."}}
+      ]
+    }},
     "ai_readiness_assessment": {{
       "prerequisites": ["...", "..."],
       "licensing_requirements": "...",
@@ -1573,6 +1587,23 @@ Return as structured JSON:
         "roi_estimate": "..."
       }}
     ],
+    "power_automate_integration": {{
+      "overview": "...",
+      "connector_catalogue": [
+        {{"connector_name": "...", "description": "...", "trigger_events": ["...", "..."], "action_operations": ["...", "..."], "use_case": "..."}}
+      ],
+      "recommended_flows": [
+        {{
+          "flow_name": "...",
+          "business_process": "...",
+          "trigger": "...",
+          "steps": ["...", "..."],
+          "estimated_time_saving_minutes": 0,
+          "complexity": "Low|Medium|High"
+        }}
+      ],
+      "governance_notes": "..."
+    }},
     "prompt_library": [
       {{
         "category": "...",
@@ -1587,7 +1618,7 @@ Return as structured JSON:
       {{
         "automation_name": "...",
         "business_process": "...",
-        "tool": "Power Automate | Workflow Rules | Intelligent Automation",
+        "tool": "Power Automate | Workflow Rules | Intelligent Automation | Copilot Studio Agent",
         "trigger": "...",
         "actions": ["...", "..."],
         "estimated_time_saving_minutes_per_occurrence": 0,
@@ -1623,7 +1654,8 @@ Return as structured JSON:
   }}
 }}
 
-Include at least 12 AI feature entries and 10 prompt library examples. Return only valid JSON."""
+Include: all platform pillars, at least 12 AI feature entries, 8 Power Automate flows, 10 prompt library
+examples, and 8 automation catalogue entries. Return only valid JSON."""
 
     return _extract_json(_call_claude(
         build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name), prompt, max_tokens=8000
