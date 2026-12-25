@@ -861,37 +861,33 @@ document.addEventListener('DOMContentLoaded', () => {
     function attachCardVideo(card) {
       card.addEventListener('mouseenter', () => {
         const r = card.getBoundingClientRect();
-        // Slightly overflow for the "surrounding" look (+12px each side)
-        const pad = 10;
+        // Size to card exactly — CSS mask creates the border ring
         Object.assign(cardVid.style, {
-          left:   (r.left - pad) + 'px',
-          top:    (r.top - pad) + 'px',
-          width:  (r.width  + pad * 2) + 'px',
-          height: (r.height + pad * 2) + 'px',
-          opacity: '0.6',
+          left:   r.left + 'px',
+          top:    r.top  + 'px',
+          width:  r.width  + 'px',
+          height: r.height + 'px',
+          opacity: '1',
         });
         cardVid.play().catch(() => {});
       });
 
       card.addEventListener('mouseleave', () => {
-        // Keep visible if card is selected, fade otherwise
         if (!card.classList.contains('selected')) {
           cardVid.style.opacity = '0';
         }
       });
 
       card.addEventListener('click', () => {
-        // On select: position video on selected card and keep showing
         setTimeout(() => {
           if (card.classList.contains('selected')) {
             const r = card.getBoundingClientRect();
-            const pad = 10;
             Object.assign(cardVid.style, {
-              left:   (r.left - pad) + 'px',
-              top:    (r.top - pad) + 'px',
-              width:  (r.width  + pad * 2) + 'px',
-              height: (r.height + pad * 2) + 'px',
-              opacity: '0.5',
+              left:   r.left + 'px',
+              top:    r.top  + 'px',
+              width:  r.width  + 'px',
+              height: r.height + 'px',
+              opacity: '1',
             });
             cardVid.play().catch(() => {});
           } else {

@@ -276,8 +276,8 @@ body {
 /* ─── ERP GRID ────────────────────────────────────────────── */
 .erp-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, 158px);
+  gap: 14px;
   margin-bottom: 24px;
   justify-items: center;
   justify-content: center;
@@ -287,11 +287,19 @@ body {
   background: linear-gradient(145deg, #0D1B2E 0%, #102040 60%, #0A1525 100%);
   border: 1.5px solid rgba(26,86,219,.28);
   border-radius: var(--r-md);
-  padding: 18px 14px;
+  padding: 16px 12px;
   cursor: pointer;
   transition: all .18s;
   text-align: center;
   box-shadow: 0 2px 12px rgba(0,0,0,.35);
+  /* uniform size — all cards identical */
+  width: 158px;
+  height: 185px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
 }
 
 .erp-card:hover {
@@ -934,11 +942,30 @@ body.dark-mode .sidebar  { background: rgba(15,25,35,.97); }
   border-radius: var(--r-lg);
 }
 
-/* ─── ERP CARD HOVER VIDEO ──────────────────────────────── */
-.erp-card {
-  /* overflow hidden so video clips to card shape */
-  overflow: visible;
+/* Step section headers styled as mini Matrix boxes */
+.step-wrapper { margin-bottom: 16px; }
+.step-matrix-header {
+  padding: 12px 20px !important;
+  margin-bottom: 0 !important;
 }
+.step-matrix-header .matrix-eye { font-size: 32px !important; }
+.step-matrix-header .matrix-title { font-size: 13px !important; letter-spacing: 2px !important; }
+
+/* ─── ERP CARD HOVER VIDEO — border ring via CSS mask ───── */
+#card-video {
+  /* CSS mask: outer rectangle visible, inner rectangle cut out → shows only border ring */
+  -webkit-mask-image: linear-gradient(#fff 0 0), linear-gradient(#fff 0 0);
+  -webkit-mask-size: 100% 100%, calc(100% - 10px) calc(100% - 10px);
+  -webkit-mask-position: center, center;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-composite: destination-out;
+  mask-image: linear-gradient(#fff 0 0), linear-gradient(#fff 0 0);
+  mask-size: 100% 100%, calc(100% - 10px) calc(100% - 10px);
+  mask-position: center, center;
+  mask-repeat: no-repeat;
+  mask-composite: exclude;
+}
+
 /* Selected card gets glowing animated border */
 .erp-card.selected {
   animation: cardVideoBorder 2.5s linear infinite;

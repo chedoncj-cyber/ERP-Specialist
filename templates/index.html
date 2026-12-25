@@ -125,14 +125,6 @@
     </div>
   </div>
 
-  <!-- API Key fallback — only shown if no key configured -->
-  <div id="api-warning" style="display:none;align-items:center;gap:10px;background:rgba(26,86,219,.12);border:1px solid rgba(26,86,219,.3);border-radius:10px;padding:10px 16px;margin-bottom:14px;flex-wrap:wrap;">
-    <span style="color:#93C5FD;font-size:13px;">⚡ <strong>Quick start:</strong> Enter your Anthropic key to enable AI generation</span>
-    <input id="api-key-input" type="password" placeholder="sk-ant-api03-..." style="flex:1;min-width:220px;padding:8px 12px;border-radius:7px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.08);color:#fff;font-size:13px;font-family:monospace;outline:none;"/>
-    <button onclick="saveApiKey()" style="padding:8px 18px;background:#1A56DB;color:#fff;border:none;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;">Save</button>
-    <span id="api-key-status" style="font-size:12px;"></span>
-  </div>
-
   <!-- Header -->
   <header class="page-header">
     <div class="header-left">
@@ -186,11 +178,16 @@
 
   <!-- ── STEP 1: ERP Selection ─────────────────────────────────────────────── -->
   <section class="form-section active" id="step-1">
-    <div class="section-header">
-      <div class="section-icon">🔧</div>
-      <div>
-        <h2>Step 1: Select Your ERP System</h2>
-        <p>Choose the ERP platform you are implementing</p>
+    <div class="matrix-wrapper step-wrapper">
+      <video class="matrix-border-video" autoplay muted loop playsinline>
+        <source src="/static/videos/extreme_ma.mp4" type="video/mp4">
+      </video>
+      <div class="matrix-header step-matrix-header">
+        <div class="matrix-eye" style="font-size:34px;">🔧</div>
+        <div class="matrix-body">
+          <div class="matrix-title" style="font-size:13px;letter-spacing:2px;">STEP 1: SELECT YOUR ERP SYSTEM</div>
+          <div class="matrix-sub">&gt; CHOOSE THE ERP PLATFORM YOU ARE IMPLEMENTING</div>
+        </div>
       </div>
     </div>
 
@@ -914,7 +911,7 @@
 
 <!-- Shared ERP card hover video -->
 <video id="card-video" muted loop playsinline
-  style="position:fixed;z-index:490;pointer-events:none;border-radius:12px;opacity:0;transition:opacity .22s ease;object-fit:cover;mix-blend-mode:overlay;border:2px solid rgba(255,255,255,.0)">
+  style="position:fixed;z-index:490;pointer-events:none;border-radius:14px;opacity:0;transition:opacity .28s ease;object-fit:cover;">
   <source src="/static/videos/extreme_ma.mp4" type="video/mp4">
 </video>
 
