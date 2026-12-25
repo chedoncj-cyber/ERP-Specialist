@@ -731,3 +731,384 @@ def create_config_workbook(content: dict, erp_system: str, company_name: str,
     filename = f"Config_Workbook_{company_name.replace(' ','_')}_{erp_system.replace(' ','_').replace('/','_')}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
     wb.save(str(OUTPUT_DIR / filename))
     return filename
+
+
+# ─── RAID Log Workbook ────────────────────────────────────────────────────────
+
+def create_raid_log_workbook(content: dict, erp_system: str, company_name: str,
+                              project: str) -> str:
+    """RAID Log workbook — Risks, Assumptions, Issues, Dependencies."""
+    wb = Workbook()
+    wb.remove(wb.active)
+
+    prob_dv = DataValidation(type="list", formula1='"High,Medium,Low"', allow_blank=True, showDropDown=False)
+    impact_dv = DataValidation(type="list", formula1='"High,Medium,Low"', allow_blank=True, showDropDown=False)
+    status_dv = DataValidation(type="list", formula1='"Open,In Progress,Closed,Deferred"', allow_blank=True, showDropDown=False)
+
+    sheet_defs = {
+        "Risks": [
+            ("Risk ID", 10), ("Category", 16), ("Description", 40), ("Probability", 14),
+            ("Impact", 12), ("Score", 8), ("Owner", 18), ("Mitigation", 35),
+            ("Contingency", 30), ("Status", 14), ("Review Date", 14), ("Notes", 25),
+        ],
+        "Assumptions": [
+            ("Assumption ID", 14), ("Assumption", 45), ("Owner", 18),
+            ("Validation Method", 30), ("Impact if Wrong", 30), ("Status", 14), ("Date", 12),
+        ],
+        "Issues": [
+            ("Issue ID", 10), ("Raised Date", 14), ("Description", 40), ("Impact", 30),
+            ("Owner", 18), ("Resolution Plan", 35), ("Target Date", 14), ("Status", 14), ("Notes", 20),
+        ],
+        "Dependencies": [
+            ("Dep ID", 10), ("Dependency", 40), ("Workstream", 20), ("Owner", 18),
+            ("Due Date", 14), ("Risk if Missed", 30), ("Status", 14), ("Notes", 20),
+        ],
+    }
+
+    for sheet_name, cols in sheet_defs.items():
+        ws = wb.create_sheet(sheet_name)
+        ws.freeze_panes = "A3"
+        add_title_row(ws, f"{project} — {sheet_name}", len(cols), "RAID Log", erp_system, company_name)
+        col_headers = [(c[0], c[1]) for c in cols]
+        style_header_row(ws, 2, col_headers)
+        for ci, (_, w) in enumerate(cols, 1):
+            ws.column_dimensions[get_column_letter(ci)].width = w
+
+        for row_no in range(3, 103):
+            fill = alt_fill() if row_no % 2 == 0 else white_fill()
+            for ci in range(1, len(cols) + 1):
+                c = ws.cell(row_no, ci)
+                c.fill = fill
+                c.font = body_font()
+                c.alignment = left()
+                c.border = thin_border()
+            if sheet_name == "Risks":
+                prob_dv.add(ws.cell(row_no, 4))
+                impact_dv.add(ws.cell(row_no, 5))
+                status_dv.add(ws.cell(row_no, 10))
+            elif sheet_name in ("Assumptions", "Issues", "Dependencies"):
+                status_dv.add(ws.cell(row_no, len(cols) - (1 if sheet_name == "Assumptions" else 2)))
+        ws.add_data_validation(prob_dv)
+        ws.add_data_validation(impact_dv)
+        ws.add_data_validation(status_dv)
+
+    OUTPUT_DIR.mkdir(exist_ok=True)
+    filename = f"RAID_Log_{company_name.replace(' ','_')}_{erp_system.replace(' ','_').replace('/','_')}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+    wb.save(str(OUTPUT_DIR / filename))
+    return filename
+
+
+# ─── Risk Register Workbook ───────────────────────────────────────────────────
+
+def create_risk_register_workbook(content: dict, erp_system: str, company_name: str,
+                                   project: str) -> str:
+    """Risk Register with 5×5 scoring matrix and heatmap."""
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Risk Register"
+    ws.freeze_panes = "A3"
+
+    cols = [
+        ("Risk ID", 10), ("Category", 16), ("Sub-Category", 18), ("Risk Title", 30),
+        ("Description", 40), ("Cause", 25), ("Effect", 25),
+        ("Probability (1-5)", 18), ("Impact (1-5)", 14), ("Inherent Score", 16), ("Inherent Rating", 16),
+        ("Current Controls", 30), ("Treatment", 16), ("Actions", 30),
+        ("Residual Prob", 15), ("Residual Impact", 15), ("Residual Score", 15), ("Residual Rating", 15),
+        ("Owner", 18), ("Target Date", 14), ("Status", 14), ("Notes", 20),
+    ]
+    num_cols = len(cols)
+    add_title_row(ws, f"{project} — Risk Register", num_cols, "Risk Register", erp_system, company_name)
+    style_header_row(ws, 2, cols)
+    for ci, (_, w) in enumerate(cols, 1):
+        ws.column_dimensions[get_column_letter(ci)].width = w
+
+    prob_dv = DataValidation(type="list", formula1='"1,2,3,4,5"', showDropDown=False)
+    treat_dv = DataValidation(type="list", formula1='"Accept,Avoid,Transfer,Reduce"', showDropDown=False)
+    status_dv = DataValidation(type="list", formula1='"Open,Mitigated,Escalated,Closed"', showDropDown=False)
+    ws.add_data_validation(prob_dv)
+    ws.add_data_validation(treat_dv)
+    ws.add_data_validation(status_dv)
+
+    for row in range(3, 53):
+        fill = alt_fill(LIGHT_BLUE) if row % 2 == 0 else white_fill()
+        for ci in range(1, num_cols + 1):
+            c = ws.cell(row, ci)
+            c.fill = fill
+            c.font = body_font()
+            c.alignment = left()
+            c.border = thin_border()
+        prob_dv.add(ws.cell(row, 8))
+        prob_dv.add(ws.cell(row, 9))
+        treat_dv.add(ws.cell(row, 13))
+        status_dv.add(ws.cell(row, 21))
+
+    # Add scoring matrix sheet
+    ws2 = wb.create_sheet("Scoring Matrix")
+    ws2["A1"] = "5×5 Risk Scoring Matrix"
+    ws2["A1"].font = hdr_font(12)
+    ws2["A1"].fill = hdr_fill(DARK_BLUE)
+    labels = ["Negligible (1)", "Minor (2)", "Moderate (3)", "Major (4)", "Catastrophic (5)"]
+    prob_labels = ["Rare (1)", "Unlikely (2)", "Possible (3)", "Likely (4)", "Almost Certain (5)"]
+    colors = {1: "92D050", 2: "FFFF00", 3: "FFC000", 4: "FF0000", 5: "C00000"}
+    for ci, lbl in enumerate(labels, 2):
+        ws2.cell(3, ci).value = lbl
+        ws2.cell(3, ci).font = hdr_font(9)
+        ws2.cell(3, ci).fill = hdr_fill(MID_BLUE)
+    for ri, lbl in enumerate(prob_labels, 4):
+        ws2.cell(ri, 1).value = lbl
+        ws2.cell(ri, 1).font = body_font(9, bold=True)
+        for ci in range(2, 7):
+            score = (ri - 3) * (ci - 1)
+            ws2.cell(ri, ci).value = score
+            color = colors[1] if score <= 3 else colors[2] if score <= 8 else colors[3] if score <= 12 else colors[4] if score <= 20 else colors[5]
+            ws2.cell(ri, ci).fill = PatternFill("solid", fgColor=color)
+            ws2.cell(ri, ci).font = body_font(9, bold=True)
+            ws2.cell(ri, ci).alignment = center()
+
+    OUTPUT_DIR.mkdir(exist_ok=True)
+    filename = f"Risk_Register_{company_name.replace(' ','_')}_{erp_system.replace(' ','_').replace('/','_')}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+    wb.save(str(OUTPUT_DIR / filename))
+    return filename
+
+
+# ─── Access Control Matrix (SoD) ─────────────────────────────────────────────
+
+def create_access_control_matrix(content: dict, erp_system: str, company_name: str,
+                                  project: str) -> str:
+    """Segregation of Duties (SoD) Access Control Matrix workbook."""
+    wb = Workbook()
+
+    # Sheet 1: Role Matrix
+    ws = wb.active
+    ws.title = "Role Access Matrix"
+    ws.freeze_panes = "C3"
+
+    roles = [
+        "AP Clerk", "AP Manager", "AR Clerk", "AR Manager", "GL Accountant", "Financial Controller",
+        "Finance Director", "Procurement Officer", "Procurement Manager",
+        "Warehouse Operative", "Warehouse Manager", "HR Officer", "Payroll Admin",
+        "IT Administrator", "System Administrator", "Auditor (Read Only)", "Executive (Read Only)",
+    ]
+    functions = [
+        "Create Vendor", "Approve Vendor", "Create PO", "Approve PO (< £5k)", "Approve PO (> £5k)",
+        "Post Goods Receipt", "Process AP Invoice", "Approve AP Invoice", "Post AP Payment",
+        "Release Payment Run", "Create Customer", "Post AR Invoice", "Apply Cash",
+        "Post Journal Entry", "Approve Journal Entry", "Post GL Period Close",
+        "Run Payroll", "Approve Payroll", "Release Payroll Payment",
+        "Create User", "Assign Role", "Delete Record", "Export Data",
+    ]
+
+    cols = [("Function", 35), ("Risk Category", 18)] + [(r, 14) for r in roles]
+    num_cols = len(cols)
+    add_title_row(ws, f"{project} — Segregation of Duties Matrix", num_cols, "Access Control", erp_system, company_name)
+    style_header_row(ws, 2, cols)
+    for ci, (_, w) in enumerate(cols, 1):
+        ws.column_dimensions[get_column_letter(ci)].width = w
+
+    risk_map = {
+        "Create Vendor": "Financial", "Approve Vendor": "Financial",
+        "Create PO": "Procurement", "Approve PO (< £5k)": "Procurement",
+        "Approve PO (> £5k)": "Procurement", "Post Goods Receipt": "Inventory",
+        "Process AP Invoice": "Financial", "Approve AP Invoice": "Financial",
+        "Post AP Payment": "Financial", "Release Payment Run": "Financial — HIGH RISK",
+        "Create Customer": "Financial", "Post AR Invoice": "Financial",
+        "Apply Cash": "Financial", "Post Journal Entry": "Accounting",
+        "Approve Journal Entry": "Accounting", "Post GL Period Close": "Accounting — Restricted",
+        "Run Payroll": "Payroll — Sensitive", "Approve Payroll": "Payroll — Sensitive",
+        "Release Payroll Payment": "Payroll — CRITICAL",
+        "Create User": "IT — Privileged", "Assign Role": "IT — Privileged",
+        "Delete Record": "IT — Privileged", "Export Data": "Data Security",
+    }
+
+    for ri, func in enumerate(functions, 3):
+        fill = alt_fill() if ri % 2 == 0 else white_fill()
+        ws.cell(ri, 1).value = func
+        ws.cell(ri, 1).font = body_font(bold=True)
+        ws.cell(ri, 2).value = risk_map.get(func, "")
+        risk_cat = risk_map.get(func, "")
+        risk_fill = PatternFill("solid", fgColor="FFC7CE") if "CRITICAL" in risk_cat or "HIGH RISK" in risk_cat else PatternFill("solid", fgColor="FFEB9C") if "Sensitive" in risk_cat else fill
+        ws.cell(ri, 2).fill = risk_fill
+        ws.cell(ri, 2).font = body_font(9)
+        for ci in range(3, num_cols + 1):
+            c = ws.cell(ri, ci)
+            c.fill = fill
+            c.font = body_font(9)
+            c.alignment = center()
+            c.border = thin_border()
+
+    # Sheet 2: SoD Conflict Register
+    ws2 = wb.create_sheet("SoD Conflict Register")
+    sod_cols = [
+        ("Conflict ID", 12), ("Function A", 30), ("Function B", 30),
+        ("Risk Description", 40), ("Risk Level", 14), ("Mitigating Control", 35),
+        ("Compensating Control Owner", 24), ("Status", 14), ("Notes", 20),
+    ]
+    add_title_row(ws2, f"{project} — SoD Conflict Register", len(sod_cols), "SoD", erp_system, company_name)
+    style_header_row(ws2, 2, sod_cols)
+    for ci, (_, w) in enumerate(sod_cols, 1):
+        ws2.column_dimensions[get_column_letter(ci)].width = w
+    for row in range(3, 53):
+        fill = alt_fill() if row % 2 == 0 else white_fill()
+        for ci in range(1, len(sod_cols) + 1):
+            c = ws2.cell(row, ci)
+            c.fill = fill
+            c.font = body_font()
+            c.alignment = left()
+            c.border = thin_border()
+
+    OUTPUT_DIR.mkdir(exist_ok=True)
+    filename = f"Access_Control_Matrix_{company_name.replace(' ','_')}_{erp_system.replace(' ','_').replace('/','_')}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+    wb.save(str(OUTPUT_DIR / filename))
+    return filename
+
+
+# ─── SIT Test Scripts Workbook ────────────────────────────────────────────────
+
+def create_sit_scripts_workbook(content: dict, erp_system: str, company_name: str,
+                                 project: str) -> str:
+    """SIT Test Scripts workbook with execution tracker and defect log."""
+    wb = Workbook()
+
+    # Sheet 1: Test Scripts
+    ws = wb.active
+    ws.title = "SIT Test Scripts"
+    ws.freeze_panes = "A3"
+
+    cols = [
+        ("Test Case ID", 14), ("Scenario Name", 35), ("Module", 16), ("Priority", 10),
+        ("Prerequisite", 25), ("Test Steps", 50), ("Expected Result", 35),
+        ("Actual Result", 35), ("Status", 14), ("Defect Ref", 14),
+        ("Tester", 16), ("Exec Date", 14), ("Notes", 20),
+    ]
+    num_cols = len(cols)
+    add_title_row(ws, f"{project} — SIT Test Scripts", num_cols, "SIT", erp_system, company_name)
+    style_header_row(ws, 2, cols)
+    for ci, (_, w) in enumerate(cols, 1):
+        ws.column_dimensions[get_column_letter(ci)].width = w
+
+    status_dv = DataValidation(type="list", formula1='"Pass,Fail,Not Run,Blocked,Deferred"', showDropDown=False)
+    priority_dv = DataValidation(type="list", formula1='"P1,P2,P3"', showDropDown=False)
+    ws.add_data_validation(status_dv)
+    ws.add_data_validation(priority_dv)
+
+    for row in range(3, 203):
+        fill = alt_fill(LIGHT_BLUE) if row % 2 == 0 else white_fill()
+        for ci in range(1, num_cols + 1):
+            c = ws.cell(row, ci)
+            c.fill = fill
+            c.font = body_font(9)
+            c.alignment = left()
+            c.border = thin_border()
+        status_dv.add(ws.cell(row, 9))
+        priority_dv.add(ws.cell(row, 4))
+
+    # Sheet 2: Test Execution Summary
+    ws2 = wb.create_sheet("Execution Summary")
+    summary_cols = [
+        ("Module", 25), ("Test Cases Planned", 20), ("Executed", 14),
+        ("Pass", 10), ("Fail", 10), ("Blocked", 10), ("Not Run", 10),
+        ("Pass Rate %", 14), ("Open Defects", 16), ("Notes", 25),
+    ]
+    add_title_row(ws2, f"{project} — SIT Execution Summary", len(summary_cols), "SIT", erp_system, company_name)
+    style_header_row(ws2, 2, summary_cols)
+    for ci, (_, w) in enumerate(summary_cols, 1):
+        ws2.column_dimensions[get_column_letter(ci)].width = w
+    for row in range(3, 23):
+        fill = alt_fill() if row % 2 == 0 else white_fill()
+        for ci in range(1, len(summary_cols) + 1):
+            c = ws2.cell(row, ci)
+            c.fill = fill
+            c.font = body_font()
+            c.alignment = left()
+            c.border = thin_border()
+
+    OUTPUT_DIR.mkdir(exist_ok=True)
+    filename = f"SIT_Test_Scripts_{company_name.replace(' ','_')}_{erp_system.replace(' ','_').replace('/','_')}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+    wb.save(str(OUTPUT_DIR / filename))
+    return filename
+
+
+# ─── Defect Log Workbook ──────────────────────────────────────────────────────
+
+def create_defect_log_workbook(content: dict, erp_system: str, company_name: str,
+                                project: str) -> str:
+    """Defect Log workbook with open/closed tracking and dashboard."""
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Defect Log"
+    ws.freeze_panes = "A3"
+
+    cols = [
+        ("Defect ID", 12), ("Raised Date", 14), ("Raised By", 16),
+        ("Module", 16), ("Test Phase", 14), ("Test Case Ref", 16),
+        ("Severity", 12), ("Priority", 10), ("Title", 35),
+        ("Description", 45), ("Steps to Reproduce", 35), ("Expected", 25), ("Actual", 25),
+        ("Assigned To", 18), ("Status", 16), ("Root Cause", 25),
+        ("Fix Description", 30), ("Fix Date", 14), ("Retest Date", 14),
+        ("Retest By", 16), ("Retest Result", 16), ("Closed Date", 14), ("Notes", 20),
+    ]
+    num_cols = len(cols)
+    add_title_row(ws, f"{project} — Defect Log", num_cols, "Defect Mgmt", erp_system, company_name)
+    style_header_row(ws, 2, cols)
+    for ci, (_, w) in enumerate(cols, 1):
+        ws.column_dimensions[get_column_letter(ci)].width = w
+
+    sev_dv = DataValidation(type="list", formula1='"Critical,Major,Minor,Trivial"', showDropDown=False)
+    prio_dv = DataValidation(type="list", formula1='"P1,P2,P3,P4"', showDropDown=False)
+    status_dv = DataValidation(type="list", formula1='"New,Open,In Progress,Fixed,Retest,Closed,Deferred,Rejected"', showDropDown=False)
+    phase_dv = DataValidation(type="list", formula1='"Unit,SIT,UAT,Performance,Regression,Go-Live"', showDropDown=False)
+    ws.add_data_validation(sev_dv)
+    ws.add_data_validation(prio_dv)
+    ws.add_data_validation(status_dv)
+    ws.add_data_validation(phase_dv)
+
+    for row in range(3, 303):
+        sev_fill = PatternFill("solid", fgColor="FFC7CE") if row % 10 == 3 else (
+            PatternFill("solid", fgColor="FFEB9C") if row % 10 == 4 else
+            (alt_fill() if row % 2 == 0 else white_fill()))
+        for ci in range(1, num_cols + 1):
+            c = ws.cell(row, ci)
+            c.fill = alt_fill() if row % 2 == 0 else white_fill()
+            c.font = body_font(9)
+            c.alignment = left()
+            c.border = thin_border()
+        sev_dv.add(ws.cell(row, 7))
+        prio_dv.add(ws.cell(row, 8))
+        status_dv.add(ws.cell(row, 15))
+        phase_dv.add(ws.cell(row, 5))
+
+    # Dashboard sheet
+    ws2 = wb.create_sheet("Dashboard")
+    ws2["A1"] = "Defect Summary Dashboard"
+    ws2["A1"].font = hdr_font(14)
+    ws2["A1"].fill = hdr_fill(DARK_BLUE)
+    ws2.merge_cells("A1:H1")
+    ws2.row_dimensions[1].height = 30
+
+    summary_data = [
+        ("Metric", "Count"),
+        ("Total Defects", "=COUNTA('Defect Log'!A3:A302)"),
+        ("Critical", "=COUNTIF('Defect Log'!G3:G302,\"Critical\")"),
+        ("Major", "=COUNTIF('Defect Log'!G3:G302,\"Major\")"),
+        ("Minor", "=COUNTIF('Defect Log'!G3:G302,\"Minor\")"),
+        ("Open", "=COUNTIF('Defect Log'!O3:O302,\"Open\")"),
+        ("In Progress", "=COUNTIF('Defect Log'!O3:O302,\"In Progress\")"),
+        ("Fixed / Retest", "=COUNTIF('Defect Log'!O3:O302,\"Fixed\")"),
+        ("Closed", "=COUNTIF('Defect Log'!O3:O302,\"Closed\")"),
+        ("Deferred", "=COUNTIF('Defect Log'!O3:O302,\"Deferred\")"),
+    ]
+    for ri, (label, formula) in enumerate(summary_data, 3):
+        ws2.cell(ri, 1).value = label
+        ws2.cell(ri, 1).font = body_font(bold=(ri == 3))
+        ws2.cell(ri, 1).fill = hdr_fill(MID_BLUE) if ri == 3 else (alt_fill() if ri % 2 == 0 else white_fill())
+        ws2.cell(ri, 2).value = formula
+        ws2.cell(ri, 2).font = body_font(bold=(ri == 3))
+        ws2.cell(ri, 2).fill = hdr_fill(MID_BLUE) if ri == 3 else (alt_fill() if ri % 2 == 0 else white_fill())
+        ws2.cell(ri, 2).alignment = center()
+    ws2.column_dimensions["A"].width = 25
+    ws2.column_dimensions["B"].width = 12
+
+    OUTPUT_DIR.mkdir(exist_ok=True)
+    filename = f"Defect_Log_{company_name.replace(' ','_')}_{erp_system.replace(' ','_').replace('/','_')}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+    wb.save(str(OUTPUT_DIR / filename))
+    return filename

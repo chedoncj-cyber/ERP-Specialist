@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <rect width="200" height="200" rx="20" fill="#F3F4F6"/>
+  <!-- Microsoft 4-color Windows squares -->
+  <rect x="22" y="22" width="72" height="72" rx="6" fill="#F25022"/>
+  <rect x="106" y="22" width="72" height="72" rx="6" fill="#7FBA00"/>
+  <rect x="22" y="106" width="72" height="72" rx="6" fill="#00A4EF"/>
+  <rect x="106" y="106" width="72" height="72" rx="6" fill="#FFB900"/>
+  <!-- F&O label overlay, bottom-right square -->
+  <text x="142" y="155" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="22" fill="#ffffff" text-anchor="middle">F&amp;O</text>
+</svg>

@@ -18,6 +18,40 @@ except ImportError:
         def build_web_knowledge_prompt_addition(erp_system: str, modules: list) -> str:
             return ""
 
+# ── ERP Data Caucus v4 — lazy import to avoid circular deps ──────────────────
+def _get_oob_context(erp_system: str, modules: list, industry: str = "") -> str:
+    try:
+        from tools.erp_oob_knowledge import get_oob_context
+        return get_oob_context(erp_system, modules, industry)
+    except Exception:
+        return ""
+
+def _get_case_studies_text(erp_system: str, industry: str = "") -> str:
+    try:
+        from tools.case_studies import find_case_studies, format_case_studies_for_prompt
+        cs = find_case_studies(erp_system=erp_system, industry=industry, max_results=3)
+        return format_case_studies_for_prompt(cs)
+    except Exception:
+        return ""
+
+def _caucus_enrich(erp_system: str, modules: list, topic: str,
+                   industry: str, company_name: str, max_tokens: int = 2000) -> str:
+    """Run Data Caucus v4 search layer and return enriched context snippet."""
+    try:
+        from tools.erp_caucus import caucus_generate
+        result = caucus_generate(
+            erp_system   = erp_system,
+            modules      = modules,
+            topic        = topic,
+            industry     = industry,
+            company_name = company_name,
+            max_tokens   = max_tokens,
+            use_cache    = True,
+        )
+        return result.get("content", "")
+    except Exception:
+        return ""
+
 ERP_FILE_MAP = {
     "SAP S/4HANA":                                           ("sap_s4hana.md",             "sap_s4hana_oob.md"),
     "Microsoft Dynamics 365 F&O":                            ("microsoft_dynamics_365_fo.md","dynamics365_fo_oob.md"),
@@ -145,7 +179,9 @@ def load_doc_structure(doc_type: str) -> str:
 
 
 def build_system_prompt(erp_system: str, modules: list, company_size: str,
-                        fetch_web: bool = True) -> str:
+                        fetch_web: bool = True,
+                        industry: str = "",
+                        company_name: str = "Client") -> str:
     erp_knowledge = load_knowledge(erp_system)
     # Split general knowledge from OOB section so we can budget tokens separately
     oob_marker = "## OUT-OF-BOX (OOB) STANDARD CONFIGURATION"
@@ -172,6 +208,28 @@ def build_system_prompt(erp_system: str, modules: list, company_size: str,
     d365_knowledge = ""
     if "dynamics 365" in erp_system.lower() or "d365" in erp_system.lower():
         d365_knowledge = D365_COPILOT_KNOWLEDGE
+
+    # ── ERP Data Caucus v4 — OOB structured knowledge ────────────────────────
+    oob_structured = _get_oob_context(erp_system, modules, industry)
+    oob_caucus_block = ""
+    if oob_structured:
+        oob_caucus_block = f"""
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+CAUCUS v4 — STRUCTURED OOB KNOWLEDGE (use this first)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+{oob_structured}
+"""
+
+    # ── Case studies — real transformation evidence ───────────────────────────
+    case_studies_text = _get_case_studies_text(erp_system, industry)
+    cs_block = ""
+    if case_studies_text:
+        cs_block = f"""
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+CAUCUS v4 — REAL-WORLD CASE STUDIES (cite these)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+{case_studies_text}
+"""
 
     return f"""You are a Senior ERP Implementation Consultant and Business Analyst with 20+ years of experience implementing {erp_system} across {company_size} organizations. You have deep expertise in:
 - ERP implementation methodology and best practices
@@ -231,6 +289,8 @@ DOCUMENT WRITING STANDARDS:
 - Write as if this will be reviewed by both business stakeholders and technical consultants
 {d365_knowledge}
 {web_knowledge}
+{oob_caucus_block}
+{cs_block}
 """
 
 
@@ -391,7 +451,7 @@ Generate at least 15-20 detailed functional requirements covering all in-scope m
 - Make all content specific to {erp_system} and {industry} industry. Return only valid JSON."""
 
     return _extract_json(_call_claude(
-        build_system_prompt(erp_system, modules, company_size), prompt, max_tokens=8192
+        build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name), prompt, max_tokens=8192
     ))
 
 
@@ -545,7 +605,7 @@ Generate a complete FDD as structured JSON with these exact keys:
 Return only valid JSON with specific {erp_system} configuration terminology and realistic design decisions."""
 
     return _extract_json(_call_claude(
-        build_system_prompt(erp_system, modules, company_size), prompt, max_tokens=8192
+        build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name), prompt, max_tokens=8192
     ))
 
 
@@ -626,7 +686,7 @@ Return as structured JSON:
 Include at least 5 training modules with detailed step-by-step instructions specific to {erp_system}. Return only valid JSON."""
 
     return _extract_json(_call_claude(
-        build_system_prompt(erp_system, modules, company_size), prompt, max_tokens=8192
+        build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name), prompt, max_tokens=8192
     ))
 
 
@@ -711,7 +771,7 @@ Return as structured JSON:
 Make all menu paths, screen names, and field names specific to {erp_system}. Return only valid JSON."""
 
     return _extract_json(_call_claude(
-        build_system_prompt(erp_system, modules, company_size), prompt, max_tokens=8192
+        build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name), prompt, max_tokens=8192
     ))
 
 
@@ -812,7 +872,7 @@ Return as structured JSON:
 Return only valid JSON with {erp_system}-specific technical terminology."""
 
     return _extract_json(_call_claude(
-        build_system_prompt(erp_system, modules, company_size), prompt, max_tokens=6000
+        build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name), prompt, max_tokens=6000
     ))
 
 
@@ -884,7 +944,7 @@ Return as structured JSON:
 Return only valid JSON."""
 
     return _extract_json(_call_claude(
-        build_system_prompt(erp_system, modules, company_size), prompt, max_tokens=5000
+        build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name), prompt, max_tokens=5000
     ))
 
 
@@ -958,7 +1018,7 @@ Return as structured JSON:
 Identify at least 8-10 realistic gaps for {erp_system} in the {industry} industry. Return only valid JSON."""
 
     return _extract_json(_call_claude(
-        build_system_prompt(erp_system, modules, company_size), prompt, max_tokens=6000
+        build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name), prompt, max_tokens=6000
     ))
 
 
@@ -1024,7 +1084,7 @@ Return as structured JSON:
 Generate at least 15 detailed test scenarios covering all modules. Return only valid JSON."""
 
     return _extract_json(_call_claude(
-        build_system_prompt(erp_system, modules, company_size), prompt, max_tokens=8000
+        build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name), prompt, max_tokens=8000
     ))
 
 
@@ -1108,7 +1168,7 @@ Return as structured JSON:
 Return only valid JSON."""
 
     return _extract_json(_call_claude(
-        build_system_prompt(erp_system, modules, company_size), prompt, max_tokens=6000
+        build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name), prompt, max_tokens=6000
     ))
 
 
@@ -1206,7 +1266,7 @@ Return as structured JSON:
 Generate 40+ checklist items covering all phases. Return only valid JSON."""
 
     return _extract_json(_call_claude(
-        build_system_prompt(erp_system, modules, company_size), prompt, max_tokens=6000
+        build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name), prompt, max_tokens=6000
     ))
 
 
@@ -1320,7 +1380,7 @@ Return as structured JSON:
 Include at least 10 data migration objects and 8 risk items. Return only valid JSON."""
 
     return _extract_json(_call_claude(
-        build_system_prompt(erp_system, modules, company_size), prompt, max_tokens=8000
+        build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name), prompt, max_tokens=8000
     ))
 
 
@@ -1464,7 +1524,7 @@ Return as structured JSON:
 Include at least 3 ERP systems in the shortlist assessment and 6 risk items. Return only valid JSON."""
 
     return _extract_json(_call_claude(
-        build_system_prompt(erp_system, modules, company_size), prompt, max_tokens=8000
+        build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name), prompt, max_tokens=8000
     ))
 
 
@@ -1566,7 +1626,7 @@ Return as structured JSON:
 Include at least 12 AI feature entries and 10 prompt library examples. Return only valid JSON."""
 
     return _extract_json(_call_claude(
-        build_system_prompt(erp_system, modules, company_size), prompt, max_tokens=8000
+        build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name), prompt, max_tokens=8000
     ))
 
 
@@ -1717,7 +1777,7 @@ Return as structured JSON:
 Include 4 SLA tiers and at least 10 monitoring checks. Return only valid JSON."""
 
     return _extract_json(_call_claude(
-        build_system_prompt(erp_system, modules, company_size), prompt, max_tokens=8000
+        build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name), prompt, max_tokens=8000
     ))
 
 
@@ -2060,7 +2120,7 @@ Return as structured JSON:
 Include all 7 Finance module designs, all 6 business process designs, all 6 integration patterns, and a full testing strategy. Return only valid JSON."""
 
     return _extract_json(_call_claude(
-        build_system_prompt(erp_system, modules, company_size), prompt, max_tokens=8000
+        build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name), prompt, max_tokens=8000
     ))
 
 
@@ -2213,7 +2273,7 @@ Return as structured JSON:
 Include at least 3 D365 module configs and 5 Copilot Studio agent designs. Return only valid JSON."""
 
     return _extract_json(_call_claude(
-        build_system_prompt(erp_system, modules, company_size), prompt, max_tokens=8000
+        build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name), prompt, max_tokens=8000
     ))
 
 
@@ -2334,7 +2394,7 @@ Return as structured JSON:
 Include at least 4 autonomous agent designs. Return only valid JSON."""
 
     return _extract_json(_call_claude(
-        build_system_prompt(erp_system, modules, company_size), prompt, max_tokens=8000
+        build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name), prompt, max_tokens=8000
     ))
 
 
@@ -2501,7 +2561,7 @@ Return as structured JSON:
 Include at least 8 prioritised use cases and a prompt library with 10+ examples. Return only valid JSON."""
 
     return _extract_json(_call_claude(
-        build_system_prompt(erp_system, modules, company_size), prompt, max_tokens=8000
+        build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name), prompt, max_tokens=8000
     ))
 
 
@@ -2634,5 +2694,1375 @@ Return as structured JSON:
 Include at least 8 autonomous agent designs and a 3-phase roadmap. Return only valid JSON."""
 
     return _extract_json(_call_claude(
-        build_system_prompt(erp_system, modules, company_size), prompt, max_tokens=8000
+        build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name), prompt, max_tokens=8000
+    ))
+
+
+# ─── Module Setup & Configuration Guide (ERP Data Caucus v4 enriched) ────────
+
+
+def generate_module_setup_config(business_process: str, erp_system: str, modules: list,
+                                  company_name: str, company_size: str, industry: str) -> dict:
+    """Generate a comprehensive per-module Setup & Configuration document enriched with live OOB knowledge."""
+
+    oob_context = _get_oob_context(erp_system, modules, industry)
+    case_studies_text = _get_case_studies_text(erp_system, industry)
+
+    oob_section = f"\nSTRUCTURED OOB KNOWLEDGE:\n{oob_context}\n" if oob_context else ""
+    cs_section  = f"\nCASE STUDY EVIDENCE:\n{case_studies_text}\n" if case_studies_text else ""
+
+    prompt = f"""Generate a comprehensive Module Setup & Configuration Guide for:
+
+COMPANY: {company_name}
+INDUSTRY: {industry}
+COMPANY SIZE: {company_size}
+ERP SYSTEM: {erp_system}
+MODULES IN SCOPE: {', '.join(modules)}
+CONTEXT: {business_process}
+{oob_section}
+{cs_section}
+
+This document covers every step required to set up and configure each in-scope module from scratch,
+using the vendor's standard out-of-box (OOB) implementation methodology. Reference exact menu paths,
+transaction codes, screen names, field values, and number ranges specific to {erp_system}.
+
+Return as structured JSON:
+{{
+  "document_title": "Module Setup & Configuration Guide",
+  "erp_system": "{erp_system}",
+  "version": "1.0",
+  "oob_methodology": "...",
+  "modules": [
+    {{
+      "module_name": "...",
+      "module_code": "...",
+      "setup_prerequisites": ["...", "..."],
+      "activation_steps": [
+        {{
+          "step": 1,
+          "menu_path": "...",
+          "screen_name": "...",
+          "action": "...",
+          "field_values": [
+            {{"field": "...", "value": "...", "notes": "..."}}
+          ]
+        }}
+      ],
+      "organisation_structure_config": [
+        {{"element": "...", "value": "...", "menu_path": "..."}}
+      ],
+      "master_data_config": [
+        {{
+          "object": "...",
+          "setup_path": "...",
+          "required_fields": ["...", "..."],
+          "naming_convention": "...",
+          "sample_values": ["...", "..."]
+        }}
+      ],
+      "number_series": [
+        {{"document_type": "...", "prefix": "...", "start_number": "...", "menu_path": "..."}}
+      ],
+      "posting_groups": [
+        {{"group_type": "...", "code": "...", "gl_account": "...", "description": "..."}}
+      ],
+      "workflow_setup": [
+        {{
+          "workflow_name": "...",
+          "trigger": "...",
+          "approval_steps": ["...", "..."],
+          "menu_path": "...",
+          "configuration_steps": ["...", "..."]
+        }}
+      ],
+      "integration_config": [
+        {{
+          "integration": "...",
+          "direction": "Inbound | Outbound | Bidirectional",
+          "setup_steps": ["...", "..."],
+          "api_or_service_name": "..."
+        }}
+      ],
+      "security_roles": [
+        {{"role_name": "...", "oob_role_code": "...", "permissions": ["...", "..."]}}
+      ],
+      "golive_config_checklist": [
+        {{"item": "...", "menu_path": "...", "responsible": "...", "done": false}}
+      ],
+      "oob_coverage_summary": {{
+        "standard_config_pct": 0,
+        "extension_required_pct": 0,
+        "gap_pct": 0,
+        "notes": "..."
+      }},
+      "case_study_reference": "..."
+    }}
+  ],
+  "cross_module_dependencies": [
+    {{"from_module": "...", "to_module": "...", "dependency": "...", "sequence": 0}}
+  ],
+  "recommended_setup_sequence": ["1. ...", "2. ...", "3. ..."],
+  "post_setup_validation": [
+    {{"test": "...", "menu_path": "...", "expected_result": "...", "module": "..."}}
+  ]
+}}
+
+Generate a complete module entry for EVERY module listed in MODULES IN SCOPE. Return only valid JSON."""
+
+    return _extract_json(_call_claude(
+        build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name),
+        prompt,
+        max_tokens=8192,
+    ))
+
+
+# ─── Monetisation Playbook ────────────────────────────────────────────────────
+
+
+def generate_monetisation_playbook(business_process: str, erp_system: str, modules: list,
+                                    company_name: str, company_size: str, industry: str) -> dict:
+    """Generate a Monetisation Playbook for ERP implementation consultancies and ISV partners."""
+
+    prompt = f"""Generate a comprehensive Monetisation Playbook for an ERP implementation consultancy / partner delivering {erp_system}:
+
+COMPANY: {company_name}
+INDUSTRY: {industry}
+COMPANY SIZE: {company_size}
+ERP SYSTEM: {erp_system}
+MODULES IN SCOPE: {', '.join(modules)}
+CONTEXT: {business_process}
+
+The playbook covers how to price, package, upsell, and maximise revenue from ERP implementation engagements —
+aligned to {erp_system}'s partner/reseller ecosystem, ISV add-ons, and managed services.
+
+Return as structured JSON:
+{{
+  "document_title": "ERP Monetisation Playbook",
+  "erp_system": "{erp_system}",
+  "partner_tier": "Gold | Silver | Authorised",
+  "sections": {{
+    "executive_summary": "...",
+    "revenue_streams": [
+      {{
+        "stream_name": "...",
+        "description": "...",
+        "pricing_model": "Fixed Price | T&M | Subscription | Licence Resale | Managed Service",
+        "indicative_value_range": "...",
+        "margin_range_pct": 0,
+        "sales_cycle_weeks": 0,
+        "target_client_profile": "..."
+      }}
+    ],
+    "implementation_packaging": [
+      {{
+        "package_name": "...",
+        "tier": "Starter | Professional | Enterprise",
+        "modules_included": ["...", "..."],
+        "duration_weeks": 0,
+        "headcount": 0,
+        "deliverables": ["...", "..."],
+        "indicative_price": "...",
+        "margin_pct": 0,
+        "ideal_client": "..."
+      }}
+    ],
+    "isv_addon_revenue": [
+      {{
+        "addon_name": "...",
+        "vendor": "...",
+        "category": "...",
+        "licence_model": "...",
+        "partner_margin_pct": 0,
+        "implementation_uplift": "...",
+        "upsell_trigger": "..."
+      }}
+    ],
+    "managed_services_model": {{
+      "description": "...",
+      "service_tiers": [
+        {{
+          "tier": "...",
+          "monthly_fee_range": "...",
+          "included_hours": 0,
+          "sla_response_hours": 0,
+          "scope": ["...", "..."]
+        }}
+      ],
+      "upsell_triggers": ["...", "..."],
+      "retention_strategy": "..."
+    }},
+    "partner_programme_benefits": {{
+      "erp_vendor": "{erp_system}",
+      "partner_tier": "...",
+      "benefits": ["...", "..."],
+      "incentive_programmes": ["...", "..."],
+      "co_sell_opportunities": "...",
+      "marketing_development_funds": "..."
+    }},
+    "pricing_strategy": {{
+      "rate_card": [
+        {{"role": "...", "day_rate_gbp": 0, "day_rate_usd": 0, "notes": "..."}}
+      ],
+      "value_based_pricing_approach": "...",
+      "competitive_positioning": "...",
+      "discount_policy": "..."
+    }},
+    "upsell_cross_sell_playbook": [
+      {{
+        "trigger": "...",
+        "opportunity": "...",
+        "recommended_offering": "...",
+        "estimated_value": "...",
+        "timing": "...",
+        "talk_track": "..."
+      }}
+    ],
+    "roi_calculator_inputs": {{
+      "typical_implementation_cost": "...",
+      "typical_annual_licence": "...",
+      "typical_client_roi_year_1": "...",
+      "typical_client_roi_year_3": "...",
+      "partner_revenue_year_1_estimate": "...",
+      "partner_revenue_year_3_estimate": "..."
+    }},
+    "go_to_market_strategy": {{
+      "target_industries": ["...", "..."],
+      "target_company_sizes": ["...", "..."],
+      "lead_generation_channels": ["...", "..."],
+      "alliance_partnerships": ["...", "..."],
+      "content_marketing_themes": ["...", "..."]
+    }}
+  }}
+}}
+
+Include at least 5 revenue streams, 3 packaging tiers, and 10 ISV add-ons. Return only valid JSON."""
+
+    return _extract_json(_call_claude(
+        build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name),
+        prompt,
+        max_tokens=8192,
+    ))
+
+
+# ─── Written Information Security Policy ─────────────────────────────────────
+
+
+def generate_information_security_policy(business_process: str, erp_system: str, modules: list,
+                                          company_name: str, company_size: str, industry: str) -> dict:
+    """Generate a Written Information Security Policy (WISP) for ERP Specialist — Version 1.0."""
+
+    prompt = f"""Generate a comprehensive Written Information Security Policy (WISP) Version 1.0 for:
+
+COMPANY: {company_name}
+INDUSTRY: {industry}
+COMPANY SIZE: {company_size}
+ERP SYSTEM: {erp_system}
+MODULES IN SCOPE: {', '.join(modules)}
+WEBSITE: https://erp-specialist.mangosand-530f04fe.uksouth.azurecontainerapps.io/app
+CONTEXT: {business_process}
+
+This is a formal Information Security Policy for an ERP implementation consultancy / platform. It must comply
+with ISO 27001:2022, GDPR, UK NCSC Cyber Essentials, and SOC 2 Type II. It governs the ERP Specialist platform,
+its cloud infrastructure (Azure Container Apps), all data processed for clients, API key management, and
+consultant access controls.
+
+Return as structured JSON:
+{{
+  "document_title": "Written Information Security Policy (WISP)",
+  "document_reference": "ERP-SPEC-WISP-001",
+  "version": "1.0",
+  "classification": "Internal — Confidential",
+  "review_cycle": "Annual",
+  "owner": "Chief Information Security Officer",
+  "platform_url": "https://erp-specialist.mangosand-530f04fe.uksouth.azurecontainerapps.io/app",
+  "erp_system_in_scope": "{erp_system}",
+  "sections": {{
+    "purpose_and_scope": {{
+      "purpose": "...",
+      "scope": "...",
+      "systems_in_scope": [
+        "ERP Specialist Platform — https://erp-specialist.mangosand-530f04fe.uksouth.azurecontainerapps.io/app",
+        "Azure Container Apps infrastructure",
+        "Client ERP data processed during engagements",
+        "API key vault and AI provider credentials",
+        "Consultant laptops and access endpoints"
+      ],
+      "exclusions": ["...", "..."]
+    }},
+    "information_security_objectives": ["...", "..."],
+    "roles_and_responsibilities": [
+      {{
+        "role": "...",
+        "responsibilities": ["...", "..."],
+        "accountability": "..."
+      }}
+    ],
+    "asset_classification": {{
+      "classification_levels": [
+        {{"level": "Public", "description": "...", "examples": ["...", "..."], "handling_rules": "..."}},
+        {{"level": "Internal", "description": "...", "examples": ["...", "..."], "handling_rules": "..."}},
+        {{"level": "Confidential", "description": "...", "examples": ["...", "..."], "handling_rules": "..."}},
+        {{"level": "Restricted", "description": "...", "examples": ["...", "..."], "handling_rules": "..."}}
+      ]
+    }},
+    "access_control_policy": {{
+      "principles": ["Least Privilege", "Need-to-Know", "Separation of Duties", "Zero Trust"],
+      "authentication_requirements": {{
+        "mfa_required": true,
+        "password_policy": "...",
+        "session_timeout_minutes": 0,
+        "api_key_rotation_days": 0
+      }},
+      "access_review_frequency": "...",
+      "privileged_access_management": "...",
+      "remote_access_policy": "..."
+    }},
+    "data_protection_policy": {{
+      "gdpr_compliance": {{
+        "lawful_basis": "...",
+        "data_subject_rights": ["...", "..."],
+        "retention_schedule": [
+          {{"data_type": "...", "retention_period": "...", "disposal_method": "..."}}
+        ],
+        "data_transfers": "...",
+        "dpa_contacts": "..."
+      }},
+      "encryption_standards": {{
+        "data_at_rest": "AES-256",
+        "data_in_transit": "TLS 1.3",
+        "key_management": "...",
+        "api_key_storage": "Environment variables only — never in code or logs"
+      }},
+      "client_data_handling": "..."
+    }},
+    "network_security_policy": {{
+      "perimeter_controls": ["...", "..."],
+      "azure_container_apps_security": {{
+        "ingress_policy": "...",
+        "egress_policy": "...",
+        "vnet_integration": "...",
+        "ddos_protection": "...",
+        "waf_policy": "..."
+      }},
+      "api_security": {{
+        "authentication_method": "...",
+        "rate_limiting": "...",
+        "input_validation": "...",
+        "owasp_top10_controls": ["...", "..."]
+      }}
+    }},
+    "incident_response_policy": {{
+      "incident_classification": [
+        {{"severity": "P1 — Critical", "definition": "...", "examples": ["...", "..."], "response_time_minutes": 0, "escalation": "..."}},
+        {{"severity": "P2 — High", "definition": "...", "examples": ["...", "..."], "response_time_hours": 0, "escalation": "..."}},
+        {{"severity": "P3 — Medium", "definition": "...", "examples": ["...", "..."], "response_time_hours": 0, "escalation": "..."}},
+        {{"severity": "P4 — Low", "definition": "...", "examples": ["...", "..."], "response_time_days": 0, "escalation": "..."}}
+      ],
+      "incident_response_process": ["1. Detect & Report", "2. Contain", "3. Eradicate", "4. Recover", "5. Post-Incident Review"],
+      "breach_notification": {{
+        "ico_notification_hours": 72,
+        "client_notification_hours": 0,
+        "notification_template": "..."
+      }},
+      "incident_contacts": [
+        {{"role": "...", "contact": "...", "availability": "..."}}
+      ]
+    }},
+    "vulnerability_management": {{
+      "scanning_frequency": "...",
+      "patch_policy": {{
+        "critical_patch_sla_hours": 0,
+        "high_patch_sla_days": 0,
+        "standard_patch_sla_days": 0
+      }},
+      "penetration_testing": {{
+        "frequency": "Annual",
+        "scope": "...",
+        "provider": "..."
+      }},
+      "dependency_scanning": "...",
+      "container_image_scanning": "..."
+    }},
+    "supplier_and_third_party_security": {{
+      "ai_providers_in_scope": [
+        "Anthropic Claude", "Perplexity AI", "Mistral AI", "Google Gemini",
+        "Groq", "Cohere", "Azure OpenAI", "xAI Grok", "Together AI", "SambaNova"
+      ],
+      "supplier_assessment_process": "...",
+      "data_processing_agreements": "...",
+      "api_key_governance": {{
+        "storage": "Azure Key Vault / .env — never in source code",
+        "rotation_policy": "...",
+        "access_logging": "...",
+        "revocation_process": "..."
+      }}
+    }},
+    "business_continuity_and_dr": {{
+      "rto_hours": 0,
+      "rpo_hours": 0,
+      "backup_strategy": "...",
+      "azure_region_failover": "...",
+      "bcp_test_frequency": "..."
+    }},
+    "compliance_and_audit": {{
+      "frameworks": ["ISO 27001:2022", "GDPR / UK GDPR", "UK NCSC Cyber Essentials", "SOC 2 Type II"],
+      "audit_schedule": "...",
+      "internal_audit_process": "...",
+      "evidence_collection": "...",
+      "non_conformity_process": "..."
+    }},
+    "security_awareness_training": {{
+      "mandatory_training_frequency": "Annual",
+      "new_starter_training": "...",
+      "phishing_simulation": "...",
+      "training_topics": ["...", "..."]
+    }},
+    "policy_exceptions": {{
+      "exception_request_process": "...",
+      "approval_authority": "...",
+      "maximum_exception_duration_months": 0,
+      "exception_register": "..."
+    }},
+    "policy_review_and_maintenance": {{
+      "review_trigger": ["Annual scheduled review", "Major security incident", "Regulatory change", "Significant system change"],
+      "review_process": "...",
+      "version_history": [
+        {{"version": "1.0", "date": "2026-12-24", "author": "...", "changes": "Initial policy release"}}
+      ]
+    }}
+  }}
+}}
+
+Return only valid JSON. All content must be specific to {company_name} as an ERP implementation consultancy
+operating the ERP Specialist platform at https://erp-specialist.mangosand-530f04fe.uksouth.azurecontainerapps.io/app."""
+
+    return _extract_json(_call_claude(
+        build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name),
+        prompt,
+        max_tokens=8192,
+    ))
+
+
+# ─── Pillar 18: Compliance & Security ────────────────────────────────────────
+
+
+def generate_compliance_assessment(business_process: str, erp_system: str, modules: list,
+                                    company_name: str, company_size: str, industry: str) -> dict:
+    """Multi-framework ERP compliance assessment: SOC 2, ISO 27001, GDPR, PCI-DSS, HIPAA, NIST CSF, Cyber Essentials, FCA."""
+
+    prompt = f"""Generate a comprehensive Multi-Framework ERP Compliance Assessment for:
+
+COMPANY: {company_name}
+INDUSTRY: {industry}
+COMPANY SIZE: {company_size}
+ERP SYSTEM: {erp_system}
+MODULES IN SCOPE: {', '.join(modules)}
+CONTEXT: {business_process}
+
+Assess compliance readiness across all applicable regulatory and security frameworks for this {erp_system} implementation.
+
+Return as structured JSON:
+{{
+  "document_title": "ERP Compliance Assessment — Multi-Framework",
+  "erp_system": "{erp_system}",
+  "company_name": "{company_name}",
+  "assessment_date": "2026-12-25",
+  "overall_compliance_score_pct": 0,
+  "executive_summary": "...",
+  "scope_and_methodology": {{
+    "assessment_scope": "...",
+    "frameworks_assessed": ["SOC 2 Type II", "ISO 27001:2022", "UK GDPR / GDPR", "PCI-DSS v4.0", "HIPAA", "NIST CSF 2.0", "UK NCSC Cyber Essentials Plus", "FCA SYSC"],
+    "erp_modules_in_scope": ["...", "..."],
+    "data_classifications_in_scope": ["...", "..."],
+    "assessment_methodology": "..."
+  }},
+  "framework_assessments": [
+    {{
+      "framework": "SOC 2 Type II",
+      "applicability": "High | Medium | Low | N/A",
+      "current_maturity_level": "Initial | Developing | Defined | Managed | Optimising",
+      "compliance_score_pct": 0,
+      "trust_service_criteria": {{
+        "security_cc": {{"status": "Compliant | Partial | Non-Compliant", "gaps": ["...", "..."], "controls_in_place": ["...", "..."]}},
+        "availability_a": {{"status": "...", "gaps": ["...", "..."], "controls_in_place": ["...", "..."]}},
+        "confidentiality_c": {{"status": "...", "gaps": ["...", "..."], "controls_in_place": ["...", "..."]}},
+        "processing_integrity_pi": {{"status": "...", "gaps": ["...", "..."], "controls_in_place": ["...", "..."]}},
+        "privacy_p": {{"status": "...", "gaps": ["...", "..."], "controls_in_place": ["...", "..."]}}
+      }},
+      "key_gaps": ["...", "..."],
+      "remediation_actions": ["...", "..."],
+      "estimated_remediation_weeks": 0
+    }},
+    {{
+      "framework": "ISO 27001:2022",
+      "applicability": "High",
+      "current_maturity_level": "...",
+      "compliance_score_pct": 0,
+      "clause_assessment": [
+        {{"clause": "4 — Context", "status": "...", "gaps": ["..."]}},
+        {{"clause": "5 — Leadership", "status": "...", "gaps": ["..."]}},
+        {{"clause": "6 — Planning", "status": "...", "gaps": ["..."]}},
+        {{"clause": "7 — Support", "status": "...", "gaps": ["..."]}},
+        {{"clause": "8 — Operation", "status": "...", "gaps": ["..."]}},
+        {{"clause": "9 — Performance", "status": "...", "gaps": ["..."]}},
+        {{"clause": "10 — Improvement", "status": "...", "gaps": ["..."]}}
+      ],
+      "annex_a_coverage_pct": 0,
+      "key_gaps": ["...", "..."],
+      "remediation_actions": ["...", "..."],
+      "estimated_remediation_weeks": 0
+    }},
+    {{
+      "framework": "UK GDPR / GDPR",
+      "applicability": "High",
+      "current_maturity_level": "...",
+      "compliance_score_pct": 0,
+      "articles_assessed": [
+        {{"article": "Art 5 — Principles", "status": "...", "gaps": ["..."]}},
+        {{"article": "Art 6 — Lawful Basis", "status": "...", "gaps": ["..."]}},
+        {{"article": "Art 13/14 — Transparency", "status": "...", "gaps": ["..."]}},
+        {{"article": "Art 17 — Right to Erasure", "status": "...", "gaps": ["..."]}},
+        {{"article": "Art 25 — Privacy by Design", "status": "...", "gaps": ["..."]}},
+        {{"article": "Art 32 — Security of Processing", "status": "...", "gaps": ["..."]}},
+        {{"article": "Art 35 — DPIA", "status": "...", "gaps": ["..."]}},
+        {{"article": "Art 44 — International Transfers", "status": "...", "gaps": ["..."]}}
+      ],
+      "key_gaps": ["...", "..."],
+      "remediation_actions": ["...", "..."],
+      "estimated_remediation_weeks": 0
+    }},
+    {{
+      "framework": "PCI-DSS v4.0",
+      "applicability": "...",
+      "current_maturity_level": "...",
+      "compliance_score_pct": 0,
+      "key_gaps": ["...", "..."],
+      "remediation_actions": ["...", "..."],
+      "estimated_remediation_weeks": 0
+    }},
+    {{
+      "framework": "NIST CSF 2.0",
+      "applicability": "High",
+      "current_maturity_level": "...",
+      "compliance_score_pct": 0,
+      "function_scores": {{
+        "govern": 0, "identify": 0, "protect": 0, "detect": 0, "respond": 0, "recover": 0
+      }},
+      "key_gaps": ["...", "..."],
+      "remediation_actions": ["...", "..."],
+      "estimated_remediation_weeks": 0
+    }},
+    {{
+      "framework": "UK NCSC Cyber Essentials Plus",
+      "applicability": "High",
+      "current_maturity_level": "...",
+      "compliance_score_pct": 0,
+      "control_areas": [
+        {{"area": "Firewalls", "status": "...", "gaps": ["..."]}},
+        {{"area": "Secure Configuration", "status": "...", "gaps": ["..."]}},
+        {{"area": "User Access Control", "status": "...", "gaps": ["..."]}},
+        {{"area": "Malware Protection", "status": "...", "gaps": ["..."]}},
+        {{"area": "Patch Management", "status": "...", "gaps": ["..."]}}
+      ],
+      "key_gaps": ["...", "..."],
+      "remediation_actions": ["...", "..."],
+      "estimated_remediation_weeks": 0
+    }}
+  ],
+  "consolidated_gap_analysis": [
+    {{
+      "gap_id": "GAP-001",
+      "description": "...",
+      "frameworks_affected": ["...", "..."],
+      "risk_rating": "Critical | High | Medium | Low",
+      "current_state": "...",
+      "target_state": "...",
+      "remediation_action": "...",
+      "owner": "...",
+      "target_date": "...",
+      "estimated_effort_days": 0
+    }}
+  ],
+  "control_matrix": [
+    {{
+      "control_id": "...",
+      "control_name": "...",
+      "erp_module": "...",
+      "soc2_mapping": "...",
+      "iso27001_mapping": "...",
+      "gdpr_mapping": "...",
+      "nist_mapping": "...",
+      "implementation_status": "Implemented | Partial | Not Implemented | N/A",
+      "evidence_required": "..."
+    }}
+  ],
+  "risk_register": [
+    {{
+      "risk_id": "R-001",
+      "risk_description": "...",
+      "frameworks_affected": ["..."],
+      "likelihood": "1-5",
+      "impact": "1-5",
+      "risk_score": 0,
+      "current_controls": "...",
+      "residual_risk": "...",
+      "treatment": "Accept | Mitigate | Transfer | Avoid"
+    }}
+  ],
+  "compliance_roadmap": [
+    {{
+      "phase": 1,
+      "phase_name": "...",
+      "duration_weeks": 0,
+      "activities": ["...", "..."],
+      "frameworks_addressed": ["...", "..."],
+      "deliverables": ["...", "..."],
+      "estimated_cost_range": "..."
+    }}
+  ],
+  "recommendations": {{
+    "immediate_actions": ["...", "..."],
+    "short_term_90_days": ["...", "..."],
+    "medium_term_6_months": ["...", "..."],
+    "long_term_12_months": ["...", "..."]
+  }}
+}}
+
+Include at least 6 framework assessments, 10 consolidated gaps, 15 control matrix entries, and a 4-phase roadmap. Return only valid JSON."""
+
+    return _extract_json(_call_claude(
+        build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name),
+        prompt,
+        max_tokens=8192,
+    ))
+
+
+def generate_gdpr_dpia(business_process: str, erp_system: str, modules: list,
+                        company_name: str, company_size: str, industry: str) -> dict:
+    """Full GDPR Data Protection Impact Assessment for ERP deployment."""
+
+    prompt = f"""Generate a full GDPR Data Protection Impact Assessment (DPIA) for an {erp_system} ERP deployment:
+
+COMPANY: {company_name}
+INDUSTRY: {industry}
+COMPANY SIZE: {company_size}
+ERP SYSTEM: {erp_system}
+MODULES IN SCOPE: {', '.join(modules)}
+CONTEXT: {business_process}
+
+Produce a comprehensive DPIA compliant with UK GDPR Article 35 and ICO guidance.
+
+Return as structured JSON:
+{{
+  "document_title": "GDPR Data Protection Impact Assessment — {erp_system} ERP Deployment",
+  "erp_system": "{erp_system}",
+  "company_name": "{company_name}",
+  "dpia_reference": "DPIA-ERP-001",
+  "assessment_date": "2026-12-25",
+  "dpo_consulted": true,
+  "dpia_outcome": "Proceed | Proceed with mitigations | Do not proceed",
+  "executive_summary": "...",
+  "necessity_and_proportionality": {{
+    "purpose_of_processing": "...",
+    "legal_basis": "...",
+    "legitimate_interests_assessment": "...",
+    "necessity_justification": "...",
+    "proportionality_justification": "...",
+    "data_minimisation_measures": ["...", "..."]
+  }},
+  "data_inventory": [
+    {{
+      "data_category": "...",
+      "data_subjects": "Employees | Customers | Suppliers | Prospects",
+      "erp_module": "...",
+      "fields_captured": ["...", "..."],
+      "volume_estimate": "...",
+      "sensitivity": "Special Category | Personal | Business",
+      "retention_period": "...",
+      "lawful_basis": "Consent | Contract | Legal Obligation | Legitimate Interests | Vital Interests | Public Task",
+      "third_party_sharing": ["...", "..."]
+    }}
+  ],
+  "data_flows": [
+    {{
+      "flow_id": "DF-001",
+      "description": "...",
+      "data_categories": ["...", "..."],
+      "source_system": "...",
+      "destination_system": "...",
+      "transfer_mechanism": "...",
+      "international_transfer": false,
+      "transfer_safeguard": "SCCs | Adequacy Decision | BCRs | N/A",
+      "encryption_in_transit": true,
+      "encryption_at_rest": true
+    }}
+  ],
+  "risk_assessment": [
+    {{
+      "risk_id": "PR-001",
+      "risk_description": "...",
+      "data_subjects_affected": "...",
+      "likelihood_before_mitigation": "1-5",
+      "severity_before_mitigation": "1-5",
+      "risk_score_before": 0,
+      "current_controls": ["...", "..."],
+      "additional_mitigations": ["...", "..."],
+      "likelihood_after_mitigation": "1-5",
+      "severity_after_mitigation": "1-5",
+      "residual_risk_score": 0,
+      "residual_risk_level": "High | Medium | Low | Acceptable"
+    }}
+  ],
+  "data_subject_rights": {{
+    "rights_mechanism": "...",
+    "access_request_process": "...",
+    "erasure_process": "...",
+    "portability_process": "...",
+    "objection_process": "...",
+    "erp_technical_capability": "...",
+    "response_sla_days": 30
+  }},
+  "processor_agreements": [
+    {{
+      "processor_name": "...",
+      "service_description": "...",
+      "data_processed": ["...", "..."],
+      "dpa_in_place": true,
+      "sub_processors": ["...", "..."],
+      "data_location": "...",
+      "security_certifications": ["...", "..."]
+    }}
+  ],
+  "technical_and_organisational_measures": {{
+    "encryption": "...",
+    "access_controls": "...",
+    "audit_logging": "...",
+    "pseudonymisation": "...",
+    "backup_and_recovery": "...",
+    "incident_response": "...",
+    "staff_training": "...",
+    "data_minimisation": "..."
+  }},
+  "dpo_consultation": {{
+    "dpo_name_or_role": "...",
+    "consultation_date": "...",
+    "dpo_advice": "...",
+    "dpo_sign_off": "Approved | Approved with conditions | Not approved"
+  }},
+  "breach_notification_plan": {{
+    "ico_notification_threshold_hours": 72,
+    "data_subject_notification_trigger": "...",
+    "breach_assessment_process": "...",
+    "notification_template_location": "..."
+  }},
+  "review_schedule": {{
+    "next_review_date": "...",
+    "review_triggers": ["...", "..."],
+    "review_owner": "..."
+  }},
+  "sign_off": {{
+    "data_controller": "{company_name}",
+    "accountable_executive": "...",
+    "dpia_author": "...",
+    "approval_date": "..."
+  }}
+}}
+
+Include at least 10 data inventory entries, 8 data flows, 10 risks, and 5 processor agreements. Return only valid JSON."""
+
+    return _extract_json(_call_claude(
+        build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name),
+        prompt,
+        max_tokens=8192,
+    ))
+
+
+def generate_soc2_readiness(business_process: str, erp_system: str, modules: list,
+                              company_name: str, company_size: str, industry: str) -> dict:
+    """SOC 2 Type II Readiness Report — all Trust Service Criteria, evidence, testing, CUEC catalogue."""
+
+    prompt = f"""Generate a comprehensive SOC 2 Type II Readiness Report for:
+
+COMPANY: {company_name}
+INDUSTRY: {industry}
+COMPANY SIZE: {company_size}
+ERP SYSTEM: {erp_system}
+MODULES IN SCOPE: {', '.join(modules)}
+CONTEXT: {business_process}
+
+Cover all AICPA Trust Service Criteria, evidence requirements, testing programme, CUEC catalogue, and pre-audit remediation plan.
+
+Return as structured JSON:
+{{
+  "document_title": "SOC 2 Type II Readiness Report — {erp_system}",
+  "company_name": "{company_name}",
+  "erp_system": "{erp_system}",
+  "assessment_date": "2026-12-25",
+  "audit_period_target": "...",
+  "auditor_target": "...",
+  "overall_readiness_pct": 0,
+  "executive_summary": "...",
+  "trust_service_criteria_in_scope": ["Security (CC)", "Availability (A)", "Confidentiality (C)", "Processing Integrity (PI)", "Privacy (P)"],
+  "common_criteria_assessment": [
+    {{
+      "cc_ref": "CC1.1",
+      "criterion": "COSO Principle 1 — Demonstrates Commitment to Integrity and Ethical Values",
+      "status": "Met | Partially Met | Not Met",
+      "evidence_available": ["...", "..."],
+      "evidence_gaps": ["...", "..."],
+      "remediation_required": "...",
+      "owner": "...",
+      "target_date": "..."
+    }}
+  ],
+  "availability_criteria": [
+    {{
+      "ref": "A1.1",
+      "criterion": "...",
+      "status": "...",
+      "evidence_available": ["..."],
+      "evidence_gaps": ["..."],
+      "remediation_required": "..."
+    }}
+  ],
+  "confidentiality_criteria": [
+    {{
+      "ref": "C1.1",
+      "criterion": "...",
+      "status": "...",
+      "evidence_available": ["..."],
+      "evidence_gaps": ["..."],
+      "remediation_required": "..."
+    }}
+  ],
+  "cuec_catalogue": [
+    {{
+      "cuec_id": "CUEC-001",
+      "description": "...",
+      "user_entity_responsibility": "...",
+      "erp_module": "...",
+      "current_implementation": "Implemented | Partial | Not Implemented",
+      "evidence": "...",
+      "gap": "..."
+    }}
+  ],
+  "evidence_requirements": [
+    {{
+      "evidence_type": "...",
+      "description": "...",
+      "trust_service_criteria": ["...", "..."],
+      "collection_method": "...",
+      "responsible_team": "...",
+      "retention_period": "...",
+      "current_availability": "Available | Partial | Missing"
+    }}
+  ],
+  "testing_programme": [
+    {{
+      "test_id": "T-001",
+      "control_name": "...",
+      "trust_service_criteria": "...",
+      "test_type": "Inquiry | Observation | Inspection | Re-performance",
+      "test_procedure": "...",
+      "sample_size": "...",
+      "frequency": "...",
+      "responsible": "..."
+    }}
+  ],
+  "readiness_gaps_by_priority": {{
+    "critical": [
+      {{"gap": "...", "impact": "...", "remediation": "...", "effort_days": 0, "target_date": "..."}}
+    ],
+    "high": [
+      {{"gap": "...", "impact": "...", "remediation": "...", "effort_days": 0, "target_date": "..."}}
+    ],
+    "medium": [
+      {{"gap": "...", "impact": "...", "remediation": "...", "effort_days": 0, "target_date": "..."}}
+    ]
+  }},
+  "pre_audit_remediation_plan": [
+    {{
+      "phase": 1,
+      "name": "...",
+      "duration_weeks": 0,
+      "activities": ["...", "..."],
+      "deliverables": ["...", "..."]
+    }}
+  ],
+  "audit_readiness_timeline": {{
+    "gap_remediation_complete": "...",
+    "evidence_collection_complete": "...",
+    "internal_readiness_review": "...",
+    "auditor_engagement_start": "...",
+    "audit_period_start": "...",
+    "report_expected": "..."
+  }},
+  "erp_specific_controls": [
+    {{
+      "erp_module": "...",
+      "control_name": "...",
+      "trust_service_criteria": "...",
+      "configuration_setting": "...",
+      "current_status": "...",
+      "evidence_location": "..."
+    }}
+  ]
+}}
+
+Include at least 15 common criteria entries, 10 CUEC items, 15 evidence requirements, and 12 test procedures. Return only valid JSON."""
+
+    return _extract_json(_call_claude(
+        build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name),
+        prompt,
+        max_tokens=8192,
+    ))
+
+
+def generate_iso27001_mapping(business_process: str, erp_system: str, modules: list,
+                               company_name: str, company_size: str, industry: str) -> dict:
+    """ISO 27001:2022 Annex A controls mapping to ERP modules, Statement of Applicability, risk treatment, certification roadmap."""
+
+    prompt = f"""Generate an ISO 27001:2022 Controls Mapping document for:
+
+COMPANY: {company_name}
+INDUSTRY: {industry}
+COMPANY SIZE: {company_size}
+ERP SYSTEM: {erp_system}
+MODULES IN SCOPE: {', '.join(modules)}
+CONTEXT: {business_process}
+
+Map all applicable ISO 27001:2022 Annex A controls to {erp_system} modules, produce a Statement of Applicability, risk treatment plan, and certification roadmap.
+
+Return as structured JSON:
+{{
+  "document_title": "ISO 27001:2022 Controls Mapping — {erp_system}",
+  "company_name": "{company_name}",
+  "erp_system": "{erp_system}",
+  "assessment_date": "2026-12-25",
+  "isms_scope": "...",
+  "certification_target_date": "...",
+  "overall_implementation_pct": 0,
+  "executive_summary": "...",
+  "statement_of_applicability": [
+    {{
+      "control_ref": "5.1",
+      "control_name": "Policies for information security",
+      "control_theme": "Organisational",
+      "applicable": true,
+      "justification": "...",
+      "implementation_status": "Implemented | Partially Implemented | Planned | Not Implemented",
+      "erp_module_mapping": "...",
+      "implementation_evidence": "...",
+      "responsible_owner": "...",
+      "gap": "..."
+    }}
+  ],
+  "controls_by_theme": {{
+    "organisational_controls_5": {{
+      "total": 0,
+      "implemented": 0,
+      "partial": 0,
+      "not_implemented": 0,
+      "not_applicable": 0
+    }},
+    "people_controls_6": {{
+      "total": 0,
+      "implemented": 0,
+      "partial": 0,
+      "not_implemented": 0,
+      "not_applicable": 0
+    }},
+    "physical_controls_7": {{
+      "total": 0,
+      "implemented": 0,
+      "partial": 0,
+      "not_implemented": 0,
+      "not_applicable": 0
+    }},
+    "technological_controls_8": {{
+      "total": 0,
+      "implemented": 0,
+      "partial": 0,
+      "not_implemented": 0,
+      "not_applicable": 0
+    }}
+  }},
+  "erp_module_control_mapping": [
+    {{
+      "erp_module": "...",
+      "controls_mapped": ["5.1", "5.2", "8.1"],
+      "key_configurations": ["...", "..."],
+      "audit_evidence": ["...", "..."],
+      "gaps": ["...", "..."]
+    }}
+  ],
+  "risk_treatment_plan": [
+    {{
+      "risk_id": "R-001",
+      "risk_description": "...",
+      "controls_selected": ["...", "..."],
+      "treatment_option": "Modify | Retain | Avoid | Share",
+      "residual_risk_level": "High | Medium | Low",
+      "implementation_status": "...",
+      "responsible": "...",
+      "target_date": "..."
+    }}
+  ],
+  "certification_roadmap": [
+    {{
+      "phase": 1,
+      "name": "Foundation",
+      "duration_weeks": 0,
+      "activities": ["...", "..."],
+      "deliverables": ["...", "..."],
+      "milestone": "..."
+    }},
+    {{
+      "phase": 2,
+      "name": "Implementation",
+      "duration_weeks": 0,
+      "activities": ["...", "..."],
+      "deliverables": ["...", "..."],
+      "milestone": "..."
+    }},
+    {{
+      "phase": 3,
+      "name": "Internal Audit",
+      "duration_weeks": 0,
+      "activities": ["...", "..."],
+      "deliverables": ["...", "..."],
+      "milestone": "..."
+    }},
+    {{
+      "phase": 4,
+      "name": "Certification Audit",
+      "duration_weeks": 0,
+      "activities": ["...", "..."],
+      "deliverables": ["...", "..."],
+      "milestone": "..."
+    }}
+  ],
+  "mandatory_documentation": [
+    {{
+      "document": "...",
+      "clause_reference": "...",
+      "status": "Exists | Draft | Missing",
+      "owner": "...",
+      "last_reviewed": "..."
+    }}
+  ],
+  "top_gaps_to_address": [
+    {{
+      "priority": 1,
+      "gap": "...",
+      "controls_affected": ["...", "..."],
+      "remediation": "...",
+      "effort_days": 0
+    }}
+  ]
+}}
+
+Include a comprehensive Statement of Applicability covering key controls across all 4 Annex A themes (organisational, people, physical, technological), 8 ERP module mappings, 10 risk treatment entries, and a 4-phase roadmap. Return only valid JSON."""
+
+    return _extract_json(_call_claude(
+        build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name),
+        prompt,
+        max_tokens=8192,
+    ))
+
+
+def generate_pci_dss_review(business_process: str, erp_system: str, modules: list,
+                              company_name: str, company_size: str, industry: str) -> dict:
+    """PCI-DSS v4.0 cardholder data environment scoping, requirements assessment, tokenisation strategy, descoping opportunities."""
+
+    prompt = f"""Generate a PCI-DSS v4.0 Scope & Compliance Review for:
+
+COMPANY: {company_name}
+INDUSTRY: {industry}
+COMPANY SIZE: {company_size}
+ERP SYSTEM: {erp_system}
+MODULES IN SCOPE: {', '.join(modules)}
+CONTEXT: {business_process}
+
+Assess the cardholder data environment (CDE), all 12 PCI-DSS v4.0 requirements, tokenisation strategy, and descoping opportunities for {erp_system} payment processing.
+
+Return as structured JSON:
+{{
+  "document_title": "PCI-DSS v4.0 Scope & Compliance Review — {erp_system}",
+  "company_name": "{company_name}",
+  "erp_system": "{erp_system}",
+  "assessment_date": "2026-12-25",
+  "merchant_level": "Level 1 | Level 2 | Level 3 | Level 4",
+  "assessment_type": "SAQ | ROC | Internal",
+  "overall_compliance_pct": 0,
+  "executive_summary": "...",
+  "cde_scoping": {{
+    "in_scope_systems": ["...", "..."],
+    "in_scope_erp_modules": ["...", "..."],
+    "out_of_scope_justification": "...",
+    "cardholder_data_flows": [
+      {{
+        "flow_id": "CDF-001",
+        "description": "...",
+        "pan_present": true,
+        "sad_present": false,
+        "systems_involved": ["...", "..."],
+        "encryption_method": "...",
+        "tokenisation_applied": false
+      }}
+    ],
+    "network_segmentation": {{
+      "segmentation_implemented": true,
+      "method": "...",
+      "penetration_test_required": true,
+      "last_segmentation_test_date": "..."
+    }}
+  }},
+  "requirements_assessment": [
+    {{
+      "requirement": "1",
+      "title": "Install and Maintain Network Security Controls",
+      "compliance_status": "Compliant | Partial | Non-Compliant | N/A",
+      "compliance_pct": 0,
+      "key_controls": ["...", "..."],
+      "gaps": ["...", "..."],
+      "remediation": ["...", "..."],
+      "erp_relevance": "...",
+      "customised_approach_used": false
+    }},
+    {{
+      "requirement": "2",
+      "title": "Apply Secure Configurations to All System Components",
+      "compliance_status": "...",
+      "compliance_pct": 0,
+      "key_controls": ["...", "..."],
+      "gaps": ["...", "..."],
+      "remediation": ["...", "..."],
+      "erp_relevance": "...",
+      "customised_approach_used": false
+    }},
+    {{
+      "requirement": "3",
+      "title": "Protect Stored Account Data",
+      "compliance_status": "...",
+      "compliance_pct": 0,
+      "key_controls": ["...", "..."],
+      "gaps": ["...", "..."],
+      "remediation": ["...", "..."],
+      "erp_relevance": "...",
+      "customised_approach_used": false
+    }},
+    {{
+      "requirement": "4",
+      "title": "Protect Cardholder Data with Strong Cryptography During Transmission",
+      "compliance_status": "...",
+      "compliance_pct": 0,
+      "key_controls": ["...", "..."],
+      "gaps": ["...", "..."],
+      "remediation": ["...", "..."],
+      "erp_relevance": "...",
+      "customised_approach_used": false
+    }},
+    {{
+      "requirement": "12",
+      "title": "Support Information Security with Organisational Policies and Programmes",
+      "compliance_status": "...",
+      "compliance_pct": 0,
+      "key_controls": ["...", "..."],
+      "gaps": ["...", "..."],
+      "remediation": ["...", "..."],
+      "erp_relevance": "...",
+      "customised_approach_used": false
+    }}
+  ],
+  "tokenisation_strategy": {{
+    "current_state": "...",
+    "recommended_approach": "...",
+    "tokenisation_provider": "...",
+    "erp_integration_method": "...",
+    "pan_reduction_impact_pct": 0,
+    "scope_reduction_impact": "...",
+    "implementation_effort_weeks": 0,
+    "cost_estimate_range": "..."
+  }},
+  "descoping_opportunities": [
+    {{
+      "opportunity": "...",
+      "description": "...",
+      "scope_reduction_impact": "High | Medium | Low",
+      "implementation_complexity": "High | Medium | Low",
+      "requirements_removed": ["...", "..."],
+      "estimated_effort": "..."
+    }}
+  ],
+  "third_party_service_providers": [
+    {{
+      "tpsp_name": "...",
+      "services_provided": "...",
+      "pci_dss_compliant": true,
+      "aoc_received": true,
+      "shared_responsibilities_documented": true
+    }}
+  ],
+  "remediation_roadmap": [
+    {{
+      "phase": 1,
+      "name": "...",
+      "duration_weeks": 0,
+      "requirements_addressed": ["...", "..."],
+      "activities": ["...", "..."]
+    }}
+  ]
+}}
+
+Include all 12 PCI-DSS v4.0 requirements in the assessment, at least 3 descoping opportunities, and a detailed tokenisation strategy. Return only valid JSON."""
+
+    return _extract_json(_call_claude(
+        build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name),
+        prompt,
+        max_tokens=8192,
+    ))
+
+
+def generate_security_risk_register(business_process: str, erp_system: str, modules: list,
+                                     company_name: str, company_size: str, industry: str) -> dict:
+    """Comprehensive ERP security risk register: threat catalogue, vulnerability assessment, likelihood/impact, controls, KRI dashboard."""
+
+    prompt = f"""Generate a comprehensive ERP Security Risk Register for:
+
+COMPANY: {company_name}
+INDUSTRY: {industry}
+COMPANY SIZE: {company_size}
+ERP SYSTEM: {erp_system}
+MODULES IN SCOPE: {', '.join(modules)}
+CONTEXT: {business_process}
+
+Produce a full security risk register with threat catalogue, vulnerability assessment, likelihood/impact scoring, controls mapping, treatment plans, and KRI dashboard.
+
+Return as structured JSON:
+{{
+  "document_title": "ERP Security Risk Register — {erp_system}",
+  "company_name": "{company_name}",
+  "erp_system": "{erp_system}",
+  "register_date": "2026-12-25",
+  "next_review_date": "...",
+  "risk_appetite_statement": "...",
+  "risk_scoring_methodology": {{
+    "likelihood_scale": {{"1": "Rare", "2": "Unlikely", "3": "Possible", "4": "Likely", "5": "Almost Certain"}},
+    "impact_scale": {{"1": "Negligible", "2": "Minor", "3": "Moderate", "4": "Major", "5": "Catastrophic"}},
+    "risk_matrix": "Likelihood x Impact",
+    "tolerance_thresholds": {{"critical": "15-25", "high": "8-14", "medium": "4-7", "low": "1-3"}}
+  }},
+  "executive_summary": {{
+    "total_risks": 0,
+    "critical_risks": 0,
+    "high_risks": 0,
+    "medium_risks": 0,
+    "low_risks": 0,
+    "risks_requiring_immediate_action": ["...", "..."],
+    "top_threat_categories": ["...", "...", "..."]
+  }},
+  "threat_catalogue": [
+    {{
+      "threat_category": "...",
+      "threat_description": "...",
+      "threat_actor": "External Attacker | Insider | Third Party | Natural/Environmental",
+      "erp_attack_vectors": ["...", "..."],
+      "industry_prevalence": "High | Medium | Low"
+    }}
+  ],
+  "risk_register": [
+    {{
+      "risk_id": "SR-001",
+      "risk_title": "...",
+      "risk_description": "...",
+      "threat_category": "...",
+      "erp_module_affected": "...",
+      "vulnerability": "...",
+      "potential_impact": "...",
+      "data_at_risk": "...",
+      "regulatory_implications": ["...", "..."],
+      "inherent_likelihood": 0,
+      "inherent_impact": 0,
+      "inherent_risk_score": 0,
+      "inherent_risk_rating": "Critical | High | Medium | Low",
+      "current_controls": [
+        {{"control": "...", "effectiveness": "Effective | Partially Effective | Ineffective"}}
+      ],
+      "additional_controls_recommended": ["...", "..."],
+      "residual_likelihood": 0,
+      "residual_impact": 0,
+      "residual_risk_score": 0,
+      "residual_risk_rating": "Critical | High | Medium | Low",
+      "treatment_option": "Mitigate | Accept | Transfer | Avoid",
+      "treatment_plan": "...",
+      "risk_owner": "...",
+      "review_date": "...",
+      "status": "Open | In Progress | Closed"
+    }}
+  ],
+  "vulnerability_assessment": [
+    {{
+      "vulnerability_id": "VA-001",
+      "vulnerability": "...",
+      "erp_component": "...",
+      "cvss_score": 0.0,
+      "cvss_vector": "...",
+      "exploitability": "High | Medium | Low",
+      "patch_available": true,
+      "remediation_priority": "Immediate | 30 Days | 90 Days | Scheduled",
+      "remediation_action": "..."
+    }}
+  ],
+  "controls_library": [
+    {{
+      "control_id": "CTL-001",
+      "control_name": "...",
+      "control_type": "Preventive | Detective | Corrective | Compensating",
+      "control_category": "Technical | Administrative | Physical",
+      "erp_module": "...",
+      "implementation_status": "Implemented | Planned | Not Implemented",
+      "effectiveness_rating": "Strong | Moderate | Weak",
+      "iso27001_ref": "...",
+      "nist_csf_ref": "...",
+      "testing_frequency": "..."
+    }}
+  ],
+  "kri_dashboard": [
+    {{
+      "kri_id": "KRI-001",
+      "indicator_name": "...",
+      "description": "...",
+      "metric": "...",
+      "current_value": "...",
+      "threshold_green": "...",
+      "threshold_amber": "...",
+      "threshold_red": "...",
+      "current_status": "Green | Amber | Red",
+      "data_source": "...",
+      "reporting_frequency": "Daily | Weekly | Monthly",
+      "owner": "..."
+    }}
+  ],
+  "treatment_action_plan": [
+    {{
+      "action_id": "ACT-001",
+      "action_description": "...",
+      "risks_addressed": ["SR-001", "SR-002"],
+      "priority": "Critical | High | Medium | Low",
+      "owner": "...",
+      "start_date": "...",
+      "target_completion": "...",
+      "estimated_cost": "...",
+      "status": "Not Started | In Progress | Complete"
+    }}
+  ]
+}}
+
+Include at least 20 risks in the register, 10 threat categories, 15 vulnerabilities, 20 controls, and 15 KRIs. Ensure risks cover: data breach, insider threat, ransomware, supply chain, privilege escalation, API abuse, misconfigurations, and ERP-specific threats. Return only valid JSON."""
+
+    return _extract_json(_call_claude(
+        build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name),
+        prompt,
+        max_tokens=8192,
     ))

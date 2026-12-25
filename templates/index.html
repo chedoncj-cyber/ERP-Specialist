@@ -6,6 +6,10 @@
   <title>ERP Implementation Specialist | Document Generator</title>
   <link rel="stylesheet" href="/static/css/styles.css" />
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="manifest" href="/static/manifest.json">
+  <meta name="theme-color" content="#1A56DB">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
 </head>
@@ -63,6 +67,14 @@
         ⚠️ Error Reference
         <span style="background:rgba(255,255,255,.25);font-size:8px;padding:1px 5px;border-radius:4px;font-weight:800;letter-spacing:.5px;">NEW</span>
       </button>
+      <a href="/intelligence" style="text-decoration:none;width:100%;background:linear-gradient(135deg,#7C3AED,#8B5CF6);color:#fff;border:none;padding:11px 16px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:8px;justify-content:center;position:relative;">
+        🔍 Intelligence Hub
+        <span style="background:rgba(255,255,255,.25);font-size:8px;padding:1px 5px;border-radius:4px;font-weight:800;letter-spacing:.5px;">NEW</span>
+      </a>
+      <a href="/migration" style="text-decoration:none;width:100%;background:linear-gradient(135deg,#B45309,#F59E0B);color:#fff;border:none;padding:11px 16px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:8px;justify-content:center;position:relative;">
+        🔀 ERP Migration
+        <span style="background:rgba(255,255,255,.25);font-size:8px;padding:1px 5px;border-radius:4px;font-weight:800;letter-spacing:.5px;">NEW</span>
+      </a>
     </div>
   </div>
 
@@ -168,7 +180,13 @@
     <div class="erp-grid" id="erp-grid">
       {% for name, info in erp_systems.items() %}
       <div class="erp-card" data-erp="{{ name }}" onclick="selectErp('{{ name }}')">
-        <div class="erp-card-icon">{{ info.get('icon','🔵') }}</div>
+        <div class="erp-card-icon">
+          {% if info.get('logo') %}
+          <img src="{{ info['logo'] }}" alt="{{ name }} logo" class="erp-logo-img" />
+          {% else %}
+          {{ info.get('icon','🔵') }}
+          {% endif %}
+        </div>
         <div class="erp-card-name">{{ name }}</div>
         <div class="erp-card-meta">
           <span class="erp-card-cat">{{ info.get('category','') }}</span>
@@ -179,7 +197,9 @@
       {% endfor %}
       <!-- Other / Custom ERP -->
       <div class="erp-card" data-erp="Other" onclick="selectErp('Other')" id="erp-card-other">
-        <div class="erp-card-icon">✏️</div>
+        <div class="erp-card-icon">
+          <img src="/static/images/erp-logos/other.svg" alt="Other ERP logo" class="erp-logo-img" />
+        </div>
         <div class="erp-card-name">Other</div>
         <div class="erp-card-meta">
           <span class="erp-card-cat">Custom</span>
@@ -307,6 +327,90 @@
           </div>
           <div id="upload-error" style="display:none;margin-top:12px;background:#FEF2F2;border:1px solid #FCA5A5;border-radius:8px;padding:10px 14px;font-size:13px;color:#991B1B;">
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Compliance & Regulatory Requirements ── -->
+    <div style="margin-top:20px;border:1.5px solid #E2E8F0;border-radius:12px;overflow:hidden">
+      <button type="button" onclick="toggleCompliance()" style="width:100%;background:#F8FAFC;border:none;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-family:inherit">
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="font-size:18px">🔒</span>
+          <div style="text-align:left">
+            <div style="font-size:13px;font-weight:700;color:#1E293B">Compliance &amp; Regulatory Requirements (Optional)</div>
+            <div style="font-size:11px;color:#64748B">Tell us about your compliance obligations — the AI will tailor security controls, audit trails, and data governance into every document</div>
+          </div>
+        </div>
+        <span id="compliance-toggle-icon" style="font-size:16px;color:#64748B;transition:transform .2s">▼</span>
+      </button>
+      <div id="compliance-panel" style="display:none;padding:18px;background:#fff;border-top:1px solid #E2E8F0">
+
+        <!-- Compliance Standards -->
+        <div style="margin-bottom:14px">
+          <div style="font-size:11px;font-weight:700;color:#374151;text-transform:uppercase;letter-spacing:.7px;margin-bottom:10px">Select all that apply to your organisation</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px" id="compliance-checkboxes">
+            {% set compliance_items = [
+              ('soc2',         '🛡️', 'SOC 2 (Type I / Type II)',     'AICPA trust service criteria'),
+              ('iso27001',     '📋', 'ISO 27001',                     'Information security management'),
+              ('gdpr',         '🇪🇺', 'GDPR',                        'EU personal data protection'),
+              ('pci_dss',      '💳', 'PCI-DSS',                       'Payment card data security'),
+              ('hipaa',        '🏥', 'HIPAA',                         'US healthcare data privacy'),
+              ('fca_pra',      '🏦', 'FCA / PRA',                     'UK financial conduct authority'),
+              ('sox',          '📊', 'SOX (Sarbanes-Oxley)',           'US public company financial controls'),
+              ('nist',         '🔐', 'NIST CSF',                      'Cybersecurity framework'),
+              ('cyber_essentials', '🇬🇧', 'Cyber Essentials (UK)',   'UK govt cyber security standard'),
+              ('iso9001',      '✅', 'ISO 9001',                      'Quality management system'),
+              ('dora',         '📡', 'DORA',                          'EU digital operational resilience'),
+              ('nis2',         '🌐', 'NIS2 Directive',                'EU network & information security'),
+            ] %}
+            {% for key, icon, name, desc in compliance_items %}
+            <label style="display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border:1.5px solid #E2E8F0;border-radius:9px;cursor:pointer;transition:all .15s;user-select:none" class="compliance-chip" onclick="this.classList.toggle('selected');updateComplianceChip(this)">
+              <input type="checkbox" name="compliance" value="{{ key }}" style="margin-top:1px;accent-color:#1A56DB;display:none">
+              <span style="font-size:16px">{{ icon }}</span>
+              <div>
+                <div style="font-size:12px;font-weight:700;color:#1E293B">{{ name }}</div>
+                <div style="font-size:10px;color:#64748B">{{ desc }}</div>
+              </div>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Data residency -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px">
+          <div>
+            <label style="font-size:11px;font-weight:600;color:#374151;text-transform:uppercase;letter-spacing:.6px;display:block;margin-bottom:5px">Data Residency Requirement</label>
+            <select id="data-residency" class="form-select" style="font-size:12px">
+              <option value="">No specific requirement</option>
+              <option value="UK">UK (UK GDPR)</option>
+              <option value="EU">EU / EEA (GDPR)</option>
+              <option value="US">United States</option>
+              <option value="Australia">Australia</option>
+              <option value="Canada">Canada (PIPEDA)</option>
+              <option value="Multi-region">Multi-region</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:11px;font-weight:600;color:#374151;text-transform:uppercase;letter-spacing:.6px;display:block;margin-bottom:5px">Audit Log Retention Period</label>
+            <select id="audit-retention" class="form-select" style="font-size:12px">
+              <option value="">Standard (1 year)</option>
+              <option value="2 years">2 years</option>
+              <option value="3 years">3 years</option>
+              <option value="5 years">5 years (SOX)</option>
+              <option value="7 years">7 years (FCA)</option>
+              <option value="10 years">10 years</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Special notes -->
+        <div style="margin-top:12px">
+          <label style="font-size:11px;font-weight:600;color:#374151;text-transform:uppercase;letter-spacing:.6px;display:block;margin-bottom:5px">Additional Compliance Notes</label>
+          <input type="text" id="compliance-notes" class="form-input" style="font-size:12px" placeholder="e.g. Undergoing SOC 2 audit in Q2, PCI scope includes payment module only...">
+        </div>
+
+        <div style="margin-top:12px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:8px;padding:10px 14px;font-size:12px;color:#1D4ED8">
+          💡 When compliance requirements are selected, the AI will automatically add relevant controls, audit fields, role-based access sections, data classification notes, and regulatory references into every generated document.
         </div>
       </div>
     </div>
@@ -549,7 +653,13 @@
       <div id="int-erp-grid" style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:20px;">
         {% for name, info in erp_systems.items() %}
         <div class="int-erp-card" data-erp="{{ name }}" onclick="toggleIntERP(this,'{{ name }}')" style="border:2px solid #E2E8F0;border-radius:10px;padding:12px 8px;text-align:center;cursor:pointer;transition:all .2s;">
-          <div style="font-size:22px;">{{ info.get('icon','🔵') }}</div>
+          <div style="display:flex;align-items:center;justify-content:center;height:36px;">
+            {% if info.get('logo') %}
+            <img src="{{ info['logo'] }}" alt="{{ name }}" style="width:36px;height:36px;border-radius:6px;object-fit:cover;" />
+            {% else %}
+            <span style="font-size:22px;">{{ info.get('icon','🔵') }}</span>
+            {% endif %}
+          </div>
           <div style="font-size:10px;font-weight:600;color:#374151;margin-top:6px;line-height:1.3;">{{ name }}</div>
         </div>
         {% endfor %}
@@ -1189,6 +1299,11 @@ async function runRecommender() {
     if(b) b.style.display='none';
   };
 })();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/static/sw.js').catch(() => {});
+}
 </script>
 </body>
 </html>

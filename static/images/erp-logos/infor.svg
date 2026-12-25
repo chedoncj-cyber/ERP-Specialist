@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <linearGradient id="inforGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#5C3D2E"/>
+      <stop offset="100%" style="stop-color:#3D2416"/>
+    </linearGradient>
+  </defs>
+  <rect width="200" height="200" rx="20" fill="url(#inforGrad)"/>
+  <!-- Infor swoosh mark -->
+  <path d="M38,60 Q100,20 162,60 Q140,80 100,75 Q60,70 38,60Z" fill="#E8762B" opacity="0.9"/>
+  <path d="M38,80 Q100,40 162,80 Q140,100 100,95 Q60,90 38,80Z" fill="#E8762B" opacity="0.5"/>
+  <text x="100" y="148" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="52" fill="#ffffff" text-anchor="middle" letter-spacing="-1">infor</text>
+  <text x="100" y="174" font-family="Arial,Helvetica,sans-serif" font-weight="400" font-size="15" fill="#D4A87A" text-anchor="middle">CloudSuite</text>
+</svg>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <linearGradient id="u4Grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#6B21A8"/>
+      <stop offset="100%" style="stop-color:#4C1680"/>
+    </linearGradient>
+  </defs>
+  <rect width="200" height="200" rx="20" fill="url(#u4Grad)"/>
+  <!-- U4 mark -->
+  <text x="100" y="92" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="70" fill="#ffffff" text-anchor="middle">U4</text>
+  <rect x="30" y="104" width="140" height="6" rx="3" fill="#C084FC"/>
+  <text x="100" y="148" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="26" fill="#ffffff" text-anchor="middle" letter-spacing="-0.5">unit4</text>
+  <text x="100" y="174" font-family="Arial,Helvetica,sans-serif" font-weight="400" font-size="14" fill="#D8B4FE" text-anchor="middle">ERP</text>
+</svg>

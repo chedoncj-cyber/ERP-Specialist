@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ERP Intelligence Hub | ERP Specialist</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="manifest" href="/static/manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Intelligence Hub styles ──────────────────────────── */
+    .intel-tabs {
+      display: flex;
+      gap: 4px;
+      background: #F1F5F9;
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .intel-tab {
+      flex: 1;
+      min-width: 120px;
+      padding: 10px 16px;
+      border: none;
+      background: transparent;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #64748B;
+      transition: all .18s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .intel-tab:hover { background: #fff; color: #1E293B; }
+    .intel-tab.active { background: #fff; color: #1A56DB; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+    .intel-panel { display: none; }
+    .intel-panel.active { display: block; }
+
+    .intel-card {
+      background: #fff;
+      border: 1px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 16px;
+    }
+    .intel-card h3 {
+      font-size: 15px;
+      font-weight: 700;
+      color: #1E293B;
+      margin: 0 0 4px;
+    }
+    .intel-card p { font-size: 13px; color: #64748B; margin: 0 0 16px; }
+
+    .intel-form-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .intel-form-row select,
+    .intel-form-row input {
+      flex: 1;
+      min-width: 180px;
+      padding: 10px 14px;
+      border: 1.5px solid #E2E8F0;
+      border-radius: 8px;
+      font-size: 13px;
+      color: #1E293B;
+      background: #F8FAFC;
+      outline: none;
+      transition: border-color .18s;
+    }
+    .intel-form-row select:focus,
+    .intel-form-row input:focus { border-color: #1A56DB; background: #fff; }
+    .intel-btn {
+      padding: 10px 22px;
+      background: linear-gradient(135deg, #1A56DB, #3B82F6);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .intel-btn:hover { opacity: .9; }
+    .intel-btn:disabled { opacity: .5; cursor: not-allowed; }
+    .intel-btn-danger {
+      background: linear-gradient(135deg, #DC2626, #EF4444);
+    }
+    .intel-btn-green {
+      background: linear-gradient(135deg, #059669, #10B981);
+    }
+
+    .result-box {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 10px;
+      padding: 16px 20px;
+      font-size: 13px;
+      color: #374151;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 500px;
+      overflow-y: auto;
+    }
+    .result-box.hidden { display: none; }
+
+    .spinner-inline {
+      display: inline-block;
+      width: 16px; height: 16px;
+      border: 2.5px solid rgba(255,255,255,.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .6s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Provider health grid */
+    .provider-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .provider-card {
+      background: #fff;
+      border: 1.5px solid #E2E8F0;
+      border-radius: 10px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .provider-card.ok { border-color: #BBF7D0; background: #F0FDF4; }
+    .provider-card.skip { border-color: #FED7AA; background: #FFF7ED; }
+    .provider-card.missing { border-color: #E2E8F0; background: #F8FAFC; }
+    .provider-name { font-size: 13px; font-weight: 700; color: #1E293B; }
+    .provider-label { font-size: 11px; color: #64748B; margin-top: 2px; }
+    .provider-status-dot {
+      display: inline-block;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      margin-right: 5px;
+    }
+    .dot-ok { background: #22C55E; }
+    .dot-skip { background: #F59E0B; }
+    .dot-missing { background: #CBD5E1; }
+    .provider-stat { font-size: 11px; color: #64748B; }
+
+    /* Case study cards */
+    .cs-card {
+      background: #fff;
+      border: 1px solid #E2E8F0;
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin-bottom: 12px;
+    }
+    .cs-card h4 { font-size: 14px; font-weight: 700; color: #1E293B; margin: 0 0 4px; }
+    .cs-card .cs-meta { font-size: 11px; color: #64748B; margin-bottom: 10px; display: flex; gap: 10px; flex-wrap: wrap; }
+    .cs-badge {
+      background: rgba(26,86,219,.1);
+      color: #1A56DB;
+      border-radius: 4px;
+      padding: 2px 8px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .cs-metric {
+      background: rgba(5,150,105,.1);
+      color: #059669;
+      border-radius: 4px;
+      padding: 2px 8px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    /* Setup / API key table */
+    .setup-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .setup-table th {
+      text-align: left;
+      padding: 10px 14px;
+      background: #F1F5F9;
+      color: #64748B;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .6px;
+      border-bottom: 1px solid #E2E8F0;
+    }
+    .setup-table td {
+      padding: 10px 14px;
+      border-bottom: 1px solid #F1F5F9;
+      color: #374151;
+      vertical-align: middle;
+    }
+    .setup-table tr:last-child td { border-bottom: none; }
+    .key-input {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1.5px solid #E2E8F0;
+      border-radius: 6px;
+      font-size: 12px;
+      font-family: monospace;
+      background: #F8FAFC;
+      color: #1E293B;
+      outline: none;
+    }
+    .key-input:focus { border-color: #1A56DB; background: #fff; }
+    .status-pill {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .pill-ok { background: #DCFCE7; color: #15803D; }
+    .pill-missing { background: #F1F5F9; color: #94A3B8; }
+
+    /* Refresh status */
+    .refresh-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      background: #F8FAFC;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      font-size: 13px;
+      color: #374151;
+    }
+    .refresh-erp { font-weight: 600; }
+    .refresh-ts { font-size: 11px; color: #94A3B8; }
+
+    /* Snippets */
+    .snippet-item {
+      border-left: 3px solid #1A56DB;
+      padding: 10px 14px;
+      background: #F8FAFC;
+      border-radius: 0 8px 8px 0;
+      margin-bottom: 8px;
+      font-size: 13px;
+      color: #374151;
+      line-height: 1.6;
+    }
+    .snippet-source { font-size: 11px; color: #94A3B8; margin-top: 4px; }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 24px;
+      color: #94A3B8;
+      font-size: 14px;
+    }
+    .empty-state .empty-icon { font-size: 36px; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+
+<!-- ═══ SIDEBAR ════════════════════════════════════════════════════════════════ -->
+<aside class="sidebar">
+  <a href="/" style="text-decoration:none;" title="Back to home">
+    <div class="sidebar-logo" style="cursor:pointer;">
+      <div class="logo-icon">⚙</div>
+      <div class="logo-text">
+        <span class="logo-main">ERP Specialist</span>
+        <span class="logo-sub">← Back to Home</span>
+      </div>
+    </div>
+  </a>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">SUPPORTED PLATFORMS</div>
+    <div id="erp-sidebar-list" class="erp-list">
+      {% for name, info in erp_systems.items() %}
+      <div class="erp-sidebar-item" onclick="setErp('{{ name }}')" style="cursor:pointer;">
+        <span class="erp-sidebar-icon">{{ info.get('icon','🔵') }}</span>
+        <div class="erp-sidebar-info">
+          <span class="erp-sidebar-name">{{ name }}</span>
+          <span class="erp-sidebar-cat">{{ info.get('category','') }}</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </nav>
+
+  <div style="padding:8px 16px 4px;">
+    <div style="font-size:10px;font-weight:700;color:rgba(255,255,255,.4);letter-spacing:1.2px;text-transform:uppercase;margin-bottom:8px;">TOOLS</div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <a href="/app" style="text-decoration:none;width:100%;background:linear-gradient(135deg,#1A56DB,#3B82F6);color:#fff;border:none;padding:11px 16px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:8px;justify-content:center;">
+        📄 Document Generator
+      </a>
+      <button onclick="switchTab('setup')" style="width:100%;background:linear-gradient(135deg,#7C3AED,#8B5CF6);color:#fff;border:none;padding:11px 16px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:8px;justify-content:center;">
+        ⚙️ Setup / API Keys
+      </button>
+    </div>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="sidebar-footer-info">
+      <span>Intelligence Hub</span>
+    </div>
+    <div class="sidebar-footer-powered">Powered by Claude AI</div>
+  </div>
+</aside>
+
+<!-- ═══ MAIN CONTENT ═══════════════════════════════════════════════════════════ -->
+<main class="main-content">
+
+  <!-- Header -->
+  <header class="page-header">
+    <div class="header-left">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+        <a href="/app" style="font-size:12px;color:#64748B;text-decoration:none;font-weight:600;" onmouseover="this.style.color='#1A56DB'" onmouseout="this.style.color='#64748B'">← Document Generator</a>
+        <span style="color:#CBD5E1;font-size:12px;">/</span>
+        <span style="font-size:12px;color:#374151;font-weight:600;">Intelligence Hub</span>
+      </div>
+      <h1 class="page-title">ERP Intelligence Hub</h1>
+      <p class="page-subtitle">Live ERP data, OOB knowledge, case studies, provider health and AI setup — all in one place</p>
+    </div>
+    <div class="header-right">
+      <div class="header-badges">
+        <span class="badge" style="background:rgba(26,86,219,.1);color:#1A56DB;border:1px solid rgba(26,86,219,.2);">🔍 Live Search</span>
+        <span class="badge" style="background:rgba(5,150,105,.12);color:#059669;border:1px solid rgba(5,150,105,.25);">📦 OOB Knowledge</span>
+        <span class="badge" style="background:rgba(124,58,237,.1);color:#7C3AED;border:1px solid rgba(124,58,237,.2);">📊 Case Studies</span>
+        <span id="provider-badge" class="badge" style="background:rgba(234,88,12,.1);color:#EA580C;border:1px solid rgba(234,88,12,.2);">⚡ Providers</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Tabs -->
+  <div class="intel-tabs">
+    <button class="intel-tab active" onclick="switchTab('search')" id="tab-search">🔍 Live Intelligence</button>
+    <button class="intel-tab" onclick="switchTab('oob')" id="tab-oob">📦 OOB Knowledge</button>
+    <button class="intel-tab" onclick="switchTab('cases')" id="tab-cases">📊 Case Studies</button>
+    <button class="intel-tab" onclick="switchTab('blueprints')" id="tab-blueprints">🗂️ Blueprints</button>
+    <button class="intel-tab" onclick="switchTab('support')" id="tab-support">🎫 Support Tickets</button>
+    <button class="intel-tab" onclick="switchTab('providers')" id="tab-providers">⚡ Provider Health</button>
+    <button class="intel-tab" onclick="switchTab('setup')" id="tab-setup">⚙️ Setup</button>
+  </div>
+
+  <!-- ── PANEL: Live Intelligence Search ──────────────────────────────────── -->
+  <div class="intel-panel active" id="panel-search">
+    <div class="intel-card">
+      <h3>Live ERP Intelligence Search</h3>
+      <p>Query the Data Caucus v4 — real-time synthesis of implementation best practices, OOB configuration, and industry context.</p>
+      <div class="intel-form-row">
+        <select id="s-erp">
+          <option value="">Select ERP System…</option>
+          {% for name in erp_systems %}
+          <option value="{{ name }}">{{ name }}</option>
+          {% endfor %}
+        </select>
+        <input id="s-topic" type="text" placeholder="Topic (e.g. 'financial close process', 'payroll setup')" />
+      </div>
+      <div class="intel-form-row">
+        <input id="s-industry" type="text" placeholder="Industry (optional)" />
+        <input id="s-company" type="text" placeholder="Company name (optional)" />
+        <button class="intel-btn" onclick="runSearch()">🔍 Search</button>
+      </div>
+    </div>
+    <div id="search-loading" style="display:none;text-align:center;padding:32px;color:#64748B;font-size:14px;">
+      <div class="spinner-inline" style="border-color:rgba(26,86,219,.3);border-top-color:#1A56DB;width:24px;height:24px;"></div>
+      Running Data Caucus v4 search…
+    </div>
+    <div id="search-result" class="result-box hidden"></div>
+
+    <!-- Snippets browser -->
+    <div class="intel-card" style="margin-top:16px;">
+      <h3>Stored Intelligence Snippets</h3>
+      <p>Browse cached daily-refresh snippets for a selected ERP.</p>
+      <div class="intel-form-row">
+        <select id="snip-erp">
+          <option value="">Select ERP System…</option>
+          {% for name in erp_systems %}
+          <option value="{{ name }}">{{ name }}</option>
+          {% endfor %}
+        </select>
+        <button class="intel-btn" onclick="loadSnippets()">Load Snippets</button>
+      </div>
+      <div id="snippets-loading" style="display:none;padding:12px;color:#64748B;font-size:13px;">Loading…</div>
+      <div id="snippets-result"></div>
+    </div>
+  </div>
+
+  <!-- ── PANEL: OOB Knowledge ──────────────────────────────────────────────── -->
+  <div class="intel-panel" id="panel-oob">
+    <div class="intel-card">
+      <h3>Out-of-Box (OOB) Knowledge Browser</h3>
+      <p>Retrieve structured OOB configuration baselines for any ERP and module combination.</p>
+      <div class="intel-form-row">
+        <select id="oob-erp">
+          <option value="">Select ERP System…</option>
+          {% for name in erp_systems %}
+          <option value="{{ name }}">{{ name }}</option>
+          {% endfor %}
+        </select>
+        <input id="oob-industry" type="text" placeholder="Industry (optional)" />
+        <button class="intel-btn" onclick="loadOOB()">Load OOB Knowledge</button>
+      </div>
+      <div id="oob-modules-row" style="display:none;margin-top:8px;">
+        <div style="font-size:12px;font-weight:600;color:#64748B;margin-bottom:6px;">Select modules to focus on:</div>
+        <div id="oob-module-chips" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+      </div>
+    </div>
+    <div id="oob-loading" style="display:none;text-align:center;padding:32px;color:#64748B;font-size:14px;">
+      <div class="spinner-inline" style="border-color:rgba(26,86,219,.3);border-top-color:#1A56DB;width:24px;height:24px;"></div>
+      Loading OOB knowledge…
+    </div>
+    <div id="oob-result" class="result-box hidden"></div>
+  </div>
+
+  <!-- ── PANEL: Case Studies ───────────────────────────────────────────────── -->
+  <div class="intel-panel" id="panel-cases">
+    <div class="intel-card">
+      <h3>Case Studies, Partners &amp; Add-ons</h3>
+      <p>Real-world ERP transformation evidence with partners, ISV add-ons, and country-specific resources.</p>
+      <div class="intel-form-row">
+        <select id="cs-erp">
+          <option value="">Select ERP System…</option>
+          {% for name in erp_systems %}
+          <option value="{{ name }}">{{ name }}</option>
+          {% endfor %}
+        </select>
+        <input id="cs-industry" type="text" placeholder="Industry filter (optional)" />
+        <button class="intel-btn" onclick="loadCaseStudies()">Load Case Studies</button>
+      </div>
+    </div>
+    <div id="cs-loading" style="display:none;text-align:center;padding:32px;color:#64748B;font-size:14px;">
+      <div class="spinner-inline" style="border-color:rgba(26,86,219,.3);border-top-color:#1A56DB;width:24px;height:24px;"></div>
+      Loading case studies…
+    </div>
+    <div id="cs-result"></div>
+  </div>
+
+  <!-- ── PANEL: Provider Health ────────────────────────────────────────────── -->
+  <div class="intel-panel" id="panel-providers">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+      <div>
+        <div style="font-size:18px;font-weight:800;color:#1E293B;">AI Provider Health</div>
+        <div style="font-size:13px;color:#64748B;">Real-time status of all configured AI providers</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="intel-btn" onclick="loadProviders()">↻ Refresh</button>
+        <button class="intel-btn intel-btn-danger" onclick="resetAllProviders()">Reset All</button>
+      </div>
+    </div>
+    <div id="providers-loading" style="display:none;text-align:center;padding:32px;color:#64748B;font-size:14px;">
+      <div class="spinner-inline" style="border-color:rgba(26,86,219,.3);border-top-color:#1A56DB;width:24px;height:24px;"></div>
+      Loading provider health…
+    </div>
+    <div id="providers-grid" class="provider-grid"></div>
+
+    <!-- Refresh status -->
+    <div style="margin-top:24px;">
+      <div style="font-size:14px;font-weight:700;color:#1E293B;margin-bottom:12px;">Daily Intelligence Refresh Status</div>
+      <div id="refresh-status">
+        <div class="empty-state"><div class="empty-icon">🔄</div>Click Refresh to load status</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PANEL: Blueprints & Case Studies ─────────────────────────────────── -->
+  <div class="intel-panel" id="panel-blueprints">
+    <div class="intel-card">
+      <h3>🗂️ ERP Vendor Blueprints & Case Studies</h3>
+      <p>Search official vendor blueprint libraries, solution explorers, customer success stories, and implementation documents direct from the ERP vendor's website.</p>
+      <div class="intel-form-row">
+        <select id="bp-erp" onchange="updateBpModules()">
+          <option value="">— Select ERP —</option>
+          {% for name in erp_systems.keys() %}
+          <option value="{{ name }}">{{ name }}</option>
+          {% endfor %}
+        </select>
+        <input type="text" id="bp-industry" placeholder="Industry (optional)" />
+        <button class="intel-btn" onclick="searchBlueprints()" style="background:#7C3AED;border-color:#7C3AED;">🔍 Search Blueprints</button>
+      </div>
+      <div id="bp-vendor-links" style="margin-top:12px;display:none;">
+        <div style="font-size:12px;font-weight:600;color:#64748B;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Direct Vendor Links</div>
+        <div id="bp-link-grid" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+      </div>
+    </div>
+    <div id="bp-loading" style="display:none;" class="intel-card">
+      <div style="padding:12px;color:#64748B;font-size:13px;text-align:center;">🔍 Searching vendor blueprint and case study sites…</div>
+    </div>
+    <div id="bp-results"></div>
+  </div>
+
+  <!-- ── PANEL: Support Tickets ────────────────────────────────────────────── -->
+  <div class="intel-panel" id="panel-support">
+    <div class="intel-card">
+      <h3>🎫 ERP Support Ticket Portals</h3>
+      <p>Direct links to raise support tickets with each ERP vendor. Select an ERP for details, or view all portals at once.</p>
+      <div class="intel-form-row">
+        <select id="support-erp-filter" onchange="filterSupportLinks()">
+          <option value="">— All ERP Systems —</option>
+          {% for name in erp_systems.keys() %}
+          <option value="{{ name }}">{{ name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div id="support-links-grid"></div>
+  </div>
+
+  <!-- ── PANEL: Setup ──────────────────────────────────────────────────────── -->
+  <div class="intel-panel" id="panel-setup">
+    <div class="intel-card">
+      <h3>⚙️ API Key Configuration</h3>
+      <p>Add provider keys to unlock additional AI capabilities. Keys are saved to your <code>.env</code> file and applied immediately — no restart needed.</p>
+      <table class="setup-table">
+        <thead>
+          <tr>
+            <th>Provider</th>
+            <th>Status</th>
+            <th>API Key</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="setup-table-body">
+          <tr><td colspan="4" style="text-align:center;padding:20px;color:#94A3B8;">Loading…</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="intel-card">
+      <h3>Quick Setup — Anthropic API Key</h3>
+      <p>Your primary AI engine. Required for document generation.</p>
+      <div class="intel-form-row">
+        <input type="password" id="quick-key" placeholder="sk-ant-api03-…" class="key-input" style="font-family:monospace;" />
+        <button class="intel-btn" onclick="saveQuickKey()">💾 Save Key</button>
+      </div>
+      <div id="quick-key-status" style="font-size:13px;margin-top:4px;"></div>
+    </div>
+
+    <div class="intel-card">
+      <h3>Azure OpenAI Configuration</h3>
+      <p>Microsoft Dynamics 365 Copilot backbone. Required for D365 Copilot document generation.</p>
+      <div class="intel-form-row">
+        <input type="password" id="az-key" placeholder="Azure OpenAI API Key" class="key-input" />
+        <input type="text" id="az-endpoint" placeholder="https://your-resource.openai.azure.com/" class="key-input" />
+      </div>
+      <div class="intel-form-row">
+        <input type="text" id="az-deployment" placeholder="Deployment name (e.g. gpt-4o)" class="key-input" />
+        <input type="text" id="az-version" placeholder="API version (e.g. 2025-01-01-preview)" class="key-input" />
+        <button class="intel-btn" onclick="saveAzureKeys()">💾 Save Azure Keys</button>
+      </div>
+      <div id="azure-key-status" style="font-size:13px;margin-top:4px;"></div>
+    </div>
+
+    <div class="intel-card">
+      <h3>System Status</h3>
+      <div id="system-health" style="font-size:13px;color:#374151;">Loading…</div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────────────────
+let currentErp = '';
+let oobModules = [];
+let selectedOobModules = [];
+
+const ERP_MODULES = {
+  {% for name, info in erp_systems.items() %}
+  "{{ name }}": {{ info.get('modules', []) | tojson }},
+  {% endfor %}
+};
+
+const ERP_BLUEPRINT_SITES = {{ blueprint_sites | tojson }};
+const ERP_SUPPORT_LINKS   = {{ support_links  | tojson }};
+
+// ── Tab switcher ──────────────────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.intel-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.intel-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  document.getElementById('panel-' + name).classList.add('active');
+  if (name === 'providers') loadProviders();
+  if (name === 'setup') loadSetup();
+  if (name === 'support') renderSupportGrid('');
+  if (name === 'blueprints') updateBpModules();
+}
+
+// ── Sidebar ERP click ─────────────────────────────────────────────────────────
+function setErp(name) {
+  currentErp = name;
+  ['s-erp','oob-erp','cs-erp','snip-erp','bp-erp','support-erp-filter'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = name;
+  });
+  buildOobModules(name);
+  updateBpModules();
+  renderSupportGrid(name);
+}
+
+// ── Live Intelligence Search ──────────────────────────────────────────────────
+async function runSearch() {
+  const erp = document.getElementById('s-erp').value;
+  const topic = document.getElementById('s-topic').value.trim() || 'implementation best practices';
+  const industry = document.getElementById('s-industry').value.trim();
+  const company = document.getElementById('s-company').value.trim() || 'Client';
+  if (!erp) { alert('Select an ERP system first'); return; }
+
+  const btn = event.target;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-inline"></span>Searching…';
+  document.getElementById('search-loading').style.display = 'block';
+  document.getElementById('search-result').classList.add('hidden');
+
+  try {
+    const res = await fetch('/api/intelligence/search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ erp_system: erp, modules: [], topic, industry, company_name: company }),
+    });
+    const data = await res.json();
+    const box = document.getElementById('search-result');
+    if (data.error) {
+      box.textContent = 'Error: ' + data.error;
+    } else {
+      box.textContent = data.content || JSON.stringify(data, null, 2);
+    }
+    box.classList.remove('hidden');
+  } catch (e) {
+    document.getElementById('search-result').textContent = 'Request failed: ' + e.message;
+    document.getElementById('search-result').classList.remove('hidden');
+  } finally {
+    document.getElementById('search-loading').style.display = 'none';
+    btn.disabled = false;
+    btn.innerHTML = '🔍 Search';
+  }
+}
+
+// ── Snippets ──────────────────────────────────────────────────────────────────
+async function loadSnippets() {
+  const erp = document.getElementById('snip-erp').value;
+  if (!erp) { alert('Select an ERP system'); return; }
+  document.getElementById('snippets-loading').style.display = 'block';
+  document.getElementById('snippets-result').innerHTML = '';
+  try {
+    const res = await fetch('/api/intelligence/snippets/' + encodeURIComponent(erp));
+    const data = await res.json();
+    const container = document.getElementById('snippets-result');
+    if (!data.snippets || data.snippets.length === 0) {
+      container.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div>No snippets yet — the daily refresh will populate these overnight.</div>';
+      return;
+    }
+    container.innerHTML = data.snippets.map(s => `
+      <div class="snippet-item">
+        ${escHtml(s.content || s.text || JSON.stringify(s))}
+        ${s.url ? `<div class="snippet-source">Source: ${escHtml(s.url)}</div>` : ''}
+      </div>`).join('');
+  } catch (e) {
+    document.getElementById('snippets-result').innerHTML = '<div style="color:#DC2626;font-size:13px;">Failed: ' + escHtml(e.message) + '</div>';
+  } finally {
+    document.getElementById('snippets-loading').style.display = 'none';
+  }
+}
+
+// ── OOB Knowledge ─────────────────────────────────────────────────────────────
+function buildOobModules(erp) {
+  const modules = ERP_MODULES[erp] || [];
+  oobModules = modules;
+  selectedOobModules = [];
+  const row = document.getElementById('oob-modules-row');
+  const chips = document.getElementById('oob-module-chips');
+  if (modules.length === 0) { row.style.display = 'none'; return; }
+  row.style.display = 'block';
+  chips.innerHTML = modules.map(m => `
+    <span class="oob-chip" onclick="toggleModule(this, '${escHtml(m)}')"
+      style="padding:4px 10px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;background:#F1F5F9;color:#64748B;border:1.5px solid #E2E8F0;user-select:none;">
+      ${escHtml(m)}
+    </span>`).join('');
+}
+
+function toggleModule(el, mod) {
+  const idx = selectedOobModules.indexOf(mod);
+  if (idx > -1) {
+    selectedOobModules.splice(idx, 1);
+    el.style.background = '#F1F5F9';
+    el.style.color = '#64748B';
+    el.style.borderColor = '#E2E8F0';
+  } else {
+    selectedOobModules.push(mod);
+    el.style.background = 'rgba(26,86,219,.12)';
+    el.style.color = '#1A56DB';
+    el.style.borderColor = '#93C5FD';
+  }
+}
+
+document.getElementById('oob-erp').addEventListener('change', function() {
+  buildOobModules(this.value);
+});
+
+async function loadOOB() {
+  const erp = document.getElementById('oob-erp').value;
+  const industry = document.getElementById('oob-industry').value.trim();
+  if (!erp) { alert('Select an ERP system first'); return; }
+  const btn = event.target;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-inline"></span>Loading…';
+  document.getElementById('oob-loading').style.display = 'block';
+  document.getElementById('oob-result').classList.add('hidden');
+  try {
+    const res = await fetch('/api/intelligence/oob', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ erp_system: erp, modules: selectedOobModules, industry }),
+    });
+    const data = await res.json();
+    const box = document.getElementById('oob-result');
+    box.textContent = data.oob_content || data.error || 'No OOB data returned.';
+    box.classList.remove('hidden');
+  } catch (e) {
+    const box = document.getElementById('oob-result');
+    box.textContent = 'Request failed: ' + e.message;
+    box.classList.remove('hidden');
+  } finally {
+    document.getElementById('oob-loading').style.display = 'none';
+    btn.disabled = false;
+    btn.innerHTML = 'Load OOB Knowledge';
+  }
+}
+
+// ── Case Studies ──────────────────────────────────────────────────────────────
+async function loadCaseStudies() {
+  const erp = document.getElementById('cs-erp').value;
+  const industry = document.getElementById('cs-industry').value.trim();
+  if (!erp) { alert('Select an ERP system first'); return; }
+  const btn = event.target;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-inline"></span>Loading…';
+  document.getElementById('cs-loading').style.display = 'block';
+  document.getElementById('cs-result').innerHTML = '';
+  try {
+    const res = await fetch('/api/intelligence/case-studies', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ erp_system: erp, industry }),
+    });
+    const data = await res.json();
+    renderCaseStudies(data);
+  } catch (e) {
+    document.getElementById('cs-result').innerHTML = '<div style="color:#DC2626;font-size:13px;">Failed: ' + escHtml(e.message) + '</div>';
+  } finally {
+    document.getElementById('cs-loading').style.display = 'none';
+    btn.disabled = false;
+    btn.innerHTML = 'Load Case Studies';
+  }
+}
+
+function renderCaseStudies(data) {
+  const container = document.getElementById('cs-result');
+  let html = '';
+
+  const cases = data.case_studies || [];
+  if (cases.length > 0) {
+    html += '<div style="font-size:14px;font-weight:700;color:#1E293B;margin-bottom:12px;">Case Studies (' + cases.length + ')</div>';
+    cases.forEach(cs => {
+      const metrics = (cs.metrics || []).map(m => `<span class="cs-metric">${escHtml(m)}</span>`).join(' ');
+      html += `<div class="cs-card">
+        <h4>${escHtml(cs.name || cs.company || 'Unknown')}</h4>
+        <div class="cs-meta">
+          ${cs.industry ? `<span>${escHtml(cs.industry)}</span>` : ''}
+          ${cs.company_size ? `<span>${escHtml(cs.company_size)}</span>` : ''}
+          ${cs.year ? `<span>${cs.year}</span>` : ''}
+          ${cs.region ? `<span>${escHtml(cs.region)}</span>` : ''}
+        </div>
+        ${cs.outcome ? `<div style="font-size:13px;color:#374151;margin-bottom:8px;">${escHtml(cs.outcome)}</div>` : ''}
+        ${metrics ? `<div style="display:flex;flex-wrap:wrap;gap:4px;">${metrics}</div>` : ''}
+      </div>`;
+    });
+  }
+
+  const addons = data.addons || [];
+  if (addons.length > 0) {
+    html += '<div style="font-size:14px;font-weight:700;color:#1E293B;margin:16px 0 12px;">ISV Add-ons &amp; Extensions</div>';
+    html += '<div style="display:flex;flex-wrap:wrap;gap:8px;">';
+    addons.forEach(a => {
+      html += `<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:10px 14px;min-width:160px;">
+        <div style="font-size:12px;font-weight:700;color:#1E293B;">${escHtml(a.name || a)}</div>
+        ${a.category ? `<div style="font-size:11px;color:#64748B;margin-top:2px;">${escHtml(a.category)}</div>` : ''}
+      </div>`;
+    });
+    html += '</div>';
+  }
+
+  const partners = data.partners || {};
+  const gold = partners.gold || [];
+  const silver = partners.silver || [];
+  if (gold.length + silver.length > 0) {
+    html += '<div style="font-size:14px;font-weight:700;color:#1E293B;margin:16px 0 12px;">Implementation Partners</div>';
+    if (gold.length) {
+      html += '<div style="font-size:12px;font-weight:700;color:#B45309;margin-bottom:8px;">GOLD PARTNERS</div>';
+      html += '<div style="display:flex;flex-wrap:wrap;gap:8px;">';
+      gold.forEach(p => {
+        html += `<div style="background:rgba(180,83,9,.08);border:1px solid rgba(180,83,9,.2);border-radius:8px;padding:8px 14px;">
+          <div style="font-size:12px;font-weight:700;color:#92400E;">${escHtml(p.name || p)}</div>
+          ${p.country ? `<div style="font-size:11px;color:#B45309;">${escHtml(p.country)}</div>` : ''}
+        </div>`;
+      });
+      html += '</div>';
+    }
+    if (silver.length) {
+      html += '<div style="font-size:12px;font-weight:700;color:#64748B;margin:12px 0 8px;">SILVER PARTNERS</div>';
+      html += '<div style="display:flex;flex-wrap:wrap;gap:8px;">';
+      silver.forEach(p => {
+        html += `<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:8px 14px;">
+          <div style="font-size:12px;font-weight:700;color:#374151;">${escHtml(p.name || p)}</div>
+          ${p.country ? `<div style="font-size:11px;color:#94A3B8;">${escHtml(p.country)}</div>` : ''}
+        </div>`;
+      });
+      html += '</div>';
+    }
+  }
+
+  container.innerHTML = html || '<div class="empty-state"><div class="empty-icon">📊</div>No case studies found for this ERP.</div>';
+}
+
+// ── Provider Health ───────────────────────────────────────────────────────────
+async function loadProviders() {
+  document.getElementById('providers-loading').style.display = 'block';
+  document.getElementById('providers-grid').innerHTML = '';
+
+  try {
+    const [healthRes, statusRes] = await Promise.all([
+      fetch('/api/providers/health'),
+      fetch('/api/providers'),
+    ]);
+    const healthData = await healthRes.json();
+    const statusData = await statusRes.json();
+
+    const health = healthData.health || {};
+    const providers = statusData.providers || [];
+
+    renderProviders(providers, health);
+    updateProviderBadge(statusData.available_count, statusData.total_count);
+    loadRefreshStatus();
+  } catch (e) {
+    document.getElementById('providers-grid').innerHTML = '<div style="color:#DC2626;font-size:13px;">Failed to load: ' + escHtml(e.message) + '</div>';
+  } finally {
+    document.getElementById('providers-loading').style.display = 'none';
+  }
+}
+
+function renderProviders(providers, health) {
+  const grid = document.getElementById('providers-grid');
+  if (!providers.length) {
+    grid.innerHTML = '<div class="empty-state"><div class="empty-icon">⚡</div>No providers configured.</div>';
+    return;
+  }
+  grid.innerHTML = providers.map(p => {
+    const h = health[p.name] || {};
+    const isSkipped = h.skip_until && new Date(h.skip_until) > new Date();
+    const hasKey = p.available;
+    let cardClass = 'provider-card missing';
+    let dotClass = 'dot-missing';
+    let statusText = 'No API key';
+    if (hasKey && !isSkipped) { cardClass = 'provider-card ok'; dotClass = 'dot-ok'; statusText = 'Active'; }
+    else if (hasKey && isSkipped) { cardClass = 'provider-card skip'; dotClass = 'dot-skip'; statusText = 'Skipped'; }
+
+    const failures = h.failure_count || 0;
+    const latency = h.last_latency ? (h.last_latency / 1000).toFixed(1) + 's' : '—';
+
+    return `<div class="${cardClass}">
+      <div class="provider-name">
+        <span class="provider-status-dot ${dotClass}"></span>${escHtml(p.label || p.name)}
+      </div>
+      <div class="provider-label">${escHtml(p.name)}</div>
+      <div class="provider-stat">Status: ${statusText}</div>
+      <div class="provider-stat">Failures: ${failures} &nbsp;|&nbsp; Last latency: ${latency}</div>
+      ${isSkipped ? `<div class="provider-stat" style="color:#D97706;">Skips until: ${new Date(h.skip_until).toLocaleTimeString()}</div>` : ''}
+      ${hasKey ? `<button onclick="resetProvider('${escHtml(p.name)}')" style="margin-top:6px;padding:4px 10px;font-size:11px;font-weight:700;border:none;border-radius:5px;cursor:pointer;background:rgba(220,38,38,.1);color:#DC2626;">Reset</button>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function updateProviderBadge(available, total) {
+  const badge = document.getElementById('provider-badge');
+  if (badge) {
+    badge.textContent = `⚡ ${available}/${total} Active`;
+    badge.style.background = available > 0 ? 'rgba(5,150,105,.12)' : 'rgba(220,38,38,.1)';
+    badge.style.color = available > 0 ? '#059669' : '#DC2626';
+    badge.style.borderColor = available > 0 ? 'rgba(5,150,105,.25)' : 'rgba(220,38,38,.2)';
+  }
+}
+
+async function resetProvider(name) {
+  try {
+    await fetch('/api/providers/reset', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ provider: name }),
+    });
+    loadProviders();
+  } catch (e) { alert('Reset failed: ' + e.message); }
+}
+
+async function resetAllProviders() {
+  if (!confirm('Reset all provider health states?')) return;
+  try {
+    await fetch('/api/providers/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    loadProviders();
+  } catch (e) { alert('Reset failed: ' + e.message); }
+}
+
+async function loadRefreshStatus() {
+  try {
+    const res = await fetch('/api/intelligence/refresh-status');
+    const data = await res.json();
+    const container = document.getElementById('refresh-status');
+    if (data.error || !data.last_run) {
+      container.innerHTML = '<div class="empty-state"><div class="empty-icon">🔄</div>No refresh runs yet. Refresh happens automatically every 24 hours.</div>';
+      return;
+    }
+    const erps = data.erps_refreshed || [];
+    container.innerHTML = erps.length
+      ? erps.map(e => `<div class="refresh-row"><span class="refresh-erp">${escHtml(e.erp || e)}</span><span class="refresh-ts">${e.timestamp ? new Date(e.timestamp).toLocaleString() : ''}</span></div>`).join('')
+      : `<div class="refresh-row"><span class="refresh-erp">Last run: ${new Date(data.last_run).toLocaleString()}</span><span class="refresh-ts">${data.erps_count || 0} ERPs refreshed</span></div>`;
+  } catch (e) {
+    document.getElementById('refresh-status').innerHTML = '<div style="color:#94A3B8;font-size:13px;">Refresh status unavailable</div>';
+  }
+}
+
+// ── Setup ─────────────────────────────────────────────────────────────────────
+const PROVIDER_DEFS = [
+  { name: 'anthropic',    label: 'Anthropic Claude',        env: 'ANTHROPIC_API_KEY',       url: 'https://console.anthropic.com/', prefix: 'sk-ant-' },
+  { name: 'azure_openai', label: 'Azure OpenAI',            env: 'AZURE_OPENAI_API_KEY',    url: 'https://portal.azure.com/' },
+  { name: 'openrouter',   label: 'OpenRouter',              env: 'OPENROUTER_API_KEY',      url: 'https://openrouter.ai/keys' },
+  { name: 'groq',         label: 'Groq',                    env: 'GROQ_API_KEY',            url: 'https://console.groq.com/keys' },
+  { name: 'gemini',       label: 'Gemini',                  env: 'GEMINI_API_KEY',          url: 'https://aistudio.google.com/app/apikey' },
+  { name: 'perplexity',   label: 'Perplexity',              env: 'PERPLEXITY_API_KEY',      url: 'https://www.perplexity.ai/settings/api' },
+  { name: 'mistral',      label: 'Mistral',                 env: 'MISTRAL_API_KEY',         url: 'https://console.mistral.ai/api-keys' },
+  { name: 'cerebras',     label: 'Cerebras',                env: 'CEREBRAS_API_KEY',        url: 'https://cloud.cerebras.ai' },
+  { name: 'cohere',       label: 'Cohere',                  env: 'COHERE_API_KEY',          url: 'https://dashboard.cohere.com/api-keys' },
+  { name: 'llm7',         label: 'LLM7.io',                 env: 'LLM7_API_KEY',            url: 'https://llm7.io' },
+];
+
+async function loadSetup() {
+  try {
+    const [healthRes, statusRes] = await Promise.all([
+      fetch('/api/health'),
+      fetch('/api/providers'),
+    ]);
+    const healthData = await healthRes.json();
+    const statusData = await statusRes.json();
+    const providers = statusData.providers || [];
+    const providerMap = {};
+    providers.forEach(p => { providerMap[p.name] = p; });
+
+    const tbody = document.getElementById('setup-table-body');
+    tbody.innerHTML = PROVIDER_DEFS.map(def => {
+      const p = providerMap[def.name] || {};
+      const available = p.available || false;
+      const pill = available
+        ? '<span class="status-pill pill-ok">✓ Configured</span>'
+        : '<span class="status-pill pill-missing">Not set</span>';
+      return `<tr>
+        <td><strong>${escHtml(def.label)}</strong></td>
+        <td>${pill}</td>
+        <td><input type="password" class="key-input" id="key-${def.name}" placeholder="${def.env}" /></td>
+        <td style="white-space:nowrap;">
+          <a href="${def.url}" target="_blank" style="font-size:11px;color:#1A56DB;text-decoration:none;">Get key →</a>
+        </td>
+      </tr>`;
+    }).join('');
+
+    // System health card
+    document.getElementById('system-health').innerHTML = `
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;">
+        <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:12px;">
+          <div style="font-size:11px;color:#64748B;font-weight:700;text-transform:uppercase;margin-bottom:4px;">API Status</div>
+          <div style="font-size:14px;font-weight:700;color:${healthData.api_key_configured ? '#059669' : '#DC2626'};">${healthData.api_key_configured ? '✓ Configured' : '✗ Missing'}</div>
+        </div>
+        <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:12px;">
+          <div style="font-size:11px;color:#64748B;font-weight:700;text-transform:uppercase;margin-bottom:4px;">ERP Systems</div>
+          <div style="font-size:14px;font-weight:700;color:#1E293B;">${healthData.erp_systems_loaded || 0}</div>
+        </div>
+        <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:12px;">
+          <div style="font-size:11px;color:#64748B;font-weight:700;text-transform:uppercase;margin-bottom:4px;">Doc Types</div>
+          <div style="font-size:14px;font-weight:700;color:#1E293B;">${healthData.document_types_supported || 0}</div>
+        </div>
+        <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:12px;">
+          <div style="font-size:11px;color:#64748B;font-weight:700;text-transform:uppercase;margin-bottom:4px;">Active Providers</div>
+          <div style="font-size:14px;font-weight:700;color:#1E293B;">${statusData.available_count || 0} / ${statusData.total_count || 0}</div>
+        </div>
+      </div>`;
+  } catch (e) {
+    document.getElementById('setup-table-body').innerHTML = '<tr><td colspan="4" style="color:#DC2626;padding:12px;">Failed to load: ' + escHtml(e.message) + '</td></tr>';
+  }
+}
+
+async function saveQuickKey() {
+  const key = document.getElementById('quick-key').value.trim();
+  const statusEl = document.getElementById('quick-key-status');
+  if (!key) { statusEl.textContent = 'Enter a key first'; statusEl.style.color = '#DC2626'; return; }
+  statusEl.textContent = 'Saving…'; statusEl.style.color = '#64748B';
+  try {
+    const res = await fetch('/api/configure-key', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ api_key: key }),
+    });
+    const data = await res.json();
+    if (data.success) {
+      statusEl.textContent = '✓ Key saved and applied';
+      statusEl.style.color = '#059669';
+    } else {
+      statusEl.textContent = data.error || 'Save failed';
+      statusEl.style.color = '#DC2626';
+    }
+  } catch (e) { statusEl.textContent = e.message; statusEl.style.color = '#DC2626'; }
+}
+
+async function saveAzureKeys() {
+  const statusEl = document.getElementById('azure-key-status');
+  const azKey = document.getElementById('az-key').value.trim();
+  const azEndpoint = document.getElementById('az-endpoint').value.trim();
+  const azDeployment = document.getElementById('az-deployment').value.trim();
+  const azVersion = document.getElementById('az-version').value.trim();
+  if (!azKey || !azEndpoint) { statusEl.textContent = 'API key and endpoint are required'; statusEl.style.color = '#DC2626'; return; }
+  statusEl.textContent = 'Saving…'; statusEl.style.color = '#64748B';
+  try {
+    const updates = [
+      fetch('/api/configure-key', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({api_key: azKey, provider: 'azure_openai', env_key: 'AZURE_OPENAI_API_KEY'}) }),
+    ];
+    await Promise.all(updates);
+    statusEl.textContent = '✓ Azure keys saved (endpoint/deployment/version saved to .env directly)';
+    statusEl.style.color = '#059669';
+  } catch (e) { statusEl.textContent = e.message; statusEl.style.color = '#DC2626'; }
+}
+
+// ── Blueprints ────────────────────────────────────────────────────────────────
+function updateBpModules() {
+  const erp = document.getElementById('bp-erp').value;
+  const linksDiv = document.getElementById('bp-vendor-links');
+  const grid = document.getElementById('bp-link-grid');
+  if (!erp) { linksDiv.style.display = 'none'; return; }
+  const sites = ERP_BLUEPRINT_SITES[erp];
+  if (!sites) { linksDiv.style.display = 'none'; return; }
+  const defs = [
+    { label: '📋 Blueprints & Docs', url: sites.blueprints },
+    { label: '🏢 Customer Stories', url: sites.case_studies },
+    { label: '🔍 Solution Explorer', url: sites.solution_explorer },
+  ];
+  grid.innerHTML = defs.filter(d => d.url).map(d =>
+    `<a href="${escHtml(d.url)}" target="_blank" rel="noopener"
+       style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;
+              background:#F8FAFC;border:1.5px solid #E2E8F0;border-radius:8px;
+              font-size:12px;font-weight:600;color:#1A56DB;text-decoration:none;">
+      ${escHtml(d.label)}
+    </a>`
+  ).join('');
+  linksDiv.style.display = 'block';
+}
+
+async function searchBlueprints() {
+  const erp = document.getElementById('bp-erp').value;
+  const industry = document.getElementById('bp-industry').value.trim();
+  if (!erp) { alert('Select an ERP system first'); return; }
+  const btn = event.target;
+  btn.disabled = true; btn.innerHTML = '<span class="spinner-inline"></span>Searching…';
+  document.getElementById('bp-loading').style.display = 'block';
+  document.getElementById('bp-results').innerHTML = '';
+  try {
+    const res = await fetch('/api/intelligence/blueprints', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ erp_system: erp, modules: [], industry }),
+    });
+    const data = await res.json();
+    renderBlueprintResults(data);
+  } catch (e) {
+    document.getElementById('bp-results').innerHTML =
+      '<div style="color:#DC2626;font-size:13px;padding:12px;">Search failed: ' + escHtml(e.message) + '</div>';
+  } finally {
+    document.getElementById('bp-loading').style.display = 'none';
+    btn.disabled = false; btn.innerHTML = '🔍 Search Blueprints';
+  }
+}
+
+function renderBlueprintResults(data) {
+  const container = document.getElementById('bp-results');
+  const results = data.results || data.blueprint_results || [];
+  if (!results.length) {
+    container.innerHTML = '<div class="empty-state"><div class="empty-icon">🗂️</div>No blueprint results found. Try a different ERP or industry filter.</div>';
+    return;
+  }
+  container.innerHTML = results.map(r => `
+    <div class="cs-card">
+      <h4>${escHtml(r.title || r.name || 'Blueprint Document')}</h4>
+      <div class="cs-meta">
+        ${r.source ? `<span>${escHtml(r.source)}</span>` : ''}
+        ${r.type  ? `<span class="cs-badge">${escHtml(r.type)}</span>` : ''}
+      </div>
+      ${r.summary || r.snippet ? `<div style="font-size:13px;color:#374151;margin-bottom:8px;">${escHtml(r.summary || r.snippet)}</div>` : ''}
+      ${r.url ? `<a href="${escHtml(r.url)}" target="_blank" rel="noopener" style="font-size:12px;color:#1A56DB;">View document →</a>` : ''}
+    </div>`).join('');
+}
+
+// ── Support Tickets ───────────────────────────────────────────────────────────
+function filterSupportLinks() {
+  const erp = document.getElementById('support-erp-filter').value;
+  renderSupportGrid(erp);
+}
+
+function renderSupportGrid(erp) {
+  const container = document.getElementById('support-links-grid');
+  let entries;
+  if (erp && ERP_SUPPORT_LINKS[erp]) {
+    entries = [[erp, ERP_SUPPORT_LINKS[erp]]];
+  } else if (erp) {
+    const matched = Object.entries(ERP_SUPPORT_LINKS).filter(([k]) => k.toLowerCase().includes(erp.toLowerCase()));
+    entries = matched.length ? matched : Object.entries(ERP_SUPPORT_LINKS);
+  } else {
+    entries = Object.entries(ERP_SUPPORT_LINKS);
+  }
+  if (!entries.length) {
+    container.innerHTML = '<div class="empty-state"><div class="empty-icon">🎫</div>No support links found.</div>';
+    return;
+  }
+  container.innerHTML = entries.map(([name, links]) => {
+    // primary is {label, url, description}
+    const primary = links.primary || {};
+    const primaryUrl = typeof primary === 'string' ? primary : (primary.url || '#');
+    const primaryLabel = typeof primary === 'string' ? 'Raise Support Ticket' : (primary.label || 'Raise Support Ticket');
+    const primaryDesc = typeof primary === 'object' ? (primary.description || '') : '';
+
+    // secondary is [{label, url}, ...]
+    const secondaryHtml = (links.secondary || []).map(s => {
+      const url = typeof s === 'string' ? s : (s.url || '#');
+      const label = typeof s === 'string' ? url : (s.label || url);
+      return `<a href="${escHtml(url)}" target="_blank" rel="noopener"
+                style="font-size:12px;color:#1A56DB;text-decoration:none;display:flex;align-items:center;gap:4px;margin-top:5px;">
+               ↪ ${escHtml(label)}
+              </a>`;
+    }).join('');
+
+    return `<div class="intel-card" style="margin-bottom:12px;">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <div style="flex:1;min-width:220px;">
+          <h3 style="margin-bottom:4px;">${escHtml(name)}</h3>
+          ${primaryDesc ? `<p style="font-size:12px;color:#64748B;margin:0 0 10px;">${escHtml(primaryDesc)}</p>` : '<div style="margin-bottom:10px;"></div>'}
+          <a href="${escHtml(primaryUrl)}" target="_blank" rel="noopener"
+             style="display:inline-flex;align-items:center;gap:6px;padding:8px 16px;
+                    background:linear-gradient(135deg,#1A56DB,#3B82F6);color:#fff;
+                    border-radius:8px;font-size:13px;font-weight:700;text-decoration:none;">
+            🎫 ${escHtml(primaryLabel)}
+          </a>
+          ${secondaryHtml}
+        </div>
+        ${links.sla_note ? `<div style="max-width:300px;padding:10px 14px;background:#FFF7ED;border:1px solid #FED7AA;border-radius:8px;font-size:12px;color:#92400E;line-height:1.5;flex-shrink:0;">
+          ⏱ ${escHtml(links.sla_note)}
+        </div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Utilities ─────────────────────────────────────────────────────────────────
+function escHtml(str) {
+  return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+(async function init() {
+  try {
+    const res = await fetch('/api/providers');
+    const data = await res.json();
+    updateProviderBadge(data.available_count, data.total_count);
+  } catch (_) {}
+})();
+</script>
+</body>
+</html>

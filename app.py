@@ -22,7 +22,7 @@ load_dotenv()
 
 from tools.document_builder import (
     ERP_SYSTEMS, DOCUMENT_TYPES, COMPANY_SIZES, INDUSTRIES,
-    build_documents_async, get_job, create_job,
+    build_documents_async, build_migration_docs_async, get_job, create_job,
 )
 from tools.solution_recommender import (
     rank_erp_systems, generate_solution_recommendation, generate_erp_comparison_matrix,
@@ -34,6 +34,13 @@ from tools.error_lookup import (
     search_errors, get_errors_by_module, get_all_modules, ai_lookup_error,
 )
 from tools.document_parser import parse_uploaded_file, SUPPORTED_EXTENSIONS
+
+# ── ERP Data Caucus v4 — Daily refresh scheduler ─────────────────────────────
+try:
+    from tools.caucus_refresh import start_daily_refresh
+    start_daily_refresh()
+except Exception:
+    pass
 
 # ── Web-shell / script extension probe blocker ───────────────────────────────
 _BLOCKED_EXTS_RE = re.compile(
@@ -147,6 +154,80 @@ def index():
                            industries=INDUSTRIES)
 
 
+@app.route("/intelligence")
+def intelligence():
+    """ERP Intelligence Hub — search, OOB knowledge, case studies, provider health."""
+    from tools.erp_caucus import ERP_BLUEPRINT_SITES, ERP_SUPPORT_LINKS
+    return render_template("intelligence.html", erp_systems=ERP_SYSTEMS,
+                           blueprint_sites=ERP_BLUEPRINT_SITES,
+                           support_links=ERP_SUPPORT_LINKS)
+
+
+@app.route("/migration")
+def migration():
+    """ERP-to-ERP Migration document generator."""
+    from tools.migration_generators import MIGRATION_DOCUMENT_TYPES, ALL_ERP_MODULES
+    return render_template("migration.html",
+                           erp_systems=ERP_SYSTEMS,
+                           migration_doc_types=MIGRATION_DOCUMENT_TYPES,
+                           all_modules=ALL_ERP_MODULES,
+                           company_sizes=COMPANY_SIZES,
+                           industries=INDUSTRIES)
+
+
+@app.route("/api/generate-migration", methods=["POST"])
+def generate_migration():
+    """
+    Start ERP-to-ERP migration document generation job.
+    POST body (JSON):
+      - from_erp: str
+      - to_erp: str
+      - modules: list[str]
+      - document_types: list[str]
+      - company_name: str
+      - company_size: str
+      - industry: str
+      - business_process: str (optional)
+      - project_name: str (optional)
+    Returns job_id for polling (same /api/status/<job_id> endpoint).
+    """
+    data = request.get_json()
+    required = ["from_erp", "to_erp", "modules", "document_types",
+                "company_name", "company_size", "industry"]
+    for field in required:
+        if not data.get(field):
+            return jsonify({"error": f"Missing required field: {field}"}), 400
+
+    if data["from_erp"] == data["to_erp"]:
+        return jsonify({"error": "Source and target ERP must be different"}), 400
+
+    if not data["document_types"]:
+        return jsonify({"error": "Select at least one migration document type"}), 400
+
+    if not data["modules"]:
+        return jsonify({"error": "Select at least one module"}), 400
+
+    job_id = str(uuid.uuid4())
+    create_job(job_id)
+
+    if not data.get("project_name"):
+        data["project_name"] = (f"{data['company_name']} ERP Migration: "
+                                f"{data['from_erp']} → {data['to_erp']}")
+
+    build_migration_docs_async(job_id, data)
+
+    return jsonify({"job_id": job_id, "message": "Migration document generation started"})
+
+
+@app.route("/api/migration/erps")
+def migration_erps():
+    """Return the 12 ERPs supported for migration with their module lists."""
+    from tools.migration_generators import ERP_MIGRATION_DATA, ALL_ERP_MODULES
+    erps = [{"name": name, **{k: v for k, v in info.items() if k != "key_objects"}}
+            for name, info in ERP_MIGRATION_DATA.items()]
+    return jsonify({"erps": erps, "all_modules": ALL_ERP_MODULES})
+
+
 @app.route("/api/erps")
 def get_erps():
     """Return list of supported ERP systems."""
@@ -157,6 +238,7 @@ def get_erps():
             "modules": info["modules"],
             "methodology": info["methodology"],
             "icon": info.get("icon", "🔵"),
+            "logo": info.get("logo", ""),
             "category": info.get("category", "Enterprise"),
         })
     return jsonify({"erps": erps})
@@ -540,6 +622,286 @@ def providers_status():
         return jsonify({"error": f"providers module unavailable: {e}"}), 500
 
 
+@app.route("/api/providers/health")
+def providers_health():
+    """Return full provider health brain state (skip windows, failure counts, latency)."""
+    try:
+        from tools.provider_health import get_all_health
+        return jsonify({"health": get_all_health()})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/providers/reset", methods=["POST"])
+def providers_reset():
+    """Reset provider health state (clear skip windows)."""
+    try:
+        data = request.get_json() or {}
+        provider = data.get("provider", "").strip()
+        from tools.provider_health import reset_provider, reset_all
+        if provider:
+            reset_provider(provider)
+            return jsonify({"success": True, "message": f"Reset {provider}"})
+        else:
+            reset_all()
+            return jsonify({"success": True, "message": "All providers reset"})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/intelligence/search", methods=["POST"])
+def intelligence_search():
+    """
+    Run a live ERP Data Caucus v4 search and synthesis.
+    POST body: { erp_system, modules, topic, industry, company_name }
+    """
+    data = request.get_json() or {}
+    erp_system   = data.get("erp_system", "").strip()
+    modules      = data.get("modules", [])
+    topic        = data.get("topic", "implementation best practices").strip()
+    industry     = data.get("industry", "").strip()
+    company_name = data.get("company_name", "Client").strip()
+    if not erp_system:
+        return jsonify({"error": "erp_system is required"}), 400
+    try:
+        from tools.erp_caucus import caucus_generate
+        result = caucus_generate(
+            erp_system=erp_system, modules=modules, topic=topic,
+            industry=industry, company_name=company_name, max_tokens=3000, use_cache=True,
+        )
+        return jsonify(result)
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/intelligence/oob", methods=["POST"])
+def intelligence_oob():
+    """Return structured OOB knowledge for an ERP + modules combination."""
+    data = request.get_json() or {}
+    erp_system = data.get("erp_system", "").strip()
+    modules    = data.get("modules", [])
+    industry   = data.get("industry", "").strip()
+    if not erp_system:
+        return jsonify({"error": "erp_system is required"}), 400
+    try:
+        from tools.erp_oob_knowledge import get_oob_context
+        content = get_oob_context(erp_system, modules, industry)
+        return jsonify({"erp_system": erp_system, "modules": modules, "oob_content": content})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/intelligence/vendor-sites/<path:erp_name>")
+def intelligence_vendor_sites(erp_name: str):
+    """Return official vendor documentation + community URLs for an ERP."""
+    try:
+        from tools.erp_sites import get_vendor_sites, get_reseller_sites, ERP_GENERAL_SOURCES
+        return jsonify({
+            "erp_system":    erp_name,
+            "vendor_sites":  get_vendor_sites(erp_name),
+            "reseller_sites": get_reseller_sites(erp_name),
+            "general_sources": ERP_GENERAL_SOURCES,
+        })
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/intelligence/all-erps-sites")
+def intelligence_all_erps_sites():
+    """Return vendor + reseller sites for ALL registered ERP systems."""
+    try:
+        from tools.erp_sites import ERP_VENDOR_SITES, ERP_RESELLER_SITES, ERP_GENERAL_SOURCES
+        from tools.document_builder import ERP_SYSTEMS
+        result = {}
+        for erp_name in ERP_SYSTEMS:
+            from tools.erp_sites import get_vendor_sites, get_reseller_sites
+            result[erp_name] = {
+                "vendor_sites":   get_vendor_sites(erp_name),
+                "reseller_count": len(get_reseller_sites(erp_name)),
+                "top_resellers":  [r["name"] for r in get_reseller_sites(erp_name)[:5]],
+            }
+        return jsonify({
+            "erp_systems": result,
+            "general_sources": ERP_GENERAL_SOURCES,
+            "total_erps": len(result),
+        })
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/intelligence/refresh-status")
+def intelligence_refresh_status():
+    """Return status of the daily ERP intelligence refresh runs."""
+    try:
+        from tools.caucus_refresh import get_latest_summary
+        return jsonify(get_latest_summary())
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/intelligence/refresh", methods=["POST"])
+def intelligence_refresh_trigger():
+    """Manually trigger an ERP intelligence refresh (runs in background thread)."""
+    data = request.get_json() or {}
+    erp_list = data.get("erp_systems", None)
+    try:
+        from tools.caucus_refresh import refresh_all_erps
+        import threading
+        t = threading.Thread(
+            target=refresh_all_erps,
+            kwargs={"erp_list": erp_list},
+            daemon=True,
+            name="caucus-manual-refresh",
+        )
+        t.start()
+        return jsonify({"success": True, "message": "Refresh started in background", "erp_systems": erp_list})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/intelligence/snippets/<path:erp_name>")
+def intelligence_snippets(erp_name: str):
+    """Return stored daily-refresh snippets for an ERP (with URLs and sources)."""
+    try:
+        from tools.caucus_refresh import load_stored_snippets
+        snippets = load_stored_snippets(erp_name, max_snippets=50)
+        return jsonify({"erp_system": erp_name, "snippets": snippets, "count": len(snippets)})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/intelligence/saved-snippets")
+def intelligence_saved_snippets():
+    """Return all persisted search snippets (text + URL) from the caucus snippet store."""
+    erp_name = request.args.get("erp", "").strip()
+    limit    = min(int(request.args.get("limit", 200)), 500)
+    try:
+        from tools.erp_caucus import load_stored_snippets_rich
+        snippets = load_stored_snippets_rich(erp_system=erp_name, max_results=limit)
+        return jsonify({
+            "erp_system": erp_name or "all",
+            "snippets":   snippets,
+            "count":      len(snippets),
+        })
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/intelligence/updates", methods=["POST"])
+def intelligence_updates():
+    """
+    Return AI-synthesised ERP software update summary for all modules.
+    POST body: { erp_system, modules, industry }
+    """
+    data = request.get_json() or {}
+    erp_system = data.get("erp_system", "").strip()
+    modules    = data.get("modules", [])
+    industry   = data.get("industry", "").strip()
+    if not erp_system:
+        return jsonify({"error": "erp_system is required"}), 400
+    try:
+        from tools.erp_caucus import generate_erp_updates_summary
+        result = generate_erp_updates_summary(
+            erp_system=erp_system, modules=modules, industry=industry,
+        )
+        return jsonify(result)
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/intelligence/support-links")
+def intelligence_support_links():
+    """Return official support ticket portal URLs for one ERP or all ERPs."""
+    erp_name = request.args.get("erp", "").strip()
+    try:
+        from tools.erp_caucus import get_erp_support_links
+        return jsonify(get_erp_support_links(erp_name))
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/intelligence/blueprints", methods=["POST"])
+def intelligence_blueprints():
+    """
+    Search vendor blueprint/case-study/solution sites for an ERP.
+    POST body: { erp_system, modules, industry }
+    """
+    data = request.get_json() or {}
+    erp_system = data.get("erp_system", "").strip()
+    modules    = data.get("modules", [])
+    industry   = data.get("industry", "").strip()
+    if not erp_system:
+        return jsonify({"error": "erp_system is required"}), 400
+    try:
+        from tools.erp_caucus import search_erp_blueprints
+        result = search_erp_blueprints(
+            erp_system=erp_system, modules=modules, industry=industry,
+        )
+        return jsonify(result)
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/intelligence/case-studies", methods=["POST"])
+def intelligence_case_studies():
+    """Return relevant case studies for an ERP and industry."""
+    data = request.get_json() or {}
+    erp_system = data.get("erp_system", "").strip()
+    industry   = data.get("industry", "").strip()
+    if not erp_system:
+        return jsonify({"error": "erp_system is required"}), 400
+    try:
+        from tools.case_studies import find_case_studies, format_case_studies_for_prompt, get_addons_for_erp, get_partners_for_erp
+        cs = find_case_studies(erp_system=erp_system, industry=industry, max_results=5)
+        addons   = get_addons_for_erp(erp_system)[:10]
+        partners = {"gold": get_partners_for_erp(erp_system, "gold"), "silver": get_partners_for_erp(erp_system, "silver")}
+        return jsonify({
+            "erp_system":    erp_system,
+            "case_studies":  cs,
+            "formatted_text": format_case_studies_for_prompt(cs),
+            "addons":        addons,
+            "partners":      partners,
+        })
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/intelligence/integrations/<path:erp_name>")
+def intelligence_integrations(erp_name: str):
+    """Return top 3rd party integrations + queries for a given ERP."""
+    try:
+        from tools.third_party_integrations import (
+            get_top_integrations_for_erp, build_integration_queries,
+            get_integration_context_block, THIRD_PARTY_APPS,
+        )
+        modules = request.args.getlist("module") or []
+        industry = request.args.get("industry", "")
+        apps = get_top_integrations_for_erp(erp_name, limit=10)
+        return jsonify({
+            "erp_system":         erp_name,
+            "top_integrations":   apps,
+            "integration_queries": build_integration_queries(erp_name, modules, industry)[:20],
+            "context_block":      get_integration_context_block(erp_name, modules),
+            "total_apps_in_registry": len(THIRD_PARTY_APPS),
+        })
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/intelligence/integrations-all")
+def intelligence_integrations_all():
+    """Return full 3rd party app registry with categories and docs domains."""
+    try:
+        from tools.third_party_integrations import THIRD_PARTY_APPS, ERP_INTEGRATION_AFFINITY
+        return jsonify({
+            "total_apps":         len(THIRD_PARTY_APPS),
+            "apps":               THIRD_PARTY_APPS,
+            "erp_affinity_map":   ERP_INTEGRATION_AFFINITY,
+        })
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
 @app.route("/api/configure-key", methods=["POST"])
 def configure_key():
     """Save the Anthropic API key to .env and reload it into the process environment."""
@@ -599,6 +961,12 @@ def refund_policy():
 
 
 # ─── SEO / Crawl files ───────────────────────────────────────────────────────
+
+@app.route('/sw.js')
+def service_worker():
+    return send_from_directory(app.static_folder, 'sw.js',
+                               mimetype='application/javascript')
+
 
 @app.route('/robots.txt')
 def robots():

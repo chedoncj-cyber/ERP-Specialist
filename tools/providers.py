@@ -114,6 +114,39 @@ PROVIDERS: dict[str, dict] = {
         "max_tokens": 8192,
         "azure": True,
     },
+    # ── Synthesis fallbacks (ERP Data Caucus v4) ─────────────────────────────
+    "together": {
+        "base_url": "https://api.together.xyz/v1",
+        "env_key":  "TOGETHER_API_KEY",
+        "model":    "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+        "label":    "Together AI",
+        "task":     "Free-credit synthesis fallback — multi-model routing across 50+ open models",
+        "max_tokens": 8192,
+    },
+    "github_models": {
+        "base_url": "https://models.inference.ai.azure.com",
+        "env_key":  "GITHUB_TOKEN",
+        "model":    "gpt-4o",
+        "label":    "GitHub Models",
+        "task":     "Free GPT-4o access via GitHub PAT — 50-150 req/day",
+        "max_tokens": 4096,
+    },
+    "sambanova": {
+        "base_url": "https://api.sambanova.ai/v1",
+        "env_key":  "SAMBANOVA_API_KEY",
+        "model":    "Meta-Llama-3.3-70B-Instruct",
+        "label":    "SambaNova",
+        "task":     "Wafer-scale chip inference — Llama 405B free tier, ultra-low latency",
+        "max_tokens": 8192,
+    },
+    "xai": {
+        "base_url": "https://api.x.ai/v1",
+        "env_key":  "XAI_API_KEY",
+        "model":    "grok-2-latest",
+        "label":    "xAI Grok",
+        "task":     "Grok-2 reasoning — 25 RPM free tier, strong on current events",
+        "max_tokens": 8192,
+    },
 }
 
 TASK_ROUTING: dict[str, str] = {
@@ -126,9 +159,17 @@ TASK_ROUTING: dict[str, str] = {
     "knowledge_search": "cohere",
     "copilot_d365":     "azure_openai",
     "fallback":         "llm7",
+    # Caucus synthesis fallbacks
+    "caucus_fallback1": "together",
+    "caucus_fallback2": "sambanova",
+    "caucus_fallback3": "github_models",
+    "caucus_fallback4": "xai",
 }
 
-_FALLBACK_CHAIN = ["llm7", "groq", "openrouter", "mistral", "cerebras", "cohere", "gemini"]
+_FALLBACK_CHAIN = [
+    "llm7", "groq", "openrouter", "mistral", "cerebras", "cohere", "gemini",
+    "together", "sambanova", "github_models", "xai",
+]
 
 
 # ── Key management ────────────────────────────────────────────────────────────

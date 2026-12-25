@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <linearGradient id="b1Grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#005880"/>
+      <stop offset="100%" style="stop-color:#003A5C"/>
+    </linearGradient>
+  </defs>
+  <rect width="200" height="200" rx="20" fill="url(#b1Grad)"/>
+  <text x="100" y="102" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="62" fill="#ffffff" text-anchor="middle" letter-spacing="-2">SAP</text>
+  <rect x="28" y="112" width="144" height="4" rx="2" fill="#5BC8F5"/>
+  <text x="100" y="148" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="28" fill="#5BC8F5" text-anchor="middle" letter-spacing="2">B1</text>
+  <text x="100" y="174" font-family="Arial,Helvetica,sans-serif" font-weight="400" font-size="13" fill="#A8D8F0" text-anchor="middle">Business One</text>
+</svg>

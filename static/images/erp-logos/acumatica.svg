@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <linearGradient id="acuGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#0E76BD"/>
+      <stop offset="100%" style="stop-color:#095A91"/>
+    </linearGradient>
+  </defs>
+  <rect width="200" height="200" rx="20" fill="url(#acuGrad)"/>
+  <!-- Cloud arc element -->
+  <ellipse cx="80" cy="68" rx="30" ry="24" fill="#ffffff" opacity="0.3"/>
+  <ellipse cx="120" cy="68" rx="30" ry="24" fill="#ffffff" opacity="0.3"/>
+  <ellipse cx="100" cy="58" rx="40" ry="28" fill="#ffffff" opacity="0.35"/>
+  <rect x="60" y="68" width="80" height="20" rx="0" fill="#ffffff" opacity="0.35"/>
+  <!-- A lettermark -->
+  <text x="100" y="130" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="72" fill="#ffffff" text-anchor="middle">A</text>
+  <text x="100" y="174" font-family="Arial,Helvetica,sans-serif" font-weight="600" font-size="15" fill="#A8D4FF" text-anchor="middle">ACUMATICA</text>
+</svg>

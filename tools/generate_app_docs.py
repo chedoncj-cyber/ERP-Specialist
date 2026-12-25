@@ -269,13 +269,20 @@ def generate_frd():
         "The ERP Implementation Software Specialist App is an AI-powered web application that "
         "transforms natural-language business process descriptions into comprehensive, "
         "professional-grade ERP implementation documentation. It serves ERP consultants, "
-        "implementation specialists, and project managers across 11 supported ERP platforms."
+        "implementation specialists, and project managers across 12 supported ERP platforms."
     )
     body_para(doc,
-        "The platform generates 15 document types in Word (.docx) and Excel (.xlsx) format — "
-        "including Functional Requirements Documents, Functional Design Documents, Training "
-        "Manuals, UAT Test Scripts, Data Migration Templates, and Project Plans — all grounded "
-        "in each ERP vendor's out-of-box (OOB) standard configuration baseline."
+        "The platform generates 117 document types in Word (.docx) and Excel (.xlsx) format — "
+        "spanning 16 delivery pillars including Functional Requirements Documents, Functional Design "
+        "Documents, Training Manuals, UAT Test Scripts, Data Migration Templates, Project Plans, "
+        "Security & Compliance documents, and module-specific FRD/FDD for 20 ERP modules — all "
+        "grounded in each ERP vendor's out-of-box (OOB) standard configuration baseline."
+    )
+    body_para(doc,
+        "The platform is supported by 9 AI providers (Anthropic Claude, Azure OpenAI, OpenRouter, "
+        "Groq, Gemini, Perplexity, Mistral, Cerebras, Cohere), an ERP Intelligence Hub with live "
+        "Data Caucus v4 search, OOB knowledge browser, case studies, and an AI provider health "
+        "dashboard. PWA support enables offline shell access."
     )
 
     info_box(doc, "Business Objective:",
@@ -287,9 +294,10 @@ def generate_frd():
     section_heading(doc, "2. Scope")
     section_heading(doc, "2.1 In Scope", level=2)
     for item in [
-        "Document generation for 11 ERP systems (SAP S/4HANA, D365 F&O, D365 Business Central, Oracle Fusion Cloud ERP, Workday, Oracle NetSuite, Infor CloudSuite, Epicor ERP, Sage Intacct/Sage X3, IFS Cloud, Other/Custom)",
-        "15 document types: 10 Word documents + 5 Excel workbooks",
-        "AI content generation via Anthropic Claude API (claude-sonnet-4-6)",
+        "Document generation for 12 ERP systems (SAP S/4HANA, D365 F&O, D365 Business Central, D365 CRM, D365 Contact Centre, Oracle Fusion Cloud ERP, Workday, Oracle NetSuite, Infor CloudSuite, Epicor ERP, Sage Intacct/Sage X3, IFS Cloud, Other/Custom)",
+        "117 document types across 16 delivery pillars: core ERP documents + transformation lifecycle + module-specific FRD/FDD for 20 ERP modules",
+        "ERP-to-ERP Migration documents: 12 × 11 migration paths with dedicated assessment, mapping, cutover, training, and post-migration documents",
+        "AI content generation via 9 providers: Anthropic Claude, Azure OpenAI, OpenRouter, Groq, Gemini, Perplexity, Mistral, Cerebras, Cohere",
         "OOB-first mandate — all documents start from vendor's out-of-box baseline",
         "ISO & regulatory compliance embedding (ISO 9001/14001/27001/45001, SOX, GDPR, IFRS, HIPAA)",
         "Solution Recommender — algorithmic ERP ranking + AI recommendation blueprint",
@@ -961,9 +969,337 @@ def generate_fdd():
     return path
 
 
+# ══════════════════════════════════════════════════════════════════════════════
+#  MONETISATION PLAYBOOK
+# ══════════════════════════════════════════════════════════════════════════════
+
+def generate_monetisation_playbook():
+    doc = Document()
+
+    for section in doc.sections:
+        section.top_margin    = Cm(2.0)
+        section.bottom_margin = Cm(2.0)
+        section.left_margin   = Cm(2.5)
+        section.right_margin  = Cm(2.0)
+
+    cover_page(
+        doc,
+        title    = "Monetisation Playbook",
+        subtitle = "ERP Implementation Software Specialist App",
+        doc_id   = "ERPS-MON-001",
+        version  = VERSION,
+        date     = DATE,
+    )
+
+    # ── 1. Executive Summary ────────────────────────────────────────────────
+    section_heading(doc, "1. Executive Summary")
+    body_para(doc,
+        "The ERP Implementation Software Specialist App is a B2B SaaS platform that automates "
+        "the creation of ERP implementation documentation — the most time-intensive, high-value "
+        "deliverable in any ERP project. This playbook defines the pricing model, revenue streams, "
+        "go-to-market strategy, channel approach, and financial projections to commercialise the platform."
+    )
+    info_box(doc, "Market Opportunity:",
+        "Global ERP implementation services market: $53.6B (2024), growing at 11.2% CAGR. "
+        "Average ERP implementation documentation cost: £15,000–£80,000 per project. "
+        "Target displacement: reduce per-project documentation cost by 85% while improving quality."
+    )
+    req_table(doc,
+        headers=["Metric", "Target (Year 1)", "Target (Year 2)", "Target (Year 3)"],
+        rows=[
+            ("Monthly Recurring Revenue (MRR)", "£8,000", "£45,000", "£180,000"),
+            ("Annual Recurring Revenue (ARR)", "£96,000", "£540,000", "£2,160,000"),
+            ("Paying Customers", "80", "350", "1,200"),
+            ("Average Revenue Per User (ARPU)", "£100/mo", "£129/mo", "£150/mo"),
+            ("Gross Margin", "78%", "82%", "85%"),
+            ("Customer Acquisition Cost (CAC)", "£320", "£240", "£180"),
+            ("Lifetime Value (LTV)", "£2,400", "£3,870", "£5,400"),
+            ("LTV:CAC Ratio", "7.5:1", "16:1", "30:1"),
+        ],
+        col_widths=[5.5, 3.5, 3.5, 3.5],
+    )
+
+    # ── 2. Product Overview ─────────────────────────────────────────────────
+    section_heading(doc, "2. Product Overview & Value Proposition")
+
+    section_heading(doc, "2.1 Core Value Proposition", level=2)
+    info_box(doc, "One-line pitch:",
+        "Generate a complete ERP implementation document pack — 117 professional deliverables — "
+        "in under 10 minutes, grounded in vendor OOB baselines, for any of 12 ERP systems."
+    )
+
+    req_table(doc,
+        headers=["Customer Pain", "Our Solution", "Value Created"],
+        rows=[
+            ("Writing FRDs takes 3–5 days per module", "AI generates full FRD in 90 seconds with OOB classification", "Save 25–40 consultant hours per FRD"),
+            ("Documentation quality varies by consultant skill", "Consistent, structured, OOB-first baseline every time", "Client-ready quality; reduces review cycles"),
+            ("Junior consultants lack ERP knowledge depth", "Deep ERP OOB knowledge baked into every document", "Junior staff produce senior-quality output"),
+            ("Switching ERP projects requires relearning", "12 ERP platforms; instant context switching", "Consultants work across any ERP without deep expertise gap"),
+            ("ERP-to-ERP migrations need bespoke migration docs", "Migration Assessment, Data Mapping, Cutover Plans auto-generated", "New revenue stream for migration projects"),
+            ("Intelligence research takes hours", "Live Data Caucus v4 search + OOB knowledge + case studies in seconds", "Save 2–4 hours of research per project"),
+        ],
+        col_widths=[5.0, 5.0, 7.0],
+    )
+
+    section_heading(doc, "2.2 Competitive Positioning", level=2)
+    req_table(doc,
+        headers=["Competitor", "Their Approach", "Our Advantage"],
+        rows=[
+            ("Generic AI (ChatGPT/Claude direct)", "No ERP context; no OOB knowledge; no structured output", "Pre-loaded ERP OOB baselines; 117 structured document types; one-click generation"),
+            ("ERP vendor tools (SAP AI, Copilot)", "Locked to single ERP; expensive; no cross-ERP capability", "ERP-agnostic; 12 platforms; fraction of the cost"),
+            ("Manual consultant authoring", "Expensive; time-consuming; quality varies", "10x faster; consistent quality; frees consultants for higher-value work"),
+            ("Document template libraries", "Static templates; no AI content generation; require manual completion", "AI-generated content tailored to specific business process and company profile"),
+            ("ERP implementation accelerators", "Phase-specific tools; not documentation-focused; expensive enterprise contracts", "Documentation-first; affordable subscription; immediate ROI"),
+        ],
+        col_widths=[3.5, 5.5, 8.0],
+    )
+
+    # ── 3. Pricing Tiers ───────────────────────────────────────────────────
+    section_heading(doc, "3. Pricing Strategy & Tiers")
+
+    section_heading(doc, "3.1 Subscription Tiers", level=2)
+    req_table(doc,
+        headers=["Tier", "Price", "Target", "Document Generations", "ERP Systems", "AI Providers", "Key Features"],
+        rows=[
+            ("Starter", "£49/mo\n£490/yr", "Freelance ERP consultant", "50/mo", "3 ERPs", "Claude only", "Core 15 doc types; Word + Excel output; email support"),
+            ("Professional", "£149/mo\n£1,490/yr", "Boutique consulting firm (1–10 consultants)", "Unlimited", "All 12 ERPs", "All 9 providers", "All 117 doc types; ERP Migration docs; Intelligence Hub; priority support"),
+            ("Business", "£399/mo\n£3,990/yr", "Mid-size SI (10–50 consultants)", "Unlimited", "All 12 ERPs", "All 9 providers + BYO", "Everything in Professional; 5 seats; custom branding; API access; dedicated CSM"),
+            ("Enterprise", "£1,200/mo+\nCustom", "Large SI / ERP vendor / Big 4", "Unlimited", "All 12 + custom", "All providers + custom LLM", "Unlimited seats; white-label; on-premise option; SLA; custom doc types; SSO"),
+        ],
+        col_widths=[2.5, 2.5, 3.5, 3.0, 2.5, 2.5, 4.5],
+    )
+
+    section_heading(doc, "3.2 Usage-Based Add-ons", level=2)
+    req_table(doc,
+        headers=["Add-on", "Price", "Description"],
+        rows=[
+            ("Extra generation credits", "£0.50/generation", "Top-up for Starter users who exceed monthly limit"),
+            ("ERP Migration Pack", "£49/migration project", "Full migration document set (12 doc types) for one source→target ERP pair"),
+            ("White-label output", "£99/mo", "Documents branded with client/firm logo instead of platform watermark"),
+            ("API access", "£149/mo", "REST API access for integration into existing consulting workflows/portals"),
+            ("Custom ERP configuration", "£299 one-time", "Add a proprietary or niche ERP to the platform knowledge base"),
+            ("Dedicated training session", "£299 one-time", "90-minute onboarding session for firm-wide rollout"),
+        ],
+        col_widths=[4.0, 3.0, 10.0],
+    )
+
+    section_heading(doc, "3.3 Pay-Per-Use (Non-Subscription) Model", level=2)
+    body_para(doc,
+        "For users unwilling to commit to a subscription, offer a one-time project pack:"
+    )
+    req_table(doc,
+        headers=["Pack", "Price", "Includes"],
+        rows=[
+            ("Single Document", "£19", "One AI-generated Word or Excel document; any ERP; any doc type"),
+            ("Project Starter Pack", "£99", "10 document generations; any mix of Word + Excel"),
+            ("Full Implementation Pack", "£249", "All 15 core documents for one ERP project; unlimited revisions for 30 days"),
+            ("Migration Pack", "£149", "All 12 ERP migration documents for one source→target pair"),
+        ],
+        col_widths=[4.0, 2.5, 10.5],
+    )
+
+    # ── 4. Revenue Streams ──────────────────────────────────────────────────
+    section_heading(doc, "4. Revenue Streams")
+    req_table(doc,
+        headers=["Stream", "Year 1 %", "Year 3 %", "Description"],
+        rows=[
+            ("Subscription (MRR)", "72%", "65%", "Primary revenue; Starter / Professional / Business / Enterprise tiers"),
+            ("Pay-per-use / Packs", "15%", "12%", "One-time project packs for non-subscribers"),
+            ("ERP Migration Packs", "5%", "10%", "High-value add-on for ERP replacement projects"),
+            ("API Licensing", "3%", "7%", "Firms embedding the platform in their own portals"),
+            ("White-label / OEM", "3%", "4%", "Reseller licensing for ERP vendors / Big 4 branding"),
+            ("Training & Professional Services", "2%", "2%", "Onboarding sessions; custom integrations; consulting"),
+        ],
+        col_widths=[4.5, 2.5, 2.5, 7.5],
+    )
+
+    # ── 5. Target Market & ICP ──────────────────────────────────────────────
+    section_heading(doc, "5. Target Market & Ideal Customer Profile (ICP)")
+
+    section_heading(doc, "5.1 Total Addressable Market (TAM)", level=2)
+    req_table(doc,
+        headers=["Segment", "Global Market Size", "ERP Services %", "Addressable Docs Spend"],
+        rows=[
+            ("ERP Implementation Firms (SIs)", "$28.4B (2024)", "53%", "$4.2B annual documentation labour"),
+            ("Independent ERP Consultants", "$8.1B (2024)", "15%", "$1.2B annual documentation labour"),
+            ("ERP Vendor Professional Services", "$9.8B (2024)", "18%", "$1.8B annual documentation labour"),
+            ("In-house ERP Teams (Corporates)", "$7.3B (2024)", "14%", "$1.1B annual documentation labour"),
+        ],
+        col_widths=[5.0, 4.0, 3.5, 4.5],
+    )
+
+    section_heading(doc, "5.2 Ideal Customer Profile", level=2)
+    req_table(doc,
+        headers=["ICP Attribute", "Primary ICP", "Secondary ICP"],
+        rows=[
+            ("Company Type", "Boutique ERP consulting firm (5–50 consultants)", "Freelance ERP consultant / contractor"),
+            ("ERP Focus", "Microsoft Dynamics 365, SAP S/4HANA, Oracle, Workday", "Any of the 12 supported platforms"),
+            ("Annual Revenue", "£500K – £10M", "£50K – £500K"),
+            ("Geography", "UK, Western Europe, US, Australia", "Global English-speaking markets"),
+            ("Pain", "High documentation overhead; junior staff quality inconsistency", "Competing with larger firms; can't afford full BA team"),
+            ("Budget", "£150–400/mo for tools without approval friction", "£50–150/mo self-funded"),
+            ("Decision Maker", "Managing Director / Practice Lead", "Independent consultant (self-decided)"),
+            ("Sales Motion", "Outbound → trial → demo → contract", "Self-serve → trial → upgrade"),
+            ("Acquisition Channel", "LinkedIn, ERP community groups, referral", "Google SEO, YouTube tutorials, Reddit ERP communities"),
+        ],
+        col_widths=[4.0, 7.0, 6.0],
+    )
+
+    # ── 6. Go-to-Market Strategy ────────────────────────────────────────────
+    section_heading(doc, "6. Go-to-Market Strategy")
+
+    section_heading(doc, "6.1 Launch Phases", level=2)
+    req_table(doc,
+        headers=["Phase", "Timeline", "Goal", "Key Actions"],
+        rows=[
+            ("Phase 0: Foundation", "Months 1–2", "Product-market fit validation", "10 beta users (free); collect feedback; iterate core features; build case studies"),
+            ("Phase 1: Soft Launch", "Months 3–4", "First 25 paying customers", "LinkedIn content; ERP community posts; freemium model; direct outreach to ERP consultants"),
+            ("Phase 2: Growth", "Months 5–9", "MRR £8,000; 80 customers", "SEO content; YouTube demos; partner referrals; paid LinkedIn ads"),
+            ("Phase 3: Scale", "Months 10–18", "MRR £45,000; 350 customers", "Channel partnerships; ERP vendor co-sell; Enterprise outbound; API launch"),
+            ("Phase 4: Expansion", "Year 2–3", "MRR £180,000; 1,200 customers", "White-label OEM deals; international expansion; vertical solutions (D365-specialist, SAP-specialist)"),
+        ],
+        col_widths=[3.0, 2.5, 3.5, 8.0],
+    )
+
+    section_heading(doc, "6.2 Acquisition Channels", level=2)
+    req_table(doc,
+        headers=["Channel", "Priority", "CAC Est.", "Volume Potential", "Description"],
+        rows=[
+            ("LinkedIn organic", "High", "£80", "Medium", "Thought leadership posts; ERP implementation tips; tool demos targeting consultants"),
+            ("SEO / Content marketing", "High", "£60", "High (long-term)", "Target: 'SAP FRD template', 'D365 implementation document', 'ERP configuration guide'"),
+            ("ERP community groups", "High", "£40", "Medium", "Reddit r/sap, r/dynamics365, Microsoft Tech Community, SAP Community Network"),
+            ("YouTube tutorials", "Medium", "£90", "High (long-term)", "'How to write an ERP FRD' — capture mid-funnel searchers"),
+            ("LinkedIn paid ads", "Medium", "£280", "High", "Target: job titles = ERP Consultant, D365 Consultant, SAP Functional Consultant"),
+            ("Partner referrals", "High", "£120", "Medium", "Referral fees (20%) for ERP trainers, LinkedIn influencers, HR SaaS tools"),
+            ("ERP vendor co-sell", "Strategic", "£200", "Very High", "Co-sell with SAP, Microsoft, Oracle partner programs; certified tool status"),
+            ("Direct outbound", "Medium", "£320", "Medium", "Target: ERP consulting firm directories; cold outreach to partners of ERP vendors"),
+        ],
+        col_widths=[3.5, 2.0, 2.5, 3.0, 6.0],
+    )
+
+    section_heading(doc, "6.3 Freemium & Trial Strategy", level=2)
+    body_para(doc,
+        "The acquisition funnel is built around a generous free trial that demonstrates immediate value:"
+    )
+    for item in [
+        "Free tier: 3 document generations per month (any doc type, any ERP) — no credit card required",
+        "14-day Professional trial: full access to all 117 doc types and Intelligence Hub",
+        "Trial-to-paid conversion target: 22% (benchmark: 15–25% for B2B SaaS tools)",
+        "Conversion trigger: prompt to upgrade when free tier limit reached; showcase premium doc types",
+        "Churn prevention: monthly email of 'new document types added' + ERP intelligence digest",
+    ]:
+        bullet(doc, item)
+
+    # ── 7. Partnership Strategy ─────────────────────────────────────────────
+    section_heading(doc, "7. Partnership Strategy")
+    req_table(doc,
+        headers=["Partner Type", "Examples", "Model", "Revenue Share"],
+        rows=[
+            ("ERP Vendor Partner Programs", "Microsoft ISV Connect, SAP App Center, Oracle Cloud Marketplace", "Listed as certified tool; co-marketing; joint GTM", "No rev share; grow through channel exposure"),
+            ("ERP Training Providers", "ERP Focus, Udemy ERP courses, Dynamics Learning Portal", "Affiliate links in course materials; demo at training events", "20% of first-year subscription"),
+            ("ERP Staffing & Recruitment", "Hays Technology, Michael Page Technology", "Tool recommended to placed contractors", "15% of first-year subscription"),
+            ("ERP Consultancy Firms", "Boutique SIs (1–50 staff)", "Reseller / white-label deal; bulk seat discounts", "30% margin on resold seats"),
+            ("LinkedIn ERP Influencers", "ERP consultants with 5K+ followers", "Affiliate code; sponsored posts", "25% of referred subscriptions for 12 months"),
+            ("Accounting Bodies", "ICAEW, ACCA, CIMA", "Listed in member tools directory; CPD-accredited webinars", "No rev share; brand credibility"),
+        ],
+        col_widths=[3.5, 4.5, 4.5, 4.5],
+    )
+
+    # ── 8. Product Roadmap (Revenue Impact) ────────────────────────────────
+    section_heading(doc, "8. Product Roadmap — Revenue Impact")
+    req_table(doc,
+        headers=["Feature", "Quarter", "Revenue Impact", "Pricing Unlocked"],
+        rows=[
+            ("ERP Migration Document Suite (12×11 paths)", "Q1 2026", "High — new project type unlocks £49/migration add-on", "Migration Pack add-on"),
+            ("API Access for Firms", "Q1 2026", "High — unlocks Enterprise/Business tier driver", "API add-on (£149/mo) + Business tier"),
+            ("White-label output (custom branding)", "Q1 2026", "Medium — reduces churn for agency buyers", "White-label add-on (£99/mo)"),
+            ("Intelligence Hub (live Data Caucus)", "Q4 2025", "Medium — drives Professional tier differentiation", "Professional tier feature"),
+            ("Multi-seat / team accounts", "Q2 2026", "High — unlocks Business/Enterprise tiers fully", "Business (5 seats) + Enterprise (unlimited)"),
+            ("On-premise / self-hosted option", "Q3 2026", "High — unlocks regulated industry Enterprise deals", "Enterprise tier (£1,200+/mo)"),
+            ("Vertical solution packs (D365-only, SAP-only)", "Q2 2026", "Medium — higher ARPU for specialist buyers", "Vertical Professional tier (£199/mo)"),
+            ("ERP-specific module deep-dive documents (20 modules × 12 ERPs)", "Q4 2025", "High — 240 additional document types drive upsell", "Module Pack add-on"),
+            ("SSO / SAML (Enterprise)", "Q3 2026", "Medium — removes procurement blocker for large firms", "Enterprise tier gate"),
+        ],
+        col_widths=[5.5, 2.0, 4.0, 5.5],
+    )
+
+    # ── 9. Unit Economics ───────────────────────────────────────────────────
+    section_heading(doc, "9. Unit Economics & Financial Model")
+
+    section_heading(doc, "9.1 Cost Structure", level=2)
+    req_table(doc,
+        headers=["Cost Category", "Monthly (Year 1)", "Monthly (Year 3)", "Notes"],
+        rows=[
+            ("Anthropic / AI API costs", "£800", "£6,000", "~£0.08–0.15 per document generated; volume discounts at scale"),
+            ("Azure hosting (Container Apps)", "£120", "£800", "Scales with traffic; UK South region"),
+            ("Domain + SSL + CDN", "£30", "£30", "Fixed infrastructure cost"),
+            ("Payment processing (Stripe)", "£180", "£900", "2.9% + £0.30 per transaction"),
+            ("Customer support tooling", "£80", "£300", "Intercom or similar; scales with customer count"),
+            ("Marketing & advertising", "£500", "£3,000", "LinkedIn ads, content production"),
+            ("Development & maintenance", "£0 (self-built)", "£2,000", "Part-time developer from Year 2"),
+            ("Legal / accountancy", "£200", "£400", "Annual accounts, T&Cs, GDPR compliance"),
+            ("Total Monthly Costs", "£1,910", "£13,430", "Before founder salary"),
+        ],
+        col_widths=[5.0, 3.5, 3.5, 5.0],
+    )
+
+    section_heading(doc, "9.2 Break-Even Analysis", level=2)
+    req_table(doc,
+        headers=["Scenario", "MRR Required", "Customers Required", "Timeline"],
+        rows=[
+            ("Break-even (costs only)", "£1,910/mo", "~20 Professional subscribers", "Month 4–5"),
+            ("Break-even (incl. £3,000/mo founder draw)", "£4,910/mo", "~34 Professional subscribers", "Month 7–8"),
+            ("Full-time salary replacement (£6,000/mo)", "£7,910/mo", "~55 Professional subscribers", "Month 9–12"),
+        ],
+        col_widths=[4.5, 3.5, 4.5, 4.5],
+    )
+
+    # ── 10. KPIs & Success Metrics ──────────────────────────────────────────
+    section_heading(doc, "10. KPIs & Success Metrics")
+    req_table(doc,
+        headers=["KPI", "Formula", "Target (Year 1)", "Target (Year 3)"],
+        rows=[
+            ("Monthly Recurring Revenue (MRR)", "Sum of all active subscriptions", "£8,000", "£180,000"),
+            ("Customer Acquisition Cost (CAC)", "Total Sales & Marketing spend / New customers", "< £320", "< £180"),
+            ("Lifetime Value (LTV)", "ARPU × Avg subscription length (months)", "> £2,400", "> £5,400"),
+            ("LTV:CAC Ratio", "LTV / CAC", "> 7:1", "> 30:1"),
+            ("Monthly Churn Rate", "Cancelled MRR / Total MRR", "< 4%", "< 2%"),
+            ("Trial-to-Paid Conversion Rate", "Paying trials / Total trials started", "> 20%", "> 30%"),
+            ("Documents Generated / Month", "Total AI document calls", "5,000", "120,000"),
+            ("Net Promoter Score (NPS)", "Promoters% – Detractors%", "> 45", "> 65"),
+            ("API Uptime", "Successful requests / Total requests", "> 99.5%", "> 99.9%"),
+            ("Avg Revenue Per User (ARPU)", "MRR / Active customers", "> £100", "> £150"),
+        ],
+        col_widths=[5.0, 4.5, 3.0, 3.0],
+    )
+
+    # ── 11. Risks & Mitigations ─────────────────────────────────────────────
+    section_heading(doc, "11. Commercial Risks & Mitigations")
+    req_table(doc,
+        headers=["Risk", "Likelihood", "Impact", "Mitigation"],
+        rows=[
+            ("ERP vendors build competing AI documentation tools", "Medium", "High", "Build moat via multi-ERP coverage, OOB depth, and pricing; vendor tools rarely cover competitor ERPs"),
+            ("Anthropic API price increase", "Low", "Medium", "9 provider failover reduces dependency; switch to Groq/Mistral for lower-cost tiers"),
+            ("Slow adoption — consultants resistant to AI tools", "Medium", "High", "Free tier removes risk; demonstrate ROI clearly; testimonial case studies from early adopters"),
+            ("Quality concerns — AI document accuracy", "Medium", "High", "OOB-first mandate + knowledge base grounding + user validation required before delivery"),
+            ("Competitive pricing pressure from new entrants", "Medium", "Medium", "Network effects from data and case studies; first-mover advantage in OOB-grounded docs"),
+            ("GDPR / data privacy concern for client data in business process inputs", "Low", "High", "No data stored server-side beyond session; user BYO key option; on-premise tier planned"),
+        ],
+        col_widths=[4.5, 2.5, 2.0, 8.0],
+    )
+
+    # Save
+    filename = f"Monetisation_Playbook_ERP_Implementation_Specialist_App_v{VERSION}.docx"
+    path = OUTPUT_DIR / filename
+    doc.save(str(path))
+    print(f"  Saved: {path}")
+    return path
+
+
 # ── Entry Point ────────────────────────────────────────────────────────────────
 if __name__ == "__main__":
-    print("\nGenerating FRD and FDD for ERP Implementation Software Specialist App...")
+    print("\nGenerating product documents for ERP Implementation Software Specialist App...")
     frd_path = generate_frd()
     fdd_path = generate_fdd()
-    print(f"\nDone! Files saved to:\n  {frd_path}\n  {fdd_path}\n")
+    mon_path = generate_monetisation_playbook()
+    print(f"\nDone! Files saved to:\n  {frd_path}\n  {fdd_path}\n  {mon_path}\n")

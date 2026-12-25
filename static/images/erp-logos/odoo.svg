@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <linearGradient id="odooGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#714B9A"/>
+      <stop offset="100%" style="stop-color:#52337A"/>
+    </linearGradient>
+  </defs>
+  <rect width="200" height="200" rx="20" fill="url(#odooGrad)"/>
+  <!-- Odoo signature dots -->
+  <circle cx="58" cy="80" r="22" fill="#A855F7"/>
+  <circle cx="100" cy="80" r="22" fill="#C084FC"/>
+  <circle cx="142" cy="80" r="22" fill="#D8B4FE"/>
+  <circle cx="58" cy="80" r="10" fill="#ffffff"/>
+  <circle cx="100" cy="80" r="10" fill="#ffffff"/>
+  <circle cx="142" cy="80" r="10" fill="#ffffff"/>
+  <text x="100" y="154" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="46" fill="#ffffff" text-anchor="middle" letter-spacing="-1">odoo</text>
+</svg>

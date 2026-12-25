@@ -25,7 +25,52 @@ from tools.ai_generator import (
     generate_d365_crm_guide, generate_d365_ccaas_guide,
     generate_copilot_agents_playbook, generate_d365_ai_adoption,
     generate_d365_finance_blueprint,
+    # ── New: ERP Intelligence documents ──────────────────────────────────────
+    generate_module_setup_config,
+    generate_monetisation_playbook,
+    generate_information_security_policy,
+    # ── Pillar 18: Compliance & Security ─────────────────────────────────────
+    generate_compliance_assessment,
+    generate_gdpr_dpia,
+    generate_soc2_readiness,
+    generate_iso27001_mapping,
+    generate_pci_dss_review,
+    generate_security_risk_register,
 )
+from tools.transformation_generators import (
+    # Discovery
+    generate_business_case, generate_vendor_evaluation, generate_as_is_assessment,
+    generate_to_be_process_design, generate_stakeholder_register,
+    # Governance
+    generate_project_management_plan, generate_raid_log_plan, generate_risk_register_plan,
+    generate_steering_committee_pack, generate_status_report_template,
+    # Design
+    generate_solution_architecture, generate_integration_design, generate_data_architecture,
+    generate_reporting_analytics_design, generate_security_architecture_design,
+    generate_workflow_approval_design, generate_third_party_integration_spec,
+    # Build/Test
+    generate_ricef_specification, generate_unit_test_plan, generate_master_test_strategy,
+    generate_sit_plan, generate_sit_test_scripts, generate_uat_test_plan,
+    generate_performance_test_plan, generate_test_completion_report,
+    generate_test_automation_scripts,
+    # Data Migration
+    generate_data_migration_strategy, generate_data_cleansing_mapping,
+    generate_data_migration_runbook, generate_data_migration_test_results,
+    generate_data_governance_policy,
+    # Change & Training
+    generate_org_change_impact, generate_communication_plan,
+    generate_training_needs_analysis, generate_quick_reference_cards,
+    generate_super_user_guide, generate_training_schedule,
+    # Go-Live
+    generate_cutover_plan, generate_post_golive_support_model,
+    generate_operations_runbook, generate_post_implementation_review,
+    generate_benefits_realisation,
+    # Commercial
+    generate_statement_of_work, generate_project_proposal,
+    # Security
+    generate_business_continuity_plan, generate_disaster_recovery_plan,
+)
+from tools.module_generators import generate_module_frd, generate_module_fdd, MODULE_DOC_MAP
 from tools.template_generator import generate_template
 from tools.word_generator import (
     create_frd_document, create_fdd_document, create_training_manual,
@@ -35,6 +80,9 @@ from tools.excel_generator import (
     create_project_plan, create_data_migration_template,
     create_gap_analysis_workbook, create_uat_workbook,
     create_config_workbook,
+    create_raid_log_workbook, create_risk_register_workbook,
+    create_access_control_matrix, create_sit_scripts_workbook,
+    create_defect_log_workbook,
 )
 
 OUTPUT_DIR = Path(os.environ.get("OUTPUT_DIR", ".tmp"))
@@ -53,6 +101,7 @@ ERP_SYSTEMS = {
         ],
         "methodology": "SAP Activate",
         "icon": "🔵",
+        "logo": "/static/images/erp-logos/sap.svg",
         "category": "Enterprise",
     },
     "Microsoft Dynamics 365 F&O": {
@@ -65,6 +114,7 @@ ERP_SYSTEMS = {
         ],
         "methodology": "Microsoft FastTrack",
         "icon": "🟦",
+        "logo": "/static/images/erp-logos/d365-fo.svg",
         "category": "Enterprise",
     },
     "Microsoft Dynamics 365 Business Central": {
@@ -76,6 +126,7 @@ ERP_SYSTEMS = {
         ],
         "methodology": "Microsoft FastTrack for Business Central",
         "icon": "🟦",
+        "logo": "/static/images/erp-logos/d365-bc.svg",
         "category": "Mid-Market",
     },
     "Oracle Fusion Cloud ERP": {
@@ -90,6 +141,7 @@ ERP_SYSTEMS = {
         ],
         "methodology": "Oracle Cloud Lift / OUM",
         "icon": "🔴",
+        "logo": "/static/images/erp-logos/oracle-fusion.svg",
         "category": "Enterprise",
     },
     "Workday": {
@@ -102,6 +154,7 @@ ERP_SYSTEMS = {
         ],
         "methodology": "Workday Deployment Methodology (WDM)",
         "icon": "🟡",
+        "logo": "/static/images/erp-logos/workday.svg",
         "category": "Enterprise",
     },
     "Oracle NetSuite": {
@@ -114,6 +167,7 @@ ERP_SYSTEMS = {
         ],
         "methodology": "SuiteSuccess",
         "icon": "🔴",
+        "logo": "/static/images/erp-logos/netsuite.svg",
         "category": "Mid-Market",
     },
     "Infor CloudSuite": {
@@ -127,6 +181,7 @@ ERP_SYSTEMS = {
         ],
         "methodology": "Infor Implementation Methodology (IIM)",
         "icon": "🟠",
+        "logo": "/static/images/erp-logos/infor.svg",
         "category": "Enterprise",
     },
     "Epicor ERP": {
@@ -140,6 +195,7 @@ ERP_SYSTEMS = {
         ],
         "methodology": "Epicor Signature",
         "icon": "🟤",
+        "logo": "/static/images/erp-logos/epicor.svg",
         "category": "Mid-Market",
     },
     "Sage Intacct / Sage X3": {
@@ -154,6 +210,7 @@ ERP_SYSTEMS = {
         ],
         "methodology": "Partner-Led / Sage X3 Methodology",
         "icon": "🟢",
+        "logo": "/static/images/erp-logos/sage.svg",
         "category": "Mid-Market",
     },
     "IFS Cloud": {
@@ -168,6 +225,7 @@ ERP_SYSTEMS = {
         ],
         "methodology": "IFS Accelerated Value Program (AVP)",
         "icon": "🔷",
+        "logo": "/static/images/erp-logos/ifs.svg",
         "category": "Enterprise",
     },
     "Microsoft Dynamics 365 CRM (Customer Engagement)": {
@@ -189,6 +247,7 @@ ERP_SYSTEMS = {
         ],
         "methodology": "Microsoft FastTrack for Dynamics 365",
         "icon": "🟦",
+        "logo": "/static/images/erp-logos/d365-crm.svg",
         "category": "CRM",
     },
     "Microsoft Dynamics 365 Contact Centre (CCaaS)": {
@@ -210,7 +269,132 @@ ERP_SYSTEMS = {
         ],
         "methodology": "Microsoft FastTrack for Dynamics 365",
         "icon": "📞",
+        "logo": "/static/images/erp-logos/d365-cc.svg",
         "category": "CCaaS",
+    },
+    # ── Recommended additions ─────────────────────────────────────────────────
+    "Unit4 ERP": {
+        "modules": [
+            "Financial Management", "Accounts Payable", "Accounts Receivable",
+            "Project Management", "Procurement", "Inventory",
+            "Human Capital Management", "Payroll", "Planning & Budgeting",
+            "Expense Management", "Grant Management", "Revenue Recognition",
+        ],
+        "methodology": "Unit4 Implementation Methodology",
+        "icon": "🟣",
+        "logo": "/static/images/erp-logos/unit4.svg",
+        "category": "Mid-Market",
+    },
+    "Acumatica": {
+        "modules": [
+            "Financial Management", "Accounts Payable", "Accounts Receivable",
+            "Cash Management", "Fixed Assets", "Payroll",
+            "Distribution (Inventory & Order Management)", "Manufacturing",
+            "CRM", "Project Accounting", "Construction Management",
+            "Field Service", "Commerce (E-Commerce)", "Reporting & Analytics",
+        ],
+        "methodology": "Acumatica Implementation Methodology",
+        "icon": "🔵",
+        "logo": "/static/images/erp-logos/acumatica.svg",
+        "category": "Mid-Market",
+    },
+    "SYSPRO": {
+        "modules": [
+            "Financial Management", "Accounts Payable", "Accounts Receivable",
+            "Bill of Materials", "Work in Progress (WIP)", "MRP / Demand Forecasting",
+            "Inventory Management", "Purchase Orders", "Sales Orders",
+            "Quality Control", "Factory Scheduling", "Lot Traceability",
+            "Returns Management", "SYSPRO Espresso (Mobile)", "SYSPRO Analytics",
+        ],
+        "methodology": "SYSPRO Partner-Led Methodology",
+        "icon": "🟠",
+        "logo": "/static/images/erp-logos/syspro.svg",
+        "category": "Mid-Market",
+    },
+    "Odoo": {
+        "modules": [
+            "Accounting & Finance", "Invoicing", "Inventory", "Manufacturing",
+            "Purchase", "Sales", "CRM", "Project", "Helpdesk",
+            "Website & E-Commerce", "HR & Recruitment", "Payroll",
+            "Point of Sale (POS)", "Marketing Automation", "Subscriptions",
+        ],
+        "methodology": "Odoo Partner-Led / Odoo Success Packs",
+        "icon": "🟣",
+        "logo": "/static/images/erp-logos/odoo.svg",
+        "category": "SME",
+    },
+    "Oracle JD Edwards EnterpriseOne": {
+        "modules": [
+            "Financial Management (General Accounting)", "Accounts Payable", "Accounts Receivable",
+            "Fixed Assets", "Cost Accounting", "Job Cost (ETO/MTO Projects)",
+            "Manufacturing (Discrete & Repetitive)", "Bills of Material & Routing",
+            "Inventory Management", "Procurement & Subcontracts",
+            "Sales Order Management", "Transportation Management",
+            "Plant Maintenance (EAM)", "Human Capital Management",
+            "Payroll", "Real Estate Management",
+        ],
+        "methodology": "Oracle JDE Implementation Methodology / Accelerate",
+        "icon": "🔴",
+        "logo": "/static/images/erp-logos/jde.svg",
+        "category": "Enterprise",
+    },
+    "Oracle PeopleSoft": {
+        "modules": [
+            "General Ledger", "Accounts Payable", "Accounts Receivable",
+            "Asset Management", "Cash Management", "Treasury",
+            "Human Capital Management (HCM)", "Payroll for North America",
+            "Talent Acquisition (Recruiting)", "Learning Management",
+            "Campus Solutions (Higher Education)", "Grants Management",
+            "Procurement & eProcurement", "Project Costing",
+            "Strategic Sourcing", "PeopleSoft Analytics",
+        ],
+        "methodology": "Oracle PeopleSoft Implementation Methodology / OUM",
+        "icon": "🔴",
+        "logo": "/static/images/erp-logos/peoplesoft.svg",
+        "category": "Enterprise",
+    },
+    "SAP Business One": {
+        "modules": [
+            "Financial Accounting & Banking", "Sales & Customer Management",
+            "Purchasing & AP", "Inventory Management",
+            "Production Planning & MRP", "Service Management",
+            "Human Resources (Basic)", "Project Management",
+            "CRM Opportunity Management", "Reporting & Analytics (Crystal Reports / HANA)",
+            "SAP B1 Add-ons (ISV Ecosystem)", "eCommerce Integration",
+        ],
+        "methodology": "SAP Business One ASAP / Partner-Led Methodology",
+        "icon": "🔵",
+        "logo": "/static/images/erp-logos/sap-b1.svg",
+        "category": "SME",
+    },
+    "Microsoft Dynamics GP (Great Plains)": {
+        "modules": [
+            "General Ledger", "Accounts Payable", "Accounts Receivable",
+            "Fixed Assets", "Cash Management", "Payroll",
+            "Purchase Order Processing", "Sales Order Processing",
+            "Inventory Management", "Bill of Materials",
+            "Manufacturing (Standard & Job Costing)", "Project Accounting",
+            "Service Call Management", "Human Resources",
+            "Report Writer / SQL Reporting Services", "Dynamics GP Web Client",
+        ],
+        "methodology": "Microsoft Dynamics GP Sure Step / Partner-Led",
+        "icon": "🟦",
+        "logo": "/static/images/erp-logos/dynamics-gp.svg",
+        "category": "Mid-Market",
+    },
+    "Zoho ERP (Zoho Books / Zoho One)": {
+        "modules": [
+            "Zoho Books (Accounting & Finance)", "Accounts Payable", "Accounts Receivable",
+            "Zoho Inventory (Inventory & Order Management)", "Zoho CRM (Sales & Customer Management)",
+            "Zoho Projects (Project Management)", "Zoho Payroll",
+            "Zoho Recruit (HR & Recruitment)", "Zoho People (HCM)",
+            "Zoho Analytics (Business Intelligence)", "Zoho Flow (Integration / Automation)",
+            "Zoho Commerce (eCommerce)", "Zoho Desk (Customer Support)",
+        ],
+        "methodology": "Zoho Partner-Led / Zoho Success Plan",
+        "icon": "🔴",
+        "logo": "/static/images/erp-logos/zoho.svg",
+        "category": "SME",
     },
 }
 
@@ -412,6 +596,366 @@ DOCUMENT_TYPES = {
         "pillar": "excel",
         "pillar_label": "Excel Workbooks",
     },
+    "raid_log_xl": {
+        "name": "RAID Log (Excel)",
+        "description": "Risks, Assumptions, Issues, Dependencies workbook with status tracking",
+        "format": "excel", "icon": "⚠️", "pillar": "excel", "pillar_label": "Excel Workbooks",
+    },
+    "risk_register_xl": {
+        "name": "Risk Register (Excel)",
+        "description": "Risk register with 5×5 scoring heatmap and treatment tracking",
+        "format": "excel", "icon": "🛡️", "pillar": "excel", "pillar_label": "Excel Workbooks",
+    },
+    "access_control_matrix": {
+        "name": "Access Control / SoD Matrix (Excel)",
+        "description": "Segregation of Duties matrix with role access grid and conflict register",
+        "format": "excel", "icon": "🔐", "pillar": "excel", "pillar_label": "Excel Workbooks",
+    },
+    "sit_scripts_xl": {
+        "name": "SIT Test Scripts (Excel)",
+        "description": "System Integration Test scripts with execution tracker and defect links",
+        "format": "excel", "icon": "🧪", "pillar": "excel", "pillar_label": "Excel Workbooks",
+    },
+    "defect_log_xl": {
+        "name": "Defect Log (Excel)",
+        "description": "Full defect log with severity tracking, SLA monitoring, and dashboard",
+        "format": "excel", "icon": "🐛", "pillar": "excel", "pillar_label": "Excel Workbooks",
+    },
+    # ── Pillar 5: ERP Intelligence (Caucus v4 enriched) ──────────────────────
+    "module_setup_config": {
+        "name": "Module Setup & Configuration Guide",
+        "description": "Step-by-step OOB setup and configuration for every in-scope module, enriched with live Data Caucus intelligence",
+        "format": "word",
+        "icon": "⚙️",
+        "pillar": "5_intelligence",
+        "pillar_label": "Pillar 5: ERP Intelligence",
+    },
+    "monetisation_playbook": {
+        "name": "Monetisation Playbook",
+        "description": "Revenue streams, packaging tiers, ISV add-on margins, managed services model, and go-to-market strategy for ERP partners",
+        "format": "word",
+        "icon": "💰",
+        "pillar": "5_intelligence",
+        "pillar_label": "Pillar 5: ERP Intelligence",
+    },
+    "information_security_policy": {
+        "name": "Information Security Policy (WISP v1.0)",
+        "description": "Written Information Security Policy for ERP Specialist — ISO 27001:2022, GDPR, UK NCSC Cyber Essentials, SOC 2 Type II",
+        "format": "word",
+        "icon": "🔐",
+        "pillar": "5_intelligence",
+        "pillar_label": "Pillar 5: ERP Intelligence",
+    },
+    # ── Pillar 6: Discovery & Strategy ───────────────────────────────────────
+    "business_case": {
+        "name": "Business Case",
+        "description": "ROI, TCO, NPV, payback period, and go/no-go recommendation",
+        "format": "word", "icon": "💼", "pillar": "6_discovery", "pillar_label": "Pillar 6: Discovery & Strategy",
+    },
+    "vendor_evaluation": {
+        "name": "Vendor Evaluation Report",
+        "description": "Weighted scoring matrix, demo findings, TCO comparison, and selection recommendation",
+        "format": "word", "icon": "🏆", "pillar": "6_discovery", "pillar_label": "Pillar 6: Discovery & Strategy",
+    },
+    "as_is_assessment": {
+        "name": "As-Is Current State Assessment",
+        "description": "Current processes, system landscape, pain points, and transformation readiness score",
+        "format": "word", "icon": "🔎", "pillar": "6_discovery", "pillar_label": "Pillar 6: Discovery & Strategy",
+    },
+    "to_be_process_design": {
+        "name": "To-Be Future State Process Design",
+        "description": "Future process designs, automation points, and KPI improvement targets",
+        "format": "word", "icon": "🗺️", "pillar": "6_discovery", "pillar_label": "Pillar 6: Discovery & Strategy",
+    },
+    "stakeholder_register": {
+        "name": "Stakeholder Register & Engagement Plan",
+        "description": "Influence/interest matrix, engagement strategy, and resistance risk analysis",
+        "format": "word", "icon": "👥", "pillar": "6_discovery", "pillar_label": "Pillar 6: Discovery & Strategy",
+    },
+    # ── Pillar 7: Project Governance ──────────────────────────────────────────
+    "project_management_plan": {
+        "name": "Project Management Plan",
+        "description": "PM methodology, governance structure, escalation paths, and change control process",
+        "format": "word", "icon": "📋", "pillar": "7_governance", "pillar_label": "Pillar 7: Project Governance",
+    },
+    "raid_log_plan": {
+        "name": "RAID Log Framework",
+        "description": "Risks, Assumptions, Issues, Dependencies register with ownership and escalation model",
+        "format": "word", "icon": "⚠️", "pillar": "7_governance", "pillar_label": "Pillar 7: Project Governance",
+    },
+    "risk_register_plan": {
+        "name": "Risk Register",
+        "description": "Full risk register with 5×5 scoring matrix, treatment strategies, and residual risk analysis",
+        "format": "word", "icon": "🛡️", "pillar": "7_governance", "pillar_label": "Pillar 7: Project Governance",
+    },
+    "steering_committee_pack": {
+        "name": "Steering Committee Pack",
+        "description": "Terms of Reference, agenda template, KPI dashboard, and decision log",
+        "format": "word", "icon": "🏛️", "pillar": "7_governance", "pillar_label": "Pillar 7: Project Governance",
+    },
+    "status_report_template": {
+        "name": "Project Status Report",
+        "description": "Weekly RAG status report covering all workstreams, milestones, risks, and budget burn",
+        "format": "word", "icon": "📊", "pillar": "7_governance", "pillar_label": "Pillar 7: Project Governance",
+    },
+    # ── Pillar 8: Solution Design ─────────────────────────────────────────────
+    "solution_architecture": {
+        "name": "Solution Architecture Document",
+        "description": "Technical topology, infrastructure spec, security zones, DR architecture, and ADRs",
+        "format": "word", "icon": "🏗️", "pillar": "8_design", "pillar_label": "Pillar 8: Solution Design",
+    },
+    "integration_design": {
+        "name": "Integration Design Document (IDD)",
+        "description": "Interface register with per-integration specs — protocol, mapping, error handling, tools",
+        "format": "word", "icon": "🔗", "pillar": "8_design", "pillar_label": "Pillar 8: Solution Design",
+    },
+    "data_architecture": {
+        "name": "Data Architecture & MDM Strategy",
+        "description": "Master data entities, golden record rules, data standards, org hierarchy and CoA design",
+        "format": "word", "icon": "🗄️", "pillar": "8_design", "pillar_label": "Pillar 8: Solution Design",
+    },
+    "reporting_analytics_design": {
+        "name": "Reporting & Analytics Design",
+        "description": "Full report catalogue, KPI framework, BI tool design, and self-service analytics approach",
+        "format": "word", "icon": "📈", "pillar": "8_design", "pillar_label": "Pillar 8: Solution Design",
+    },
+    "security_architecture_design": {
+        "name": "Security Architecture Design",
+        "description": "IAM design, role hierarchy, SoD matrix, encryption, PAM, and compliance controls",
+        "format": "word", "icon": "🔒", "pillar": "8_design", "pillar_label": "Pillar 8: Solution Design",
+    },
+    "workflow_approval_design": {
+        "name": "Workflow & Approval Design",
+        "description": "All approval workflows across modules: triggers, tiers, delegation, SLAs, escalation",
+        "format": "word", "icon": "🔀", "pillar": "8_design", "pillar_label": "Pillar 8: Solution Design",
+    },
+    "third_party_integration_spec": {
+        "name": "Third-Party Integration Specification",
+        "description": "Per-app integration specs for Salesforce, Shopify, ADP, Power BI and 7+ more connectors",
+        "format": "word", "icon": "🧩", "pillar": "8_design", "pillar_label": "Pillar 8: Solution Design",
+    },
+    # ── Pillar 9: Build & Test ────────────────────────────────────────────────
+    "ricef_specification": {
+        "name": "RICEF Specification Register",
+        "description": "Full inventory of Reports, Interfaces, Conversions, Enhancements, Forms, Workflows",
+        "format": "word", "icon": "🛠️", "pillar": "9_test", "pillar_label": "Pillar 9: Build & Test",
+    },
+    "unit_test_plan": {
+        "name": "Unit Test Plan",
+        "description": "Test coverage, scripts, defect classification, entry/exit criteria, and sign-off process",
+        "format": "word", "icon": "🧪", "pillar": "9_test", "pillar_label": "Pillar 9: Build & Test",
+    },
+    "master_test_strategy": {
+        "name": "Master Test Strategy",
+        "description": "Full test lifecycle strategy: Unit → SIT → UAT → Performance → Regression → Smoke",
+        "format": "word", "icon": "📐", "pillar": "9_test", "pillar_label": "Pillar 9: Build & Test",
+    },
+    "sit_plan": {
+        "name": "System Integration Test Plan",
+        "description": "End-to-end SIT scenarios crossing module and system boundaries",
+        "format": "word", "icon": "🔄", "pillar": "9_test", "pillar_label": "Pillar 9: Build & Test",
+    },
+    "sit_test_scripts": {
+        "name": "SIT Test Scripts",
+        "description": "Step-by-step SIT test cases with ERP menu paths and expected results per module",
+        "format": "word", "icon": "📝", "pillar": "9_test", "pillar_label": "Pillar 9: Build & Test",
+    },
+    "uat_test_plan": {
+        "name": "UAT Test Plan",
+        "description": "Business owner responsibilities, scenarios, sign-off criteria, and go/no-go framework",
+        "format": "word", "icon": "✅", "pillar": "9_test", "pillar_label": "Pillar 9: Build & Test",
+    },
+    "performance_test_plan": {
+        "name": "Performance Test Plan",
+        "description": "Load, stress, soak, and spike test scenarios with KPI targets and escalation procedure",
+        "format": "word", "icon": "⚡", "pillar": "9_test", "pillar_label": "Pillar 9: Build & Test",
+    },
+    "erp_test_automation": {
+        "name": "ERP Test Automation Scripts",
+        "description": "ERP-native and open-source automation scripts (RSAT, SAP TAO, ECATT, OATS, SuiteScript, etc.) covering all modules with real code templates",
+        "format": "word", "icon": "🤖", "pillar": "9_test", "pillar_label": "Pillar 9: Build & Test",
+    },
+    "test_completion_report": {
+        "name": "Test Completion Report",
+        "description": "SIT + UAT summary: defect analysis, coverage, deferred items, and go-live recommendation",
+        "format": "word", "icon": "📋", "pillar": "9_test", "pillar_label": "Pillar 9: Build & Test",
+    },
+    # ── Pillar 10: Data Migration ─────────────────────────────────────────────
+    "data_migration_strategy": {
+        "name": "Data Migration Strategy",
+        "description": "Migration approach, data scope, ECTLV methodology, tooling, and cutover strategy",
+        "format": "word", "icon": "🚚", "pillar": "10_data", "pillar_label": "Pillar 10: Data Migration",
+    },
+    "data_cleansing_mapping": {
+        "name": "Data Cleansing & Mapping Document",
+        "description": "Source-to-target field mappings, transformation rules, validation rules per data object",
+        "format": "word", "icon": "🗂️", "pillar": "10_data", "pillar_label": "Pillar 10: Data Migration",
+    },
+    "data_migration_runbook": {
+        "name": "Data Migration Execution Runbook",
+        "description": "Step-by-step migration execution guide with SQL, sign-off checkpoints, and rollback triggers",
+        "format": "word", "icon": "📖", "pillar": "10_data", "pillar_label": "Pillar 10: Data Migration",
+    },
+    "data_migration_test_results": {
+        "name": "Data Migration Test Results",
+        "description": "Mock migration results: extracted/loaded/rejected per object, reconciliation, sign-off",
+        "format": "word", "icon": "✔️", "pillar": "10_data", "pillar_label": "Pillar 10: Data Migration",
+    },
+    "data_governance_policy": {
+        "name": "Data Governance Policy",
+        "description": "Data stewardship model, retention policy, classification tiers, and MDM lifecycle",
+        "format": "word", "icon": "🏛️", "pillar": "10_data", "pillar_label": "Pillar 10: Data Migration",
+    },
+    # ── Pillar 11: Change & Training ──────────────────────────────────────────
+    "org_change_impact": {
+        "name": "Organisational Change Impact Assessment",
+        "description": "Change impact by business unit and role, readiness scores, and resistance mitigation",
+        "format": "word", "icon": "🔄", "pillar": "11_change", "pillar_label": "Pillar 11: Change & Training",
+    },
+    "communication_plan": {
+        "name": "Communication Plan",
+        "description": "Audience matrix, message library, channel strategy, and town hall framework",
+        "format": "word", "icon": "📢", "pillar": "11_change", "pillar_label": "Pillar 11: Change & Training",
+    },
+    "training_needs_analysis": {
+        "name": "Training Needs Analysis",
+        "description": "Training gap by role, modality, timing, trainer source, and total training investment",
+        "format": "word", "icon": "🎓", "pillar": "11_change", "pillar_label": "Pillar 11: Change & Training",
+    },
+    "quick_reference_cards": {
+        "name": "Quick Reference Cards (Job Aids)",
+        "description": "Role-specific job aids: navigation path, steps, tips, and common errors per daily task",
+        "format": "word", "icon": "📌", "pillar": "11_change", "pillar_label": "Pillar 11: Change & Training",
+    },
+    "super_user_guide": {
+        "name": "Super User Programme Guide",
+        "description": "Super user selection, TTT programme, responsibilities, champion network, and recognition",
+        "format": "word", "icon": "⭐", "pillar": "11_change", "pillar_label": "Pillar 11: Change & Training",
+    },
+    "training_schedule": {
+        "name": "Training Delivery Schedule",
+        "description": "Full training calendar with sessions, cohorts, materials, and logistics for go-live",
+        "format": "word", "icon": "📅", "pillar": "11_change", "pillar_label": "Pillar 11: Change & Training",
+    },
+    # ── Pillar 12: Go-Live & Operations ──────────────────────────────────────
+    "cutover_plan": {
+        "name": "Go-Live Cutover Plan",
+        "description": "Hour-by-hour cutover task list, go/no-go criteria, rollback trigger, and hypercare activation",
+        "format": "word", "icon": "🚀", "pillar": "12_golive", "pillar_label": "Pillar 12: Go-Live & Operations",
+    },
+    "post_golive_support_model": {
+        "name": "Post Go-Live Support Model",
+        "description": "L1/L2/L3 tiers, P1-P4 SLAs, ticket management, hypercare model, and BAU transition",
+        "format": "word", "icon": "🏥", "pillar": "12_golive", "pillar_label": "Pillar 12: Go-Live & Operations",
+    },
+    "operations_runbook": {
+        "name": "IT Operations Runbook",
+        "description": "Daily/weekly/monthly tasks, batch job schedule, monitoring checklist, and patch management",
+        "format": "word", "icon": "⚙️", "pillar": "12_golive", "pillar_label": "Pillar 12: Go-Live & Operations",
+    },
+    "post_implementation_review": {
+        "name": "Post-Implementation Review",
+        "description": "Objectives vs achieved, lessons learned, vendor performance, and recommendations",
+        "format": "word", "icon": "🔍", "pillar": "12_golive", "pillar_label": "Pillar 12: Go-Live & Operations",
+    },
+    "benefits_realisation": {
+        "name": "Benefits Realisation Plan",
+        "description": "2-year benefits tracking framework with quarterly targets, ownership, and governance model",
+        "format": "word", "icon": "📈", "pillar": "12_golive", "pillar_label": "Pillar 12: Go-Live & Operations",
+    },
+    # ── Pillar 13: Commercial ─────────────────────────────────────────────────
+    "statement_of_work": {
+        "name": "Statement of Work (SoW)",
+        "description": "Commercially binding engagement scope, deliverables, timeline, and payment milestones",
+        "format": "word", "icon": "📄", "pillar": "13_commercial", "pillar_label": "Pillar 13: Commercial",
+    },
+    "project_proposal": {
+        "name": "Project Proposal",
+        "description": "Client proposal: solution overview, implementation approach, team, pricing, and case studies",
+        "format": "word", "icon": "🎯", "pillar": "13_commercial", "pillar_label": "Pillar 13: Commercial",
+    },
+    # ── Pillar 14: Security & Continuity ─────────────────────────────────────
+    "business_continuity_plan": {
+        "name": "Business Continuity Plan (BCP)",
+        "description": "BIA, disruption scenarios, recovery strategies, BCP team, and testing schedule",
+        "format": "word", "icon": "🔄", "pillar": "14_security", "pillar_label": "Pillar 14: Security & Continuity",
+    },
+    "disaster_recovery_plan": {
+        "name": "Disaster Recovery Plan (DRP)",
+        "description": "DR architecture, RTO/RPO objectives, failover procedures, and annual DR test plan",
+        "format": "word", "icon": "🚨", "pillar": "14_security", "pillar_label": "Pillar 14: Security & Continuity",
+    },
+    # ── Pillar 15: Module FRDs (20 modules) ──────────────────────────────────
+    "frd_finance_gl":    {"name": "Finance & GL — FRD",        "description": "Functional Requirements: Finance & General Ledger", "format": "word", "icon": "💰", "pillar": "15_module_frd", "pillar_label": "Pillar 15: Module FRDs"},
+    "frd_ap":            {"name": "Accounts Payable — FRD",    "description": "Functional Requirements: Accounts Payable", "format": "word", "icon": "💸", "pillar": "15_module_frd", "pillar_label": "Pillar 15: Module FRDs"},
+    "frd_ar":            {"name": "Accounts Receivable — FRD", "description": "Functional Requirements: Accounts Receivable", "format": "word", "icon": "💵", "pillar": "15_module_frd", "pillar_label": "Pillar 15: Module FRDs"},
+    "frd_fixed_assets":  {"name": "Fixed Assets — FRD",        "description": "Functional Requirements: Fixed Assets", "format": "word", "icon": "🏭", "pillar": "15_module_frd", "pillar_label": "Pillar 15: Module FRDs"},
+    "frd_cash_treasury": {"name": "Cash & Treasury — FRD",     "description": "Functional Requirements: Cash & Treasury Management", "format": "word", "icon": "🏦", "pillar": "15_module_frd", "pillar_label": "Pillar 15: Module FRDs"},
+    "frd_procurement":   {"name": "Procurement — FRD",         "description": "Functional Requirements: Procurement & Purchase Orders", "format": "word", "icon": "🛒", "pillar": "15_module_frd", "pillar_label": "Pillar 15: Module FRDs"},
+    "frd_sales":         {"name": "Sales Order Mgmt — FRD",    "description": "Functional Requirements: Sales Order Management", "format": "word", "icon": "📦", "pillar": "15_module_frd", "pillar_label": "Pillar 15: Module FRDs"},
+    "frd_inventory":     {"name": "Inventory — FRD",           "description": "Functional Requirements: Inventory Management", "format": "word", "icon": "📊", "pillar": "15_module_frd", "pillar_label": "Pillar 15: Module FRDs"},
+    "frd_warehouse":     {"name": "Warehouse — FRD",           "description": "Functional Requirements: Warehouse Management", "format": "word", "icon": "🏪", "pillar": "15_module_frd", "pillar_label": "Pillar 15: Module FRDs"},
+    "frd_manufacturing": {"name": "Manufacturing — FRD",       "description": "Functional Requirements: Manufacturing", "format": "word", "icon": "⚙️", "pillar": "15_module_frd", "pillar_label": "Pillar 15: Module FRDs"},
+    "frd_hr_hcm":        {"name": "HR & HCM — FRD",            "description": "Functional Requirements: HR & HCM", "format": "word", "icon": "👤", "pillar": "15_module_frd", "pillar_label": "Pillar 15: Module FRDs"},
+    "frd_payroll":       {"name": "Payroll — FRD",             "description": "Functional Requirements: Payroll", "format": "word", "icon": "💳", "pillar": "15_module_frd", "pillar_label": "Pillar 15: Module FRDs"},
+    "frd_project":       {"name": "Project Management — FRD",  "description": "Functional Requirements: Project Management", "format": "word", "icon": "📋", "pillar": "15_module_frd", "pillar_label": "Pillar 15: Module FRDs"},
+    "frd_supply_chain":  {"name": "Supply Chain — FRD",        "description": "Functional Requirements: Supply Chain Planning", "format": "word", "icon": "🔗", "pillar": "15_module_frd", "pillar_label": "Pillar 15: Module FRDs"},
+    "frd_reporting":     {"name": "Reporting & Analytics — FRD","description": "Functional Requirements: Reporting & Analytics", "format": "word", "icon": "📈", "pillar": "15_module_frd", "pillar_label": "Pillar 15: Module FRDs"},
+    "frd_security":      {"name": "Security & Access — FRD",   "description": "Functional Requirements: Security & Access Control", "format": "word", "icon": "🔐", "pillar": "15_module_frd", "pillar_label": "Pillar 15: Module FRDs"},
+    "frd_crm":           {"name": "CRM & Sales — FRD",         "description": "Functional Requirements: CRM & Sales", "format": "word", "icon": "🤝", "pillar": "15_module_frd", "pillar_label": "Pillar 15: Module FRDs"},
+    "frd_service":       {"name": "Service Management — FRD",  "description": "Functional Requirements: Service Management", "format": "word", "icon": "🛠️", "pillar": "15_module_frd", "pillar_label": "Pillar 15: Module FRDs"},
+    "frd_quality":       {"name": "Quality Management — FRD",  "description": "Functional Requirements: Quality Management", "format": "word", "icon": "✅", "pillar": "15_module_frd", "pillar_label": "Pillar 15: Module FRDs"},
+    "frd_integration":   {"name": "Integration & Middleware — FRD","description": "Functional Requirements: Integration & Middleware", "format": "word", "icon": "🔀", "pillar": "15_module_frd", "pillar_label": "Pillar 15: Module FRDs"},
+    # ── Pillar 16: Module FDDs (20 modules) ──────────────────────────────────
+    "fdd_finance_gl":    {"name": "Finance & GL — FDD",        "description": "Functional Design: Finance & General Ledger", "format": "word", "icon": "💰", "pillar": "16_module_fdd", "pillar_label": "Pillar 16: Module FDDs"},
+    "fdd_ap":            {"name": "Accounts Payable — FDD",    "description": "Functional Design: Accounts Payable", "format": "word", "icon": "💸", "pillar": "16_module_fdd", "pillar_label": "Pillar 16: Module FDDs"},
+    "fdd_ar":            {"name": "Accounts Receivable — FDD", "description": "Functional Design: Accounts Receivable", "format": "word", "icon": "💵", "pillar": "16_module_fdd", "pillar_label": "Pillar 16: Module FDDs"},
+    "fdd_fixed_assets":  {"name": "Fixed Assets — FDD",        "description": "Functional Design: Fixed Assets", "format": "word", "icon": "🏭", "pillar": "16_module_fdd", "pillar_label": "Pillar 16: Module FDDs"},
+    "fdd_cash_treasury": {"name": "Cash & Treasury — FDD",     "description": "Functional Design: Cash & Treasury Management", "format": "word", "icon": "🏦", "pillar": "16_module_fdd", "pillar_label": "Pillar 16: Module FDDs"},
+    "fdd_procurement":   {"name": "Procurement — FDD",         "description": "Functional Design: Procurement & Purchase Orders", "format": "word", "icon": "🛒", "pillar": "16_module_fdd", "pillar_label": "Pillar 16: Module FDDs"},
+    "fdd_sales":         {"name": "Sales Order Mgmt — FDD",    "description": "Functional Design: Sales Order Management", "format": "word", "icon": "📦", "pillar": "16_module_fdd", "pillar_label": "Pillar 16: Module FDDs"},
+    "fdd_inventory":     {"name": "Inventory — FDD",           "description": "Functional Design: Inventory Management", "format": "word", "icon": "📊", "pillar": "16_module_fdd", "pillar_label": "Pillar 16: Module FDDs"},
+    "fdd_warehouse":     {"name": "Warehouse — FDD",           "description": "Functional Design: Warehouse Management", "format": "word", "icon": "🏪", "pillar": "16_module_fdd", "pillar_label": "Pillar 16: Module FDDs"},
+    "fdd_manufacturing": {"name": "Manufacturing — FDD",       "description": "Functional Design: Manufacturing", "format": "word", "icon": "⚙️", "pillar": "16_module_fdd", "pillar_label": "Pillar 16: Module FDDs"},
+    "fdd_hr_hcm":        {"name": "HR & HCM — FDD",            "description": "Functional Design: HR & HCM", "format": "word", "icon": "👤", "pillar": "16_module_fdd", "pillar_label": "Pillar 16: Module FDDs"},
+    "fdd_payroll":       {"name": "Payroll — FDD",             "description": "Functional Design: Payroll", "format": "word", "icon": "💳", "pillar": "16_module_fdd", "pillar_label": "Pillar 16: Module FDDs"},
+    "fdd_project":       {"name": "Project Management — FDD",  "description": "Functional Design: Project Management", "format": "word", "icon": "📋", "pillar": "16_module_fdd", "pillar_label": "Pillar 16: Module FDDs"},
+    "fdd_supply_chain":  {"name": "Supply Chain — FDD",        "description": "Functional Design: Supply Chain Planning", "format": "word", "icon": "🔗", "pillar": "16_module_fdd", "pillar_label": "Pillar 16: Module FDDs"},
+    "fdd_reporting":     {"name": "Reporting & Analytics — FDD","description": "Functional Design: Reporting & Analytics", "format": "word", "icon": "📈", "pillar": "16_module_fdd", "pillar_label": "Pillar 16: Module FDDs"},
+    "fdd_security":      {"name": "Security & Access — FDD",   "description": "Functional Design: Security & Access Control", "format": "word", "icon": "🔐", "pillar": "16_module_fdd", "pillar_label": "Pillar 16: Module FDDs"},
+    "fdd_crm":           {"name": "CRM & Sales — FDD",         "description": "Functional Design: CRM & Sales", "format": "word", "icon": "🤝", "pillar": "16_module_fdd", "pillar_label": "Pillar 16: Module FDDs"},
+    "fdd_service":       {"name": "Service Management — FDD",  "description": "Functional Design: Service Management", "format": "word", "icon": "🛠️", "pillar": "16_module_fdd", "pillar_label": "Pillar 16: Module FDDs"},
+    "fdd_quality":       {"name": "Quality Management — FDD",  "description": "Functional Design: Quality Management", "format": "word", "icon": "✅", "pillar": "16_module_fdd", "pillar_label": "Pillar 16: Module FDDs"},
+    "fdd_integration":   {"name": "Integration & Middleware — FDD","description": "Functional Design: Integration & Middleware", "format": "word", "icon": "🔀", "pillar": "16_module_fdd", "pillar_label": "Pillar 16: Module FDDs"},
+    # ── Pillar 17: New ERP Development — FRDs ────────────────────────────────
+    "frd_ai_copilot":       {"name": "AI & Copilot Features — FRD",          "description": "Functional Requirements for ERP-native AI assistants, Copilot, predictive analytics & generative AI features (D365 Copilot, SAP AI, Workday AI, Oracle AI)", "format": "word", "icon": "🤖", "pillar": "17_new_dev_frd", "pillar_label": "Pillar 17: New Development FRDs"},
+    "frd_low_code":         {"name": "Low-Code / No-Code Extensions — FRD",  "description": "Requirements for citizen-developer extensions: Power Apps, Power Automate, Mendix, AppGyver, and ERP vendor low-code platforms", "format": "word", "icon": "🔧", "pillar": "17_new_dev_frd", "pillar_label": "Pillar 17: New Development FRDs"},
+    "frd_composable_erp":   {"name": "Composable ERP & API-First — FRD",     "description": "Requirements for API-first / headless ERP architecture — microservices, event-driven integration, and composable business capabilities", "format": "word", "icon": "🧩", "pillar": "17_new_dev_frd", "pillar_label": "Pillar 17: New Development FRDs"},
+    "frd_iot_sensors":      {"name": "IoT & Sensor Integration — FRD",       "description": "Requirements for real-time IoT data ingestion into ERP: machine sensors, RFID, smart meters, and industrial telemetry for manufacturing & asset management", "format": "word", "icon": "📡", "pillar": "17_new_dev_frd", "pillar_label": "Pillar 17: New Development FRDs"},
+    "frd_esg_sustainability":{"name": "ESG & Sustainability Module — FRD",   "description": "Requirements for carbon tracking, ESG reporting, Scope 1/2/3 emissions, sustainability dashboards, and regulatory ESG compliance within ERP", "format": "word", "icon": "🌱", "pillar": "17_new_dev_frd", "pillar_label": "Pillar 17: New Development FRDs"},
+    "frd_subscription_rev": {"name": "Subscription & Revenue Recognition — FRD","description": "Requirements for SaaS billing, subscription lifecycle, deferred revenue, IFRS 15 / ASC 606 compliant revenue recognition inside ERP", "format": "word", "icon": "🔄", "pillar": "17_new_dev_frd", "pillar_label": "Pillar 17: New Development FRDs"},
+    "frd_mobile_field":     {"name": "Mobile & Field Operations — FRD",      "description": "Requirements for ERP mobile apps, offline sync, field service technician workflows, barcode/QR scanning, and progressive web apps", "format": "word", "icon": "📱", "pillar": "17_new_dev_frd", "pillar_label": "Pillar 17: New Development FRDs"},
+    "frd_data_mesh":        {"name": "Data Mesh & Modern Analytics — FRD",   "description": "Requirements for data mesh architecture, data products, real-time streaming analytics, Lakehouse integration, and self-service BI within ERP", "format": "word", "icon": "🗄️", "pillar": "17_new_dev_frd", "pillar_label": "Pillar 17: New Development FRDs"},
+    "frd_blockchain_trace": {"name": "Blockchain & Supply Chain Traceability — FRD","description": "Requirements for blockchain-backed traceability, smart contracts, supplier provenance, and product lifecycle tracking in ERP supply chain", "format": "word", "icon": "⛓️", "pillar": "17_new_dev_frd", "pillar_label": "Pillar 17: New Development FRDs"},
+    "frd_robotic_process":  {"name": "RPA & Hyperautomation — FRD",          "description": "Requirements for Robotic Process Automation within ERP: bot-driven AP invoice processing, automated reconciliation, HR onboarding, and cross-system workflows", "format": "word", "icon": "🤖", "pillar": "17_new_dev_frd", "pillar_label": "Pillar 17: New Development FRDs"},
+    # ── Pillar 17: New ERP Development — FDDs ────────────────────────────────
+    "fdd_ai_copilot":       {"name": "AI & Copilot Features — FDD",          "description": "Design spec for ERP AI assistants, Copilot configuration, model prompts, grounding data sources, and AI governance controls", "format": "word", "icon": "🤖", "pillar": "17_new_dev_fdd", "pillar_label": "Pillar 17: New Development FDDs"},
+    "fdd_low_code":         {"name": "Low-Code / No-Code Extensions — FDD",  "description": "Design spec for custom Power Apps/Automate flows, canvas apps, model-driven apps, and ERP low-code platform configurations", "format": "word", "icon": "🔧", "pillar": "17_new_dev_fdd", "pillar_label": "Pillar 17: New Development FDDs"},
+    "fdd_composable_erp":   {"name": "Composable ERP & API-First — FDD",     "description": "Design spec for API gateway configuration, event mesh topology, microservice boundaries, and headless ERP integration patterns", "format": "word", "icon": "🧩", "pillar": "17_new_dev_fdd", "pillar_label": "Pillar 17: New Development FDDs"},
+    "fdd_iot_sensors":      {"name": "IoT & Sensor Integration — FDD",       "description": "Design spec for IoT device onboarding, telemetry pipelines, ERP data model mapping, alert rules, and real-time dashboard configuration", "format": "word", "icon": "📡", "pillar": "17_new_dev_fdd", "pillar_label": "Pillar 17: New Development FDDs"},
+    "fdd_esg_sustainability":{"name": "ESG & Sustainability Module — FDD",   "description": "Design spec for emissions calculation engine, data collection workflows, ESG KPI dashboards, and regulatory reporting templates inside ERP", "format": "word", "icon": "🌱", "pillar": "17_new_dev_fdd", "pillar_label": "Pillar 17: New Development FDDs"},
+    "fdd_subscription_rev": {"name": "Subscription & Revenue Recognition — FDD","description": "Design spec for subscription product catalogue, billing engine configuration, performance obligation mapping, and IFRS 15/ASC 606 schedule generation", "format": "word", "icon": "🔄", "pillar": "17_new_dev_fdd", "pillar_label": "Pillar 17: New Development FDDs"},
+    "fdd_mobile_field":     {"name": "Mobile & Field Operations — FDD",      "description": "Design spec for ERP mobile app screens, offline data model, sync logic, push notification rules, and device management configuration", "format": "word", "icon": "📱", "pillar": "17_new_dev_fdd", "pillar_label": "Pillar 17: New Development FDDs"},
+    "fdd_data_mesh":        {"name": "Data Mesh & Modern Analytics — FDD",   "description": "Design spec for data product definitions, Lakehouse schema, streaming pipeline topology, semantic layer, and BI tool connectivity", "format": "word", "icon": "🗄️", "pillar": "17_new_dev_fdd", "pillar_label": "Pillar 17: New Development FDDs"},
+    "fdd_blockchain_trace": {"name": "Blockchain & Supply Chain Traceability — FDD","description": "Design spec for blockchain network setup, smart contract logic, ERP ledger integration, and traceability event schema", "format": "word", "icon": "⛓️", "pillar": "17_new_dev_fdd", "pillar_label": "Pillar 17: New Development FDDs"},
+    "fdd_robotic_process":  {"name": "RPA & Hyperautomation — FDD",          "description": "Design spec for bot process flows, trigger conditions, exception handling, attended vs unattended RPA topology, and ERP API calls per automation", "format": "word", "icon": "🤖", "pillar": "17_new_dev_fdd", "pillar_label": "Pillar 17: New Development FDDs"},
+    # ── Pillar 18: Compliance & Security ─────────────────────────────────────
+    "compliance_assessment":  {"name": "ERP Compliance Assessment",              "description": "Multi-framework ERP compliance assessment: SOC 2, ISO 27001, GDPR, PCI-DSS, HIPAA, NIST CSF, Cyber Essentials, FCA — gap analysis, risk register, control matrix & roadmap", "format": "word", "icon": "🔒", "pillar": "18_compliance", "pillar_label": "Pillar 18: Compliance & Security"},
+    "gdpr_dpia":              {"name": "GDPR Data Protection Impact Assessment", "description": "Full GDPR DPIA for ERP deployment: data inventory, lawful basis, risk assessment, data flows, subject rights, processor agreements, DPO consultation", "format": "word", "icon": "🛡️", "pillar": "18_compliance", "pillar_label": "Pillar 18: Compliance & Security"},
+    "soc2_readiness":         {"name": "SOC 2 Type II Readiness Report",         "description": "SOC 2 readiness assessment covering all Trust Service Criteria, evidence requirements, testing programme, CUEC catalogue, and pre-audit remediation plan", "format": "word", "icon": "✅", "pillar": "18_compliance", "pillar_label": "Pillar 18: Compliance & Security"},
+    "iso27001_mapping":       {"name": "ISO 27001 Controls Mapping",             "description": "ISO 27001:2022 Annex A controls mapping to ERP modules, Statement of Applicability, risk treatment plan, and certification roadmap", "format": "word", "icon": "📋", "pillar": "18_compliance", "pillar_label": "Pillar 18: Compliance & Security"},
+    "pci_dss_review":         {"name": "PCI-DSS v4.0 Scope & Compliance Review", "description": "PCI-DSS v4.0 cardholder data environment scoping, requirements assessment, tokenisation strategy, and descoping opportunities for ERP payment processing", "format": "word", "icon": "💳", "pillar": "18_compliance", "pillar_label": "Pillar 18: Compliance & Security"},
+    "security_risk_register": {"name": "ERP Security Risk Register",             "description": "Comprehensive ERP security risk register: threat catalogue, vulnerability assessment, likelihood/impact scoring, controls mapping, treatment plans, and KRI dashboard", "format": "word", "icon": "⚠️", "pillar": "18_compliance", "pillar_label": "Pillar 18: Compliance & Security"},
 }
 
 COMPANY_SIZES = [
@@ -500,6 +1044,82 @@ def build_documents_async(job_id: str, inputs: dict):
     thread.start()
 
 
+# ─── Migration Builder ────────────────────────────────────────────────────────
+
+def _build_migration_documents(job_id: str, inputs: dict):
+    """Background worker: generates all requested migration documents in parallel."""
+    from tools.migration_generators import generate_migration_document, MIGRATION_DOCUMENT_TYPES
+    from tools.word_generator import create_migration_document
+
+    from_erp     = inputs["from_erp"]
+    to_erp       = inputs["to_erp"]
+    modules      = inputs["modules"]
+    doc_types    = inputs["document_types"]
+    company      = inputs.get("company_name", "Client")
+    company_size = inputs.get("company_size", "Mid-Market")
+    industry     = inputs.get("industry", "General")
+    business     = inputs.get("business_process", "")
+    project_name = inputs.get("project_name") or f"{company} Migration: {from_erp} → {to_erp}"
+
+    update_job(job_id, status="running", total=len(doc_types), progress=0,
+               company_name=company)
+
+    def _generate_one(doc_type: str):
+        doc_name = MIGRATION_DOCUMENT_TYPES.get(doc_type, {}).get("name", doc_type)
+        update_job(job_id, current_task=f"Generating: {doc_name}")
+        try:
+            content = generate_migration_document(
+                doc_type, from_erp, to_erp, modules,
+                company, company_size, industry, business,
+            )
+            if not content:
+                raise ValueError("AI returned empty content")
+            filename = create_migration_document(
+                content, doc_type, from_erp, to_erp, modules, company, project_name,
+            )
+            with _jobs_lock:
+                _jobs[job_id]["files"].append({
+                    "filename":  filename,
+                    "doc_type":  doc_type,
+                    "doc_name":  doc_name,
+                    "format":    "docx",
+                    "url":       f"/api/download/{filename}",
+                })
+                _jobs[job_id]["progress"] += 1
+            return filename
+        except Exception as e:
+            err = f"Error generating {doc_name}: {e}"
+            with _jobs_lock:
+                _jobs[job_id]["errors"].append(err)
+                _jobs[job_id]["progress"] += 1
+            return None
+
+    MAX_WORKERS = min(5, len(doc_types))
+    with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
+        futures = {pool.submit(_generate_one, dt): dt for dt in doc_types}
+        for future in as_completed(futures):
+            try:
+                future.result()
+            except Exception as e:
+                dt = futures[future]
+                name = MIGRATION_DOCUMENT_TYPES.get(dt, {}).get("name", dt)
+                with _jobs_lock:
+                    _jobs[job_id]["errors"].append(f"Error generating {name}: {e}")
+
+    complete_job(job_id)
+
+
+def build_migration_docs_async(job_id: str, inputs: dict):
+    """Run migration document generation in background thread."""
+    thread = threading.Thread(
+        target=_build_migration_documents,
+        args=(job_id, inputs),
+        daemon=True,
+        name=f"migration-{job_id[:8]}",
+    )
+    thread.start()
+
+
 def _is_auth_error(err_str: str) -> bool:
     return (
         "401" in err_str
@@ -557,6 +1177,134 @@ def _get_ai_content(doc_type: str, business: str, erp_system: str, modules: list
         return generate_d365_ai_adoption(business, erp_system, modules, company, company_size, industry)
     elif doc_type == "d365_finance_blueprint":
         return generate_d365_finance_blueprint(business, erp_system, modules, company, company_size, industry)
+    # ── ERP Intelligence (Pillar 5) ───────────────────────────────────────────
+    elif doc_type == "module_setup_config":
+        return generate_module_setup_config(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "monetisation_playbook":
+        return generate_monetisation_playbook(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "information_security_policy":
+        return generate_information_security_policy(business, erp_system, modules, company, company_size, industry)
+    # ── Pillar 18: Compliance & Security ─────────────────────────────────────
+    elif doc_type == "compliance_assessment":
+        return generate_compliance_assessment(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "gdpr_dpia":
+        return generate_gdpr_dpia(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "soc2_readiness":
+        return generate_soc2_readiness(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "iso27001_mapping":
+        return generate_iso27001_mapping(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "pci_dss_review":
+        return generate_pci_dss_review(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "security_risk_register":
+        return generate_security_risk_register(business, erp_system, modules, company, company_size, industry)
+    # ── Pillar 6: Discovery & Strategy ───────────────────────────────────────
+    elif doc_type == "business_case":
+        return generate_business_case(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "vendor_evaluation":
+        return generate_vendor_evaluation(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "as_is_assessment":
+        return generate_as_is_assessment(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "to_be_process_design":
+        return generate_to_be_process_design(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "stakeholder_register":
+        return generate_stakeholder_register(business, erp_system, modules, company, company_size, industry)
+    # ── Pillar 7: Governance ──────────────────────────────────────────────────
+    elif doc_type == "project_management_plan":
+        return generate_project_management_plan(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "raid_log_plan":
+        return generate_raid_log_plan(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "risk_register_plan":
+        return generate_risk_register_plan(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "steering_committee_pack":
+        return generate_steering_committee_pack(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "status_report_template":
+        return generate_status_report_template(business, erp_system, modules, company, company_size, industry)
+    # ── Pillar 8: Design ──────────────────────────────────────────────────────
+    elif doc_type == "solution_architecture":
+        return generate_solution_architecture(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "integration_design":
+        return generate_integration_design(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "data_architecture":
+        return generate_data_architecture(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "reporting_analytics_design":
+        return generate_reporting_analytics_design(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "security_architecture_design":
+        return generate_security_architecture_design(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "workflow_approval_design":
+        return generate_workflow_approval_design(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "third_party_integration_spec":
+        return generate_third_party_integration_spec(business, erp_system, modules, company, company_size, industry)
+    # ── Pillar 9: Build & Test ────────────────────────────────────────────────
+    elif doc_type == "ricef_specification":
+        return generate_ricef_specification(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "unit_test_plan":
+        return generate_unit_test_plan(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "master_test_strategy":
+        return generate_master_test_strategy(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "sit_plan":
+        return generate_sit_plan(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "sit_test_scripts":
+        return generate_sit_test_scripts(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "uat_test_plan":
+        return generate_uat_test_plan(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "performance_test_plan":
+        return generate_performance_test_plan(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "erp_test_automation":
+        return generate_test_automation_scripts(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "test_completion_report":
+        return generate_test_completion_report(business, erp_system, modules, company, company_size, industry)
+    # ── Pillar 10: Data Migration ─────────────────────────────────────────────
+    elif doc_type == "data_migration_strategy":
+        return generate_data_migration_strategy(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "data_cleansing_mapping":
+        return generate_data_cleansing_mapping(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "data_migration_runbook":
+        return generate_data_migration_runbook(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "data_migration_test_results":
+        return generate_data_migration_test_results(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "data_governance_policy":
+        return generate_data_governance_policy(business, erp_system, modules, company, company_size, industry)
+    # ── Pillar 11: Change & Training ──────────────────────────────────────────
+    elif doc_type == "org_change_impact":
+        return generate_org_change_impact(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "communication_plan":
+        return generate_communication_plan(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "training_needs_analysis":
+        return generate_training_needs_analysis(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "quick_reference_cards":
+        return generate_quick_reference_cards(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "super_user_guide":
+        return generate_super_user_guide(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "training_schedule":
+        return generate_training_schedule(business, erp_system, modules, company, company_size, industry)
+    # ── Pillar 12: Go-Live ────────────────────────────────────────────────────
+    elif doc_type == "cutover_plan":
+        return generate_cutover_plan(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "post_golive_support_model":
+        return generate_post_golive_support_model(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "operations_runbook":
+        return generate_operations_runbook(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "post_implementation_review":
+        return generate_post_implementation_review(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "benefits_realisation":
+        return generate_benefits_realisation(business, erp_system, modules, company, company_size, industry)
+    # ── Pillar 13: Commercial ─────────────────────────────────────────────────
+    elif doc_type == "statement_of_work":
+        return generate_statement_of_work(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "project_proposal":
+        return generate_project_proposal(business, erp_system, modules, company, company_size, industry)
+    # ── Pillar 14: Security & Continuity ─────────────────────────────────────
+    elif doc_type == "business_continuity_plan":
+        return generate_business_continuity_plan(business, erp_system, modules, company, company_size, industry)
+    elif doc_type == "disaster_recovery_plan":
+        return generate_disaster_recovery_plan(business, erp_system, modules, company, company_size, industry)
+    # ── Pillars 15/16: Module FRDs and FDDs ──────────────────────────────────
+    elif doc_type.startswith("frd_") and doc_type not in ("frd",) and doc_type in MODULE_DOC_MAP:
+        module_name = MODULE_DOC_MAP[doc_type]["module"]
+        return generate_module_frd(module_name, business, erp_system, modules, company, company_size, industry)
+    elif doc_type.startswith("fdd_") and doc_type not in ("fdd",) and doc_type in MODULE_DOC_MAP:
+        module_name = MODULE_DOC_MAP[doc_type]["module"]
+        return generate_module_fdd(module_name, business, erp_system, modules, company, company_size, industry)
     # project_plan and data_migration have no AI call — return empty sentinel
     return None
 
@@ -620,10 +1368,152 @@ def _build_file(doc_type: str, content: dict, erp_system: str, company: str,
         return create_generic_document(content, "D365_AI_Adoption_Plan", erp_system, company, project)
     elif doc_type == "d365_finance_blueprint":
         return create_generic_document(content, "D365_Finance_Blueprint", erp_system, company, project)
+    elif doc_type == "module_setup_config":
+        return create_generic_document(content, "Module_Setup_Config_Guide", erp_system, company, project)
+    elif doc_type == "monetisation_playbook":
+        return create_generic_document(content, "Monetisation_Playbook", erp_system, company, project)
+    elif doc_type == "information_security_policy":
+        return create_generic_document(content, "Information_Security_Policy_WISP", erp_system, company, project)
+    # ── Pillar 18: Compliance & Security ─────────────────────────────────────
+    elif doc_type == "compliance_assessment":
+        return create_generic_document(content, "Compliance_Assessment_Multi_Framework", erp_system, company, project)
+    elif doc_type == "gdpr_dpia":
+        return create_generic_document(content, "GDPR_Data_Protection_Impact_Assessment", erp_system, company, project)
+    elif doc_type == "soc2_readiness":
+        return create_generic_document(content, "SOC2_Type_II_Readiness_Report", erp_system, company, project)
+    elif doc_type == "iso27001_mapping":
+        return create_generic_document(content, "ISO27001_Controls_Mapping", erp_system, company, project)
+    elif doc_type == "pci_dss_review":
+        return create_generic_document(content, "PCI_DSS_v4_Scope_Compliance_Review", erp_system, company, project)
+    elif doc_type == "security_risk_register":
+        return create_generic_document(content, "ERP_Security_Risk_Register", erp_system, company, project)
+    # ── Pillar 6: Discovery & Strategy ───────────────────────────────────────
+    elif doc_type == "business_case":
+        return create_generic_document(content, "Business_Case", erp_system, company, project)
+    elif doc_type == "vendor_evaluation":
+        return create_generic_document(content, "Vendor_Evaluation_Report", erp_system, company, project)
+    elif doc_type == "as_is_assessment":
+        return create_generic_document(content, "As_Is_Assessment", erp_system, company, project)
+    elif doc_type == "to_be_process_design":
+        return create_generic_document(content, "To_Be_Process_Design", erp_system, company, project)
+    elif doc_type == "stakeholder_register":
+        return create_generic_document(content, "Stakeholder_Register", erp_system, company, project)
+    # ── Pillar 7: Governance ──────────────────────────────────────────────────
+    elif doc_type == "project_management_plan":
+        return create_generic_document(content, "Project_Management_Plan", erp_system, company, project)
+    elif doc_type == "raid_log_plan":
+        return create_generic_document(content, "RAID_Log_Framework", erp_system, company, project)
+    elif doc_type == "risk_register_plan":
+        return create_generic_document(content, "Risk_Register", erp_system, company, project)
+    elif doc_type == "steering_committee_pack":
+        return create_generic_document(content, "Steering_Committee_Pack", erp_system, company, project)
+    elif doc_type == "status_report_template":
+        return create_generic_document(content, "Project_Status_Report", erp_system, company, project)
+    # ── Pillar 8: Design ──────────────────────────────────────────────────────
+    elif doc_type == "solution_architecture":
+        return create_generic_document(content, "Solution_Architecture", erp_system, company, project)
+    elif doc_type == "integration_design":
+        return create_generic_document(content, "Integration_Design_Document", erp_system, company, project)
+    elif doc_type == "data_architecture":
+        return create_generic_document(content, "Data_Architecture_MDM", erp_system, company, project)
+    elif doc_type == "reporting_analytics_design":
+        return create_generic_document(content, "Reporting_Analytics_Design", erp_system, company, project)
+    elif doc_type == "security_architecture_design":
+        return create_generic_document(content, "Security_Architecture_Design", erp_system, company, project)
+    elif doc_type == "workflow_approval_design":
+        return create_generic_document(content, "Workflow_Approval_Design", erp_system, company, project)
+    elif doc_type == "third_party_integration_spec":
+        return create_generic_document(content, "Third_Party_Integration_Spec", erp_system, company, project)
+    # ── Pillar 9: Build & Test ────────────────────────────────────────────────
+    elif doc_type == "ricef_specification":
+        return create_generic_document(content, "RICEF_Specification", erp_system, company, project)
+    elif doc_type == "unit_test_plan":
+        return create_generic_document(content, "Unit_Test_Plan", erp_system, company, project)
+    elif doc_type == "master_test_strategy":
+        return create_generic_document(content, "Master_Test_Strategy", erp_system, company, project)
+    elif doc_type == "sit_plan":
+        return create_generic_document(content, "SIT_Plan", erp_system, company, project)
+    elif doc_type == "sit_test_scripts":
+        return create_generic_document(content, "SIT_Test_Scripts", erp_system, company, project)
+    elif doc_type == "uat_test_plan":
+        return create_generic_document(content, "UAT_Test_Plan", erp_system, company, project)
+    elif doc_type == "performance_test_plan":
+        return create_generic_document(content, "Performance_Test_Plan", erp_system, company, project)
+    elif doc_type == "erp_test_automation":
+        return create_generic_document(content, "ERP_Test_Automation_Scripts", erp_system, company, project)
+    elif doc_type == "test_completion_report":
+        return create_generic_document(content, "Test_Completion_Report", erp_system, company, project)
+    # ── Pillar 10: Data Migration ─────────────────────────────────────────────
+    elif doc_type == "data_migration_strategy":
+        return create_generic_document(content, "Data_Migration_Strategy", erp_system, company, project)
+    elif doc_type == "data_cleansing_mapping":
+        return create_generic_document(content, "Data_Cleansing_Mapping", erp_system, company, project)
+    elif doc_type == "data_migration_runbook":
+        return create_generic_document(content, "Data_Migration_Runbook", erp_system, company, project)
+    elif doc_type == "data_migration_test_results":
+        return create_generic_document(content, "Data_Migration_Test_Results", erp_system, company, project)
+    elif doc_type == "data_governance_policy":
+        return create_generic_document(content, "Data_Governance_Policy", erp_system, company, project)
+    # ── Pillar 11: Change & Training ──────────────────────────────────────────
+    elif doc_type == "org_change_impact":
+        return create_generic_document(content, "Org_Change_Impact_Assessment", erp_system, company, project)
+    elif doc_type == "communication_plan":
+        return create_generic_document(content, "Communication_Plan", erp_system, company, project)
+    elif doc_type == "training_needs_analysis":
+        return create_generic_document(content, "Training_Needs_Analysis", erp_system, company, project)
+    elif doc_type == "quick_reference_cards":
+        return create_generic_document(content, "Quick_Reference_Cards", erp_system, company, project)
+    elif doc_type == "super_user_guide":
+        return create_generic_document(content, "Super_User_Programme_Guide", erp_system, company, project)
+    elif doc_type == "training_schedule":
+        return create_generic_document(content, "Training_Delivery_Schedule", erp_system, company, project)
+    # ── Pillar 12: Go-Live ────────────────────────────────────────────────────
+    elif doc_type == "cutover_plan":
+        return create_generic_document(content, "Cutover_Plan", erp_system, company, project)
+    elif doc_type == "post_golive_support_model":
+        return create_generic_document(content, "Post_GoLive_Support_Model", erp_system, company, project)
+    elif doc_type == "operations_runbook":
+        return create_generic_document(content, "Operations_Runbook", erp_system, company, project)
+    elif doc_type == "post_implementation_review":
+        return create_generic_document(content, "Post_Implementation_Review", erp_system, company, project)
+    elif doc_type == "benefits_realisation":
+        return create_generic_document(content, "Benefits_Realisation_Plan", erp_system, company, project)
+    # ── Pillar 13: Commercial ─────────────────────────────────────────────────
+    elif doc_type == "statement_of_work":
+        return create_generic_document(content, "Statement_of_Work", erp_system, company, project)
+    elif doc_type == "project_proposal":
+        return create_generic_document(content, "Project_Proposal", erp_system, company, project)
+    # ── Pillar 14: Security & Continuity ─────────────────────────────────────
+    elif doc_type == "business_continuity_plan":
+        return create_generic_document(content, "Business_Continuity_Plan", erp_system, company, project)
+    elif doc_type == "disaster_recovery_plan":
+        return create_generic_document(content, "Disaster_Recovery_Plan", erp_system, company, project)
+    # ── Pillars 15/16: Module FRDs and FDDs ──────────────────────────────────
+    elif doc_type.startswith("frd_") and doc_type not in ("frd",) and doc_type in MODULE_DOC_MAP:
+        module_label = MODULE_DOC_MAP[doc_type]["module"].replace(" ", "_").replace("&", "and").replace("/", "_")
+        return create_frd_document(content, erp_system, company, project)
+    elif doc_type.startswith("fdd_") and doc_type not in ("fdd",) and doc_type in MODULE_DOC_MAP:
+        module_label = MODULE_DOC_MAP[doc_type]["module"].replace(" ", "_").replace("&", "and").replace("/", "_")
+        return create_fdd_document(content, erp_system, company, project)
+    # ── New Excel Workbooks ───────────────────────────────────────────────────
+    elif doc_type == "raid_log_xl":
+        return create_raid_log_workbook({}, erp_system, company, project)
+    elif doc_type == "risk_register_xl":
+        return create_risk_register_workbook({}, erp_system, company, project)
+    elif doc_type == "access_control_matrix":
+        return create_access_control_matrix({}, erp_system, company, project)
+    elif doc_type == "sit_scripts_xl":
+        return create_sit_scripts_workbook({}, erp_system, company, project)
+    elif doc_type == "defect_log_xl":
+        return create_defect_log_workbook({}, erp_system, company, project)
     return None
 
 
-_NO_AI_TYPES = {"project_plan", "data_migration"}
+_NO_AI_TYPES = {
+    "project_plan", "data_migration",
+    "raid_log_xl", "risk_register_xl", "access_control_matrix",
+    "sit_scripts_xl", "defect_log_xl",
+}
 _MAX_PARALLEL_WORKERS = 5
 
 

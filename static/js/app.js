@@ -340,15 +340,25 @@ async function startGeneration() {
   const industry = document.getElementById('industry').value;
   const process  = document.getElementById('business-process').value.trim();
 
+  // Collect compliance requirements
+  const complianceChecked = [...document.querySelectorAll('input[name="compliance"]:checked')].map(c => c.value);
+  const dataResidency    = document.getElementById('data-residency')?.value || '';
+  const auditRetention   = document.getElementById('audit-retention')?.value || '';
+  const complianceNotes  = document.getElementById('compliance-notes')?.value.trim() || '';
+
   const payload = {
-    erp_system:       state.selectedErp,
-    modules:          state.selectedModules,
-    document_types:   state.selectedDocTypes,
-    company_name:     company,
-    project_name:     project,
-    company_size:     size,
-    industry:         industry,
-    business_process: process,
+    erp_system:          state.selectedErp,
+    modules:             state.selectedModules,
+    document_types:      state.selectedDocTypes,
+    company_name:        company,
+    project_name:        project,
+    company_size:        size,
+    industry:            industry,
+    business_process:    process,
+    compliance_requirements: complianceChecked,
+    data_residency:      dataResidency,
+    audit_log_retention: auditRetention,
+    compliance_notes:    complianceNotes,
   };
 
   // Disable generate button, show progress
@@ -557,6 +567,26 @@ function resetForm() {
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+
+// ─── Compliance Panel ─────────────────────────────────────────────────────────
+
+function toggleCompliance() {
+  const panel = document.getElementById('compliance-panel');
+  const icon  = document.getElementById('compliance-toggle-icon');
+  if (!panel) return;
+  const isOpen = panel.style.display !== 'none';
+  panel.style.display = isOpen ? 'none' : 'block';
+  if (icon) icon.style.transform = isOpen ? '' : 'rotate(180deg)';
+}
+
+function updateComplianceChip(label) {
+  const cb = label.querySelector('input[type="checkbox"]');
+  if (!cb) return;
+  cb.checked = label.classList.contains('selected');
+  label.style.borderColor = cb.checked ? '#1A56DB' : '';
+  label.style.background  = cb.checked ? '#EFF6FF' : '';
+}
+
 
 // ─── Keyboard Shortcuts ────────────────────────────────────────────────────────
 document.addEventListener('keydown', e => {

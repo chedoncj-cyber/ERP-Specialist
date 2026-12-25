@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <linearGradient id="sysGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#E8600A"/>
+      <stop offset="100%" style="stop-color:#B84800"/>
+    </linearGradient>
+  </defs>
+  <rect width="200" height="200" rx="20" fill="url(#sysGrad)"/>
+  <!-- SYSPRO gear-like element -->
+  <circle cx="100" cy="82" r="44" fill="#ffffff" opacity="0.15"/>
+  <circle cx="100" cy="82" r="30" fill="#ffffff" opacity="0.15"/>
+  <circle cx="100" cy="82" r="14" fill="#ffffff" opacity="0.3"/>
+  <text x="100" y="98" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="22" fill="#ffffff" text-anchor="middle">SYS</text>
+  <rect x="28" y="130" width="144" height="4" rx="2" fill="#FFB27A"/>
+  <text x="100" y="164" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="30" fill="#ffffff" text-anchor="middle">SYSPRO</text>
+</svg>

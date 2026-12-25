@@ -15,18 +15,18 @@ from docx.oxml import OxmlElement
 import json
 
 
-# ─── Color Palette ────────────────────────────────────────────────────────────
+# ─── Color Palette — Govisk ExecCom FDD v1.0 exact ───────────────────────────
 COLORS = {
-    "dark_blue":    RGBColor(0x1F, 0x39, 0x64),   # #1F3964
-    "mid_blue":     RGBColor(0x2E, 0x75, 0xB6),   # #2E75B6
-    "light_blue":   RGBColor(0xDD, 0xEB, 0xF7),   # #DDEBF7
-    "orange":       RGBColor(0xFF, 0x92, 0x00),   # #FF9200
+    "dark_blue":    RGBColor(0x00, 0x46, 0x7F),   # #00467F — H1, table headers, cover title
+    "mid_blue":     RGBColor(0x00, 0x70, 0xC0),   # #0070C0 — H2, cover subtitle
+    "light_blue":   RGBColor(0xEB, 0xF3, 0xFB),   # #EBF3FB — alternating table row (odd)
+    "orange":       RGBColor(0xFF, 0x92, 0x00),   # #FF9200 — accent (warnings, highlights)
     "green":        RGBColor(0x37, 0x86, 0x3D),   # #37863D
     "light_green":  RGBColor(0xE2, 0xEF, 0xDA),   # #E2EFDA
     "red":          RGBColor(0xC0, 0x00, 0x00),   # #C00000
     "light_red":    RGBColor(0xFF, 0xC7, 0xCE),   # #FFC7CE
-    "grey":         RGBColor(0x40, 0x40, 0x40),   # #404040
-    "light_grey":   RGBColor(0xF2, 0xF2, 0xF2),   # #F2F2F2
+    "grey":         RGBColor(0x80, 0x80, 0x80),   # #808080 — footer, body metadata
+    "light_grey":   RGBColor(0xEB, 0xF3, 0xFB),   # #EBF3FB — same as light_blue for tables
     "white":        RGBColor(0xFF, 0xFF, 0xFF),
 }
 
@@ -54,180 +54,140 @@ def _set_cell_bg(cell, color):
 
 
 def _add_header_footer(doc: Document, project_name: str, doc_type: str, company: str):
-    """Add professional header and footer to all sections."""
+    """Add Govisk-style footer (empty header, single-line footer with page number)."""
     section = doc.sections[0]
 
-    # Header
+    # Header — empty (matches Govisk FDD which has no header content)
     header = section.header
     header.is_linked_to_previous = False
-    htable = header.add_table(1, 3, width=Inches(6.5))
-    htable.style = 'Table Grid'
-    htable.autofit = False
 
-    lc = htable.rows[0].cells[0]
-    mc = htable.rows[0].cells[1]
-    rc = htable.rows[0].cells[2]
-
-    lp = lc.paragraphs[0]
-    lp.alignment = WD_ALIGN_PARAGRAPH.LEFT
-    lr = lp.add_run(company)
-    lr.font.size = Pt(9)
-    lr.font.bold = True
-    lr.font.color.rgb = COLORS["dark_blue"]
-
-    mp = mc.paragraphs[0]
-    mp.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    mr = mp.add_run(doc_type)
-    mr.font.size = Pt(9)
-    mr.font.color.rgb = COLORS["grey"]
-
-    rp = rc.paragraphs[0]
-    rp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    rr = rp.add_run(f"CONFIDENTIAL")
-    rr.font.size = Pt(9)
-    rr.font.color.rgb = COLORS["red"]
-
-    for cell in htable.rows[0].cells:
-        _set_cell_bg(cell, COLORS["light_grey"])
-        for border_name in ['top', 'bottom', 'left', 'right']:
-            tc = cell._tc
-            tcPr = tc.get_or_add_tcPr()
-
-    # Footer
+    # Footer — "{company} {doc_type} v1.0  |  Page X of Y" in 9pt gray
     footer = section.footer
     footer.is_linked_to_previous = False
-    ftable = footer.add_table(1, 3, width=Inches(6.5))
+    fp = footer.paragraphs[0] if footer.paragraphs else footer.add_paragraph()
+    fp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    fp.clear()
 
-    flc = ftable.rows[0].cells[0]
-    fp = flc.paragraphs[0]
-    fp.alignment = WD_ALIGN_PARAGRAPH.LEFT
-    fr = fp.add_run(f"{project_name}")
-    fr.font.size = Pt(8)
-    fr.font.color.rgb = COLORS["grey"]
+    # "{company} {doc_type} v1.0  |  Page "
+    prefix_text = f"{company} {doc_type} v1.0  |  Page "
+    r1 = fp.add_run(prefix_text)
+    r1.font.size = Pt(9)
+    r1.font.color.rgb = COLORS["grey"]
 
-    fmc = ftable.rows[0].cells[1]
-    fmp = fmc.paragraphs[0]
-    fmp.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    fmr = fmp.add_run(f"Version 1.0 | {datetime.now().strftime('%B %Y')}")
-    fmr.font.size = Pt(8)
-    fmr.font.color.rgb = COLORS["grey"]
-
-    frc = ftable.rows[0].cells[2]
-    frp = frc.paragraphs[0]
-    frp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    fpp = frp.add_run("Page ")
-    fpp.font.size = Pt(8)
-    fpp.font.color.rgb = COLORS["grey"]
+    # PAGE field
     fld = OxmlElement('w:fldChar')
     fld.set(qn('w:fldCharType'), 'begin')
-    frp.runs[-1]._r.append(fld)
+    fp.runs[-1]._r.append(fld)
     instr = OxmlElement('w:instrText')
     instr.text = 'PAGE'
-    frp.runs[-1]._r.append(instr)
+    fp.runs[-1]._r.append(instr)
     fld2 = OxmlElement('w:fldChar')
     fld2.set(qn('w:fldCharType'), 'end')
-    frp.runs[-1]._r.append(fld2)
+    fp.runs[-1]._r.append(fld2)
+
+    # " of "
+    r2 = fp.add_run(" of ")
+    r2.font.size = Pt(9)
+    r2.font.color.rgb = COLORS["grey"]
+
+    # NUMPAGES field
+    fld3 = OxmlElement('w:fldChar')
+    fld3.set(qn('w:fldCharType'), 'begin')
+    fp.runs[-1]._r.append(fld3)
+    instr2 = OxmlElement('w:instrText')
+    instr2.text = 'NUMPAGES'
+    fp.runs[-1]._r.append(instr2)
+    fld4 = OxmlElement('w:fldChar')
+    fld4.set(qn('w:fldCharType'), 'end')
+    fp.runs[-1]._r.append(fld4)
 
 
 def _add_cover_page(doc: Document, title: str, subtitle: str, company: str,
                      erp_system: str, version: str = "1.0"):
-    """Add a professional cover page."""
-    # Title block
+    """Add cover page matching Govisk ExecCom FDD v1.0 layout exactly."""
+    # Company name — 24pt Bold #00467F (centered)
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p.space_before = Pt(72)
+    p.paragraph_format.space_before = Pt(72)
+    p.paragraph_format.space_after = Pt(6)
     run = p.add_run(company.upper())
-    run.font.size = Pt(18)
+    run.font.size = Pt(24)
     run.font.bold = True
     run.font.color.rgb = COLORS["dark_blue"]
 
+    # Document type — 18pt Bold #0070C0 (centered)
     p2 = doc.add_paragraph()
     p2.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r2 = p2.add_run(erp_system + " Implementation")
-    r2.font.size = Pt(14)
+    p2.paragraph_format.space_after = Pt(6)
+    r2 = p2.add_run(title)
+    r2.font.size = Pt(18)
+    r2.font.bold = True
     r2.font.color.rgb = COLORS["mid_blue"]
 
-    # Divider
-    p_div = doc.add_paragraph()
-    p_div.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_div.space_before = Pt(12)
-    p_div.space_after = Pt(12)
-    rdiv = p_div.add_run("─" * 60)
-    rdiv.font.color.rgb = COLORS["orange"]
-
-    # Main title
+    # ERP system + subtitle — 12pt normal
     p3 = doc.add_paragraph()
     p3.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r3 = p3.add_run(title)
-    r3.font.size = Pt(28)
-    r3.font.bold = True
-    r3.font.color.rgb = COLORS["dark_blue"]
+    p3.paragraph_format.space_after = Pt(24)
+    r3 = p3.add_run(subtitle)
+    r3.font.size = Pt(12)
+    r3.font.color.rgb = COLORS["grey"]
 
-    p4 = doc.add_paragraph()
-    p4.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r4 = p4.add_run(subtitle)
-    r4.font.size = Pt(14)
-    r4.font.color.rgb = COLORS["grey"]
-    r4.font.italic = True
-
-    # Metadata table
-    p_div2 = doc.add_paragraph()
-    p_div2.space_before = Pt(36)
-
-    meta_table = doc.add_table(4, 2)
-    meta_table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    # Metadata block — Bold label: Normal value (matches FDD cover)
     meta_data = [
-        ("Document Version:", version),
-        ("Date:", datetime.now().strftime("%B %d, %Y")),
-        ("Classification:", "CONFIDENTIAL"),
-        ("Status:", "DRAFT"),
+        ("Version: ",        version),
+        ("Date: ",           datetime.now().strftime("%d %B %Y")),
+        ("Author: ",         "ERP Specialist"),
+        ("Status: ",         "Draft for Review"),
+        ("Platform: ",       "Azure Container Apps (UK South)"),
+        ("Live URL: ",       "https://erp-specialist.mangosand-530f04fe.uksouth.azurecontainerapps.io/app"),
     ]
-    for i, (label, value) in enumerate(meta_data):
-        row = meta_table.rows[i]
-        lc, vc = row.cells[0], row.cells[1]
-        _set_cell_bg(lc, COLORS["dark_blue"])
-        lp = lc.paragraphs[0]
-        lr = lp.add_run(label)
-        lr.font.color.rgb = COLORS["white"]
-        lr.font.bold = True
-        lr.font.size = Pt(10)
-        lp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-
-        vp = vc.paragraphs[0]
-        vr = vp.add_run(value)
-        vr.font.size = Pt(10)
-        vp.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    for label, value in meta_data:
+        pm = doc.add_paragraph()
+        pm.alignment = WD_ALIGN_PARAGRAPH.LEFT
+        pm.paragraph_format.space_before = Pt(0)
+        pm.paragraph_format.space_after = Pt(2)
+        rl = pm.add_run(label)
+        rl.font.bold = True
+        rl.font.size = Pt(11)
+        rv = pm.add_run(value)
+        rv.font.size = Pt(11)
 
     doc.add_page_break()
 
 
 def _h1(doc: Document, text: str):
-    """Add a Heading 1 style paragraph."""
-    p = doc.add_heading(text, level=1)
-    run = p.runs[0] if p.runs else p.add_run(text)
-    run.font.color.rgb = COLORS["dark_blue"]
-    run.font.size = Pt(16)
+    """Heading 1 — 14pt Bold #00467F (Govisk FDD standard)."""
+    p = doc.add_paragraph()
     p.paragraph_format.space_before = Pt(18)
     p.paragraph_format.space_after = Pt(6)
+    run = p.add_run(text)
+    run.font.size = Pt(14)
+    run.font.bold = True
+    run.font.color.rgb = COLORS["dark_blue"]
     return p
 
 
 def _h2(doc: Document, text: str):
-    p = doc.add_heading(text, level=2)
-    run = p.runs[0] if p.runs else p.add_run(text)
-    run.font.color.rgb = COLORS["mid_blue"]
-    run.font.size = Pt(13)
+    """Heading 2 — 12pt Bold #0070C0 (Govisk FDD standard)."""
+    p = doc.add_paragraph()
     p.paragraph_format.space_before = Pt(12)
     p.paragraph_format.space_after = Pt(4)
+    run = p.add_run(text)
+    run.font.size = Pt(12)
+    run.font.bold = True
+    run.font.color.rgb = COLORS["mid_blue"]
     return p
 
 
 def _h3(doc: Document, text: str):
-    p = doc.add_heading(text, level=3)
-    run = p.runs[0] if p.runs else p.add_run(text)
-    run.font.color.rgb = COLORS["grey"]
+    """Heading 3 — 11pt Bold gray."""
+    p = doc.add_paragraph()
+    p.paragraph_format.space_before = Pt(8)
+    p.paragraph_format.space_after = Pt(2)
+    run = p.add_run(text)
     run.font.size = Pt(11)
     run.font.bold = True
+    run.font.color.rgb = COLORS["grey"]
     return p
 
 
@@ -353,12 +313,12 @@ def create_frd_document(content: dict, erp_system: str, company_name: str,
 
     # Page setup
     section = doc.sections[0]
-    section.page_width = Inches(8.5)
-    section.page_height = Inches(11)
-    section.left_margin = Inches(1)
-    section.right_margin = Inches(1)
-    section.top_margin = Inches(1)
-    section.bottom_margin = Inches(1)
+    section.page_width = Cm(21.59)
+    section.page_height = Cm(27.94)
+    section.left_margin = Cm(3.05)
+    section.right_margin = Cm(3.05)
+    section.top_margin = Cm(2.54)
+    section.bottom_margin = Cm(2.54)
 
     sections = content.get("sections", {})
     doc_title = content.get("document_title", "Functional Requirements Document")
@@ -414,7 +374,7 @@ def create_frd_document(content: dict, erp_system: str, company_name: str,
             r.font.size = Pt(10)
         for idx, s in enumerate(stakeholders):
             row = sh_table.add_row()
-            bg = COLORS["light_grey"] if idx % 2 == 0 else COLORS["white"]
+            bg = COLORS["light_blue"] if idx % 2 == 0 else COLORS["white"]
             for j, key in enumerate(["role", "department", "responsibility"]):
                 c = row.cells[j]
                 _set_cell_bg(c, bg)
@@ -450,7 +410,7 @@ def create_frd_document(content: dict, erp_system: str, company_name: str,
             p.runs[0].font.size = Pt(9)
         for idx, rpt in enumerate(reports):
             row = rt.add_row()
-            bg = COLORS["light_grey"] if idx % 2 == 0 else COLORS["white"]
+            bg = COLORS["light_blue"] if idx % 2 == 0 else COLORS["white"]
             for j, key in enumerate(["report_name", "module", "description", "frequency", "type"]):
                 c = row.cells[j]
                 _set_cell_bg(c, bg)
@@ -473,7 +433,7 @@ def create_frd_document(content: dict, erp_system: str, company_name: str,
             p.runs[0].font.size = Pt(9)
         for idx, intg in enumerate(integrations):
             row = it.add_row()
-            bg = COLORS["light_grey"] if idx % 2 == 0 else COLORS["white"]
+            bg = COLORS["light_blue"] if idx % 2 == 0 else COLORS["white"]
             for j, key in enumerate(["integration_name", "source_system", "target_system", "frequency", "direction"]):
                 c = row.cells[j]
                 _set_cell_bg(c, bg)
@@ -496,7 +456,7 @@ def create_frd_document(content: dict, erp_system: str, company_name: str,
             p.runs[0].font.size = Pt(9)
         for idx, d in enumerate(dm):
             row = dmt.add_row()
-            bg = COLORS["light_grey"] if idx % 2 == 0 else COLORS["white"]
+            bg = COLORS["light_blue"] if idx % 2 == 0 else COLORS["white"]
             for j, key in enumerate(["object", "source", "volume_estimate", "notes"]):
                 c = row.cells[j]
                 _set_cell_bg(c, bg)
@@ -556,12 +516,12 @@ def create_fdd_document(content: dict, erp_system: str, company_name: str,
     """Create a Word FDD document."""
     doc = Document()
     section = doc.sections[0]
-    section.page_width = Inches(8.5)
-    section.page_height = Inches(11)
-    section.left_margin = Inches(1)
-    section.right_margin = Inches(1)
-    section.top_margin = Inches(1)
-    section.bottom_margin = Inches(1)
+    section.page_width = Cm(21.59)
+    section.page_height = Cm(27.94)
+    section.left_margin = Cm(3.05)
+    section.right_margin = Cm(3.05)
+    section.top_margin = Cm(2.54)
+    section.bottom_margin = Cm(2.54)
 
     sections = content.get("sections", {})
     doc_title = content.get("document_title", "Functional Design Document")
@@ -623,7 +583,7 @@ def create_fdd_document(content: dict, erp_system: str, company_name: str,
             p.runs[0].font.size = Pt(9)
         for idx, cfg in enumerate(configs):
             row = ct.add_row()
-            bg = COLORS["light_grey"] if idx % 2 == 0 else COLORS["white"]
+            bg = COLORS["light_blue"] if idx % 2 == 0 else COLORS["white"]
             for j, key in enumerate(["module", "area", "setting", "value"]):
                 c = row.cells[j]
                 _set_cell_bg(c, bg)
@@ -725,7 +685,7 @@ def create_fdd_document(content: dict, erp_system: str, company_name: str,
             p.runs[0].font.size = Pt(9)
         for idx, role in enumerate(roles):
             row = rt.add_row()
-            bg = COLORS["light_grey"] if idx % 2 == 0 else COLORS["white"]
+            bg = COLORS["light_blue"] if idx % 2 == 0 else COLORS["white"]
             mods = role.get("modules", [])
             if isinstance(mods, list):
                 mods_str = ", ".join(mods)
@@ -767,12 +727,12 @@ def create_training_manual(content: dict, erp_system: str, company_name: str,
     """Create a Word Training Manual."""
     doc = Document()
     section = doc.sections[0]
-    section.page_width = Inches(8.5)
-    section.page_height = Inches(11)
-    section.left_margin = Inches(1)
-    section.right_margin = Inches(1)
-    section.top_margin = Inches(1)
-    section.bottom_margin = Inches(1)
+    section.page_width = Cm(21.59)
+    section.page_height = Cm(27.94)
+    section.left_margin = Cm(3.05)
+    section.right_margin = Cm(3.05)
+    section.top_margin = Cm(2.54)
+    section.bottom_margin = Cm(2.54)
 
     doc_title = content.get("document_title", f"{audience} Training Manual")
     _add_cover_page(doc, doc_title, erp_system + " Training", company_name, erp_system)
@@ -866,7 +826,7 @@ def create_training_manual(content: dict, erp_system: str, company_name: str,
             p.runs[0].font.size = Pt(9)
         for idx, item in enumerate(qrg):
             row = qt.add_row()
-            bg = COLORS["light_grey"] if idx % 2 == 0 else COLORS["white"]
+            bg = COLORS["light_blue"] if idx % 2 == 0 else COLORS["white"]
             for j, key in enumerate(["task", "menu_path", "shortcut", "notes"]):
                 c = row.cells[j]
                 _set_cell_bg(c, bg)
@@ -899,12 +859,12 @@ def create_project_charter(content: dict, erp_system: str, company_name: str,
     """Create a Word Project Charter document."""
     doc = Document()
     section = doc.sections[0]
-    section.page_width = Inches(8.5)
-    section.page_height = Inches(11)
-    section.left_margin = Inches(1)
-    section.right_margin = Inches(1)
-    section.top_margin = Inches(1)
-    section.bottom_margin = Inches(1)
+    section.page_width = Cm(21.59)
+    section.page_height = Cm(27.94)
+    section.left_margin = Cm(3.05)
+    section.right_margin = Cm(3.05)
+    section.top_margin = Cm(2.54)
+    section.bottom_margin = Cm(2.54)
 
     doc_title = content.get("document_title", "Project Charter")
     _add_cover_page(doc, doc_title, erp_system + " Implementation", company_name, erp_system)
@@ -954,7 +914,7 @@ def create_project_charter(content: dict, erp_system: str, company_name: str,
             p.runs[0].font.bold = True
         for idx, ph in enumerate(phases):
             row = pt.add_row()
-            bg = COLORS["light_grey"] if idx % 2 == 0 else COLORS["white"]
+            bg = COLORS["light_blue"] if idx % 2 == 0 else COLORS["white"]
             ms = ph.get("key_milestones",[])
             ms_str = "\n".join(ms) if isinstance(ms, list) else str(ms)
             for j, (key, val) in enumerate([("phase", ph.get("phase","")),
@@ -979,7 +939,7 @@ def create_project_charter(content: dict, erp_system: str, company_name: str,
             p.runs[0].font.bold = True
         for idx, member in enumerate(team):
             row = tt.add_row()
-            bg = COLORS["light_grey"] if idx % 2 == 0 else COLORS["white"]
+            bg = COLORS["light_blue"] if idx % 2 == 0 else COLORS["white"]
             for j, key in enumerate(["role","name","responsibility","time_commitment"]):
                 c = row.cells[j]
                 _set_cell_bg(c, bg)
@@ -1040,17 +1000,136 @@ def create_project_charter(content: dict, erp_system: str, company_name: str,
     return filename
 
 
+def create_migration_document(content: dict, doc_type: str, from_erp: str, to_erp: str,
+                               modules: list, company_name: str, project_name: str) -> str:
+    """Create a branded Word document for an ERP-to-ERP migration document type."""
+    from tools.migration_generators import MIGRATION_DOCUMENT_TYPES
+    doc_meta = MIGRATION_DOCUMENT_TYPES.get(doc_type, {})
+    doc_title = doc_meta.get("name", doc_type.replace("_", " ").title())
+
+    doc = Document()
+    section = doc.sections[0]
+    section.page_width = Cm(21.59)
+    section.page_height = Cm(27.94)
+    section.left_margin = Cm(3.05)
+    section.right_margin = Cm(3.05)
+    section.top_margin = Cm(2.54)
+    section.bottom_margin = Cm(2.54)
+
+    # Migration-specific cover page
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_before = Pt(60)
+    p.paragraph_format.space_after = Pt(6)
+    run = p.add_run(company_name.upper())
+    run.font.size = Pt(24)
+    run.font.bold = True
+    run.font.color.rgb = COLORS["dark_blue"]
+
+    p2 = doc.add_paragraph()
+    p2.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p2.paragraph_format.space_after = Pt(6)
+    r2 = p2.add_run(doc_title)
+    r2.font.size = Pt(18)
+    r2.font.bold = True
+    r2.font.color.rgb = COLORS["mid_blue"]
+
+    p3 = doc.add_paragraph()
+    p3.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p3.paragraph_format.space_after = Pt(6)
+    r3 = p3.add_run(f"ERP Migration: {from_erp}  →  {to_erp}")
+    r3.font.size = Pt(13)
+    r3.font.bold = True
+    r3.font.color.rgb = COLORS["orange"]
+
+    p4 = doc.add_paragraph()
+    p4.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p4.paragraph_format.space_after = Pt(20)
+    r4 = p4.add_run(f"Modules in Scope: {', '.join(modules[:6])}{'...' if len(modules) > 6 else ''}")
+    r4.font.size = Pt(10)
+    r4.font.color.rgb = COLORS["grey"]
+
+    meta_data = [
+        ("Version: ",       "1.0"),
+        ("Date: ",          datetime.now().strftime("%d %B %Y")),
+        ("Author: ",        "ERP Specialist"),
+        ("Status: ",        "Draft for Review"),
+        ("Migration Path: ", f"{from_erp} → {to_erp}"),
+        ("Modules: ",       f"{len(modules)} in scope"),
+    ]
+    for label, value in meta_data:
+        pm = doc.add_paragraph()
+        pm.alignment = WD_ALIGN_PARAGRAPH.LEFT
+        pm.paragraph_format.space_before = Pt(0)
+        pm.paragraph_format.space_after = Pt(2)
+        rl = pm.add_run(label)
+        rl.font.bold = True
+        rl.font.size = Pt(11)
+        rv = pm.add_run(value)
+        rv.font.size = Pt(11)
+
+    doc.add_page_break()
+    _add_header_footer(doc, project_name, doc_title, company_name)
+    _add_revision_table(doc)
+
+    def render_value(val, depth=0):
+        if isinstance(val, str):
+            _body(doc, val)
+        elif isinstance(val, list):
+            for item in val:
+                if isinstance(item, dict):
+                    render_dict(item, depth + 1)
+                else:
+                    _bullet(doc, str(item), depth)
+        elif isinstance(val, dict):
+            render_dict(val, depth)
+
+    def render_dict(d: dict, depth=0):
+        for key, val in d.items():
+            label = key.replace("_", " ").title()
+            if depth == 0:
+                _h2(doc, label)
+            elif depth == 1:
+                _h3(doc, label)
+            else:
+                p = doc.add_paragraph()
+                run = p.add_run(label + ": ")
+                run.font.bold = True
+                run.font.size = Pt(10)
+            render_value(val, depth)
+
+    skip_keys = {"document_title", "doc_type", "document_purpose"}
+    for i, (key, val) in enumerate(content.items()):
+        if key in skip_keys:
+            if key == "document_purpose" and isinstance(val, str):
+                _body(doc, val)
+            continue
+        label = key.replace("_", " ").title()
+        _h1(doc, f"{i+1}. {label}")
+        render_value(val)
+
+    OUTPUT_DIR.mkdir(exist_ok=True)
+    safe_from = from_erp.replace(" ", "_").replace("/", "_").replace(".", "")[:20]
+    safe_to = to_erp.replace(" ", "_").replace("/", "_").replace(".", "")[:20]
+    safe_co = company_name.replace(" ", "_")[:20]
+    filename = (f"Migration_{doc_type}_{safe_from}_to_{safe_to}_{safe_co}_"
+                f"{datetime.now().strftime('%Y%m%d_%H%M%S')}.docx")
+    filepath = OUTPUT_DIR / filename
+    doc.save(str(filepath))
+    return filename
+
+
 def create_generic_document(content: dict, doc_type: str, erp_system: str,
                              company_name: str, project_name: str) -> str:
     """Generic Word document creator for Config Guide, Tech Spec, Gap Analysis, UAT Scripts, etc."""
     doc = Document()
     section = doc.sections[0]
-    section.page_width = Inches(8.5)
-    section.page_height = Inches(11)
-    section.left_margin = Inches(1)
-    section.right_margin = Inches(1)
-    section.top_margin = Inches(1)
-    section.bottom_margin = Inches(1)
+    section.page_width = Cm(21.59)
+    section.page_height = Cm(27.94)
+    section.left_margin = Cm(3.05)
+    section.right_margin = Cm(3.05)
+    section.top_margin = Cm(2.54)
+    section.bottom_margin = Cm(2.54)
 
     doc_title = content.get("document_title", doc_type)
     _add_cover_page(doc, doc_title, erp_system + " Implementation", company_name, erp_system)
