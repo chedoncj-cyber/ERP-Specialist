@@ -873,3 +873,58 @@ body.dark-mode .doc-type-card { background:var(--bg-card); border-color:var(--bo
 /* 9. NEURAL CANVAS */
 #neural-canvas { position:absolute; inset:0; pointer-events:none; opacity:.35; border-radius:var(--r-lg); }
 .progress-section { position:relative; overflow:hidden; }
+
+/* ─── VIDEO BACKGROUNDS ─────────────────────────────────── */
+.bg-video {
+  position: fixed; inset: 0; z-index: -2;
+  width: 100%; height: 100%;
+  object-fit: cover; pointer-events: none;
+  transition: opacity .7s ease;
+}
+/* Light mode: topdown video at low opacity */
+#bg-light  { opacity: .10; }
+#bg-dark   { opacity: 0; }
+/* Dark mode: swap */
+body.dark-mode #bg-light { opacity: 0; }
+body.dark-mode #bg-dark  { opacity: .22; }
+
+/* Make sidebar slightly more opaque so it stays readable over video */
+body.dark-mode .sidebar  { background: rgba(15,25,35,.97); }
+.sidebar { background: rgba(15,25,35,.98); }
+
+/* ─── MATRIX HEADER VIDEO ───────────────────────────────── */
+.matrix-video {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover; z-index: 0;
+  opacity: .45; border-radius: var(--r-lg);
+  pointer-events: none;
+}
+/* Ensure content above video */
+.matrix-header .matrix-eye,
+.matrix-header .matrix-body { position: relative; z-index: 1; }
+/* Darken video overlay so text stays readable */
+.matrix-header::before { z-index: 0; }
+.matrix-header::after  { z-index: 0; }
+
+/* ─── ERP CARD HOVER VIDEO ──────────────────────────────── */
+.erp-card {
+  /* overflow hidden so video clips to card shape */
+  overflow: visible;
+}
+/* Selected card gets glowing animated border */
+.erp-card.selected {
+  animation: cardVideoBorder 2.5s linear infinite;
+}
+@keyframes cardVideoBorder {
+  0%,100% {
+    box-shadow: 0 0 0 2px var(--erp-glow,var(--blue)),
+                0 0 20px color-mix(in srgb,var(--erp-glow,var(--blue)) 50%,transparent),
+                0 0 40px color-mix(in srgb,var(--erp-glow,var(--blue)) 25%,transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 3px var(--erp-glow,var(--blue)),
+                0 0 32px color-mix(in srgb,var(--erp-glow,var(--blue)) 70%,transparent),
+                0 0 60px color-mix(in srgb,var(--erp-glow,var(--blue)) 40%,transparent);
+  }
+}

@@ -643,6 +643,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const btn = document.getElementById('dark-mode-btn');
     if (btn) btn.textContent = '☀️ Light';
   }
+  updateBgVideos();
 
   // Initial stagger on ERP cards
   staggerCards('#erp-grid .erp-card');
@@ -841,6 +842,88 @@ async function startGeneration() {
   } catch (err) {
     hideGenOverlay(); stopNeuralCanvas(); showGenerationError('Network error: ' + err.message);
   }
+}
+
+// ─── VIDEO BACKGROUNDS + CARD HOVER ──────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  // Start background videos
+  ['bg-dark', 'bg-light'].forEach(id => {
+    const v = document.getElementById(id);
+    if (v) v.play().catch(() => {});
+  });
+
+  // Shared card-hover video
+  const cardVid = document.getElementById('card-video');
+  if (cardVid) {
+    // Pre-load
+    cardVid.load();
+
+    function attachCardVideo(card) {
+      card.addEventListener('mouseenter', () => {
+        const r = card.getBoundingClientRect();
+        // Slightly overflow for the "surrounding" look (+12px each side)
+        const pad = 10;
+        Object.assign(cardVid.style, {
+          left:   (r.left - pad) + 'px',
+          top:    (r.top - pad) + 'px',
+          width:  (r.width  + pad * 2) + 'px',
+          height: (r.height + pad * 2) + 'px',
+          opacity: '0.6',
+        });
+        cardVid.play().catch(() => {});
+      });
+
+      card.addEventListener('mouseleave', () => {
+        // Keep visible if card is selected, fade otherwise
+        if (!card.classList.contains('selected')) {
+          cardVid.style.opacity = '0';
+        }
+      });
+
+      card.addEventListener('click', () => {
+        // On select: position video on selected card and keep showing
+        setTimeout(() => {
+          if (card.classList.contains('selected')) {
+            const r = card.getBoundingClientRect();
+            const pad = 10;
+            Object.assign(cardVid.style, {
+              left:   (r.left - pad) + 'px',
+              top:    (r.top - pad) + 'px',
+              width:  (r.width  + pad * 2) + 'px',
+              height: (r.height + pad * 2) + 'px',
+              opacity: '0.5',
+            });
+            cardVid.play().catch(() => {});
+          } else {
+            cardVid.style.opacity = '0';
+          }
+        }, 50);
+      });
+    }
+
+    document.querySelectorAll('.erp-card').forEach(attachCardVideo);
+
+    // Hide card video on scroll (re-position would be needed)
+    window.addEventListener('scroll', () => { cardVid.style.opacity = '0'; }, { passive: true });
+  }
+});
+
+// Update background videos when dark mode changes
+function updateBgVideos() {
+  const dark = document.body.classList.contains('dark-mode');
+  const bgD  = document.getElementById('bg-dark');
+  const bgL  = document.getElementById('bg-light');
+  if (bgD) bgD.style.opacity = dark ? '0.22' : '0';
+  if (bgL) bgL.style.opacity = dark ? '0'    : '0.10';
+}
+
+// Override toggleDarkMode to also update videos
+function toggleDarkMode() {
+  const on = document.body.classList.toggle('dark-mode');
+  localStorage.setItem('erp-dark', on ? '1' : '0');
+  const btn = document.getElementById('dark-mode-btn');
+  if (btn) btn.textContent = on ? '☀️ Light' : '🌙 Dark';
+  updateBgVideos();
 }
 
 // ─── PATCH pollJobStatus ──────────────────────────────────────

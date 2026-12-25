@@ -95,6 +95,9 @@
 
   <!-- Matrix / God Eye Header — always shown -->
   <div class="matrix-header" id="matrix-header">
+    <video class="matrix-video" autoplay muted loop playsinline>
+      <source src="/static/videos/extreme_ma.mp4" type="video/mp4">
+    </video>
     <div class="matrix-eye">🌐</div>
     <div class="matrix-body">
       <div class="matrix-title">ERP Specialist</div>
@@ -898,6 +901,20 @@
 
 <!-- ═══ TOOLTIP OVERLAY ══════════════════════════════════════════════════════ -->
 <div class="tooltip" id="tooltip"></div>
+
+<!-- Fullscreen Background Videos -->
+<video id="bg-dark" class="bg-video" autoplay muted loop playsinline style="opacity:0">
+  <source src="/static/videos/underground.mp4" type="video/mp4">
+</video>
+<video id="bg-light" class="bg-video" autoplay muted loop playsinline style="opacity:0.1">
+  <source src="/static/videos/topdown.mp4" type="video/mp4">
+</video>
+
+<!-- Shared ERP card hover video -->
+<video id="card-video" muted loop playsinline
+  style="position:fixed;z-index:490;pointer-events:none;border-radius:12px;opacity:0;transition:opacity .22s ease;object-fit:cover;mix-blend-mode:overlay;border:2px solid rgba(255,255,255,.0)">
+  <source src="/static/videos/extreme_ma.mp4" type="video/mp4">
+</video>
 
 <!-- Dark Mode Toggle -->
 <button class="dark-toggle" id="dark-mode-btn" onclick="toggleDarkMode()">🌙 Dark</button>
