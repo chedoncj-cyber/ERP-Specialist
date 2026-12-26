@@ -33,23 +33,27 @@
 
     <div id="erp-sidebar-list" class="erp-list">
       {% for name, info in erp_systems.items() %}
-      <div class="erp-sidebar-item" data-erp="{{ name }}"
+      <div class="erp-sidebar-item" data-erp="{{ name }}" title="{{ name }}"
            onclick="selectErpFromSidebar('{{ name }}'); showErpInfoPanel('{{ name }}')">
         {% if info.get('logo') %}
-        <img src="{{ info['logo'] }}" alt="{{ name }}" class="erp-sidebar-logo-img" />
+        <img src="{{ info['logo'] }}" alt="{{ name }}" class="erp-sidebar-logo-img"
+             onerror="this.style.display='none';this.nextElementSibling.style.display='inline'" />
+        <span class="erp-sidebar-icon" style="display:none;font-size:18px;">{{ info.get('icon','🔵') }}</span>
         {% else %}
-        <span class="erp-sidebar-icon">{{ info.get('icon','🔵') }}</span>
+        <span class="erp-sidebar-icon" style="font-size:18px;">{{ info.get('icon','🔵') }}</span>
         {% endif %}
         <div class="erp-sidebar-info">
           <span class="erp-sidebar-name">{{ name }}</span>
           <span class="erp-sidebar-cat">{{ info.get('category','') }}</span>
         </div>
-        <span class="erp-sidebar-info-btn" title="Platform info">ℹ</span>
+        <span class="erp-sidebar-info-btn" title="View platform intelligence">ℹ</span>
       </div>
       {% endfor %}
       <!-- Other / Custom ERP in sidebar -->
-      <div class="erp-sidebar-item" data-erp="Other" onclick="selectErpFromSidebar('Other')">
-        <span class="erp-sidebar-icon">✏️</span>
+      <div class="erp-sidebar-item" data-erp="Other" title="Other / Custom ERP" onclick="selectErpFromSidebar('Other')">
+        <img src="/static/images/erp-logos/other.svg" alt="Other" class="erp-sidebar-logo-img"
+             onerror="this.style.display='none';this.nextElementSibling.style.display='inline'" />
+        <span class="erp-sidebar-icon" style="display:none;font-size:18px;">✏️</span>
         <div class="erp-sidebar-info">
           <span class="erp-sidebar-name">Other / Custom</span>
           <span class="erp-sidebar-cat">Any ERP Platform</span>
