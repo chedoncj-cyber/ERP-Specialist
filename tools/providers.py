@@ -1,7 +1,7 @@
 """
 Multi-provider AI router for the ERP Implementation Specialist App.
 
-Nine providers augment Claude for specialised tasks:
+Ten providers augment Claude for specialised tasks:
   Perplexity   — live web search, real-time ERP documentation
   Groq         — ultra-fast inference, error lookups
   Cerebras     — world's fastest LLM, rapid analysis
@@ -11,6 +11,7 @@ Nine providers augment Claude for specialised tasks:
   LLM7.io      — free model access, development fallback
   Cohere       — RAG-optimised, knowledge base augmentation
   Azure OpenAI — Microsoft Copilot backbone, D365-native AI connection
+  Colab GPU    — Local GPU inference via ngrok tunnel (custom/fine-tuned models)
 
 Task routing table:
   erp_research       → Perplexity
@@ -22,6 +23,13 @@ Task routing table:
   knowledge_search   → Cohere
   copilot_d365       → Azure OpenAI
   fallback           → LLM7.io
+  gpu_inference      → Colab GPU  (custom models, fine-tuned ERP docs, Data Caucus)
+
+To activate Colab GPU:
+  1. Start the vLLM server in your Colab notebook (see tools/colab_gpu_server.ipynb)
+  2. Copy the ngrok URL printed by the notebook
+  3. Add to .env:  COLAB_GPU_URL=https://xxxx.ngrok-free.app
+  4. The provider becomes live immediately — no restart needed
 """
 
 import os
@@ -147,6 +155,17 @@ PROVIDERS: dict[str, dict] = {
         "task":     "Grok-2 reasoning — 25 RPM free tier, strong on current events",
         "max_tokens": 8192,
     },
+    "colab_gpu": {
+        # base_url is read dynamically from COLAB_GPU_URL env var at call time
+        "base_url": None,
+        "env_key":  "COLAB_GPU_URL",          # the ngrok URL printed by the notebook
+        "api_key_default": "colab-local",     # vLLM/Ollama don't need a real key
+        "model":    "llama-3.1-8b-instruct",  # whatever model is loaded in Colab
+        "label":    "Colab GPU",
+        "task":     "Local GPU inference — custom/fine-tuned models, free tier, Data Caucus",
+        "max_tokens": 4096,
+        "colab": True,                        # flag for special call path below
+    },
 }
 
 TASK_ROUTING: dict[str, str] = {
@@ -159,6 +178,7 @@ TASK_ROUTING: dict[str, str] = {
     "knowledge_search": "cohere",
     "copilot_d365":     "azure_openai",
     "fallback":         "llm7",
+    "gpu_inference":    "colab_gpu",    # custom/fine-tuned model — ERP docs, Data Caucus
     # Caucus synthesis fallbacks
     "caucus_fallback1": "together",
     "caucus_fallback2": "sambanova",
@@ -183,7 +203,10 @@ def _get_key(provider: str) -> Optional[str]:
 
 
 def is_available(provider: str) -> bool:
-    """Return True if the provider has a usable API key."""
+    """Return True if the provider has a usable API key / URL."""
+    cfg = PROVIDERS.get(provider, {})
+    if cfg.get("colab"):
+        return bool(os.environ.get("COLAB_GPU_URL", "").strip())
     return bool(_get_key(provider))
 
 
@@ -241,7 +264,24 @@ def call(
     if "extra_headers" in cfg:
         client_kwargs["default_headers"] = cfg["extra_headers"]
 
-    if cfg.get("azure"):
+    if cfg.get("colab"):
+        # Colab GPU: URL is in COLAB_GPU_URL, auth secret in COLAB_GPU_SECRET
+        colab_url = os.environ.get("COLAB_GPU_URL", "").strip().rstrip("/")
+        colab_secret = os.environ.get("COLAB_GPU_SECRET", "").strip()
+        if not colab_url:
+            raise RuntimeError(
+                "COLAB_GPU_URL not set in .env — start the Colab notebook and paste the ngrok URL"
+            )
+        client_kwargs["default_headers"] = {
+            "Authorization": f"Bearer {colab_secret or api_key}"
+        }
+        client = _OpenAI(
+            api_key=colab_secret or "colab-local",
+            base_url=f"{colab_url}/v1",
+            **client_kwargs,
+        )
+        params_model = cfg["model"]
+    elif cfg.get("azure"):
         endpoint = os.environ.get("AZURE_OPENAI_ENDPOINT", "").strip()
         api_version = os.environ.get("AZURE_OPENAI_API_VERSION", "2025-01-01-preview").strip()
         if not endpoint:
