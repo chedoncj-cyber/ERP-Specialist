@@ -83,7 +83,9 @@ jobs:
               "NEWSDATA_API_KEY=${{ secrets.NEWSDATA_API_KEY }}" \
               "AZURE_OPENAI_API_KEY=${{ secrets.AZURE_OPENAI_API_KEY }}" \
               "AZURE_OPENAI_ENDPOINT=${{ secrets.AZURE_OPENAI_ENDPOINT }}" \
-              "AZURE_OPENAI_DEPLOYMENT=${{ secrets.AZURE_OPENAI_DEPLOYMENT }}"
+              "AZURE_OPENAI_DEPLOYMENT=${{ secrets.AZURE_OPENAI_DEPLOYMENT }}" \
+              "COLAB_GPU_URL=${{ secrets.COLAB_GPU_URL }}" \
+              "COLAB_GPU_SECRET=${{ secrets.COLAB_GPU_SECRET }}"
 
       - name: Health check
         run: |
