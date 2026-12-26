@@ -126,6 +126,128 @@ const ERP_INTEL_APP = {
       { name: "Human Capital Management", desc: "HR, payroll, time & attendance, project resource management" }
     ],
     ai: { brand: "🤖 IFS.ai", caps: ["IFS.ai — embedded AI across EAM, FSM & manufacturing","Predictive maintenance from IoT & sensor data","AI-powered field service scheduling optimisation","Intelligent demand forecasting for supply chain","Document understanding & automated data extraction","AI-driven quality inspection & anomaly detection"] }
+  },
+
+  /* ── Additional ERP platforms ─────────────────────────────────────────── */
+
+  "SAP S/4HANA": {
+    framework: "RISE with SAP / Clean Core Methodology", color: "#1A3C5A",
+    pillars: [
+      { name: "Finance", desc: "Financial accounting (FI), controlling (CO), treasury, group reporting, revenue recognition, GRC" },
+      { name: "Procurement & Sourcing", desc: "Strategic sourcing, operational procurement, supplier management, Ariba integration" },
+      { name: "Supply Chain Management", desc: "Materials management, extended warehouse, transportation, demand planning (IBP)" },
+      { name: "Manufacturing & Quality", desc: "Production planning, MRP, discrete & process manufacturing, plant maintenance, QM" },
+      { name: "Human Resources", desc: "Core HR, payroll, talent management via SAP SuccessFactors integration" }
+    ],
+    ai: { brand: "🤖 SAP Joule", caps: ["SAP Joule — generative AI copilot across S/4HANA and SuccessFactors","Natural language queries via SAP Business Technology Platform (BTP)","Predictive analytics on HANA in-memory engine","Intelligent document processing & OCR for invoices","AI-driven cash flow forecasting & payment prediction","Process automation via SAP Build Process Automation","Skills-based talent matching in SuccessFactors","Anomaly detection for procurement & financial transactions"] }
+  },
+
+  "Unit4 ERP": {
+    framework: "People-Centric ERP — Four Pillars", color: "#7B3FBE",
+    pillars: [
+      { name: "Financial Management", desc: "Multi-entity accounting, AP/AR, cash management, revenue recognition, grant accounting" },
+      { name: "Human Capital Management", desc: "Core HR, payroll, benefits, time & attendance, expense management" },
+      { name: "Project Management", desc: "Project costing, resourcing, billing, earned value management (ideal for professional services)" },
+      { name: "Planning & Budgeting", desc: "Collaborative budgeting, forecasting, scenario modelling, workforce planning" }
+    ],
+    ai: { brand: "🤖 Unit4 AI-Powered ERP (Mike)", caps: ["Mike — Unit4's AI digital assistant for HR & Finance queries","Automated data entry and form population across modules","Intelligent expense scanning and coding","AI-driven workload forecasting for resource planning","Predictive financial analytics and period-close assistance","Smart self-service HR for leave requests, payslips, timesheets"] }
+  },
+
+  "Acumatica": {
+    framework: "Cloud ERP Platform — Six Pillars", color: "#0066CC",
+    pillars: [
+      { name: "Financial Management", desc: "GL, AP/AR, cash management, fixed assets, payroll, multi-currency" },
+      { name: "Distribution", desc: "Inventory, order management, purchasing, warehouse, demand forecasting" },
+      { name: "Manufacturing", desc: "BOM, MRP, production orders, job costing, engineering change control" },
+      { name: "Construction", desc: "Job cost accounting, project management, subcontracts, compliance, payroll" },
+      { name: "Retail Commerce", desc: "Omnichannel order management, B2B/B2C e-commerce, POS, returns" },
+      { name: "Field Service", desc: "Work orders, service contracts, dispatch, mobile technicians, inventory" }
+    ],
+    ai: { brand: "🤖 Acumatica AI & Machine Learning", caps: ["AI-powered AP automation with OCR invoice capture","Machine learning anomaly detection in financial transactions","Intelligent demand forecasting for distribution and retail","AI-assisted project budget variance detection","Smart document recognition across purchasing and sales","Acumatica Marketplace connectors with AI-enhanced integrations"] }
+  },
+
+  "SYSPRO": {
+    framework: "Manufacturing-Focused ERP — Four Pillars", color: "#E8792A",
+    pillars: [
+      { name: "Finance & Accounting", desc: "GL, AP/AR, cash management, multi-currency, project accounting, cost accounting" },
+      { name: "Manufacturing Operations", desc: "BOM, WIP, MRP/demand forecasting, factory scheduling, quality control, lot traceability" },
+      { name: "Supply Chain & Distribution", desc: "Inventory, purchase orders, sales orders, returns, warehouse management" },
+      { name: "Analytics & Reporting", desc: "SYSPRO Avanti dashboards, embedded BI, operational KPIs, SYSPRO Analytics connector" }
+    ],
+    ai: { brand: "🤖 SYSPRO AI & Analytics", caps: ["AI-driven demand forecasting and replenishment recommendations","Machine learning for predictive quality control in manufacturing","SYSPRO Espresso — mobile AI-assisted shop floor access","Intelligent supplier scoring and procurement analytics","Anomaly detection for production variance and scrap","Automated lot traceability and regulatory compliance monitoring"] }
+  },
+
+  "Odoo": {
+    framework: "Modular Open-Source ERP — Six Pillars", color: "#714B67",
+    pillars: [
+      { name: "Accounting & Finance", desc: "Invoicing, AP/AR, bank reconciliation, expenses, revenue recognition, multi-currency" },
+      { name: "Sales & CRM", desc: "Leads, pipeline, CPQ, subscriptions, customer portal, e-signatures" },
+      { name: "Inventory & Logistics", desc: "Multi-warehouse, lot/serial tracking, barcode scanning, routes, shipping integrations" },
+      { name: "Manufacturing", desc: "BOM, work orders, MRP, maintenance, quality checks, batch production" },
+      { name: "Human Resources", desc: "Recruitment, timesheets, leave, payroll, appraisals, expenses" },
+      { name: "Marketing & Website", desc: "Email campaigns, website builder, e-commerce, SEO, marketing automation" }
+    ],
+    ai: { brand: "🤖 Odoo AI (Zia + ML Models)", caps: ["AI email assistant for auto-drafting communications","Barcode recognition and intelligent product matching","ML-powered lead scoring and next-best-action in CRM","AI-driven inventory forecasting and reorder automation","Invoice digitisation with OCR recognition","Smart chatbot for customer self-service on website & portal"] }
+  },
+
+  "Oracle JD Edwards EnterpriseOne": {
+    framework: "Oracle JDE EnterpriseOne — Six Pillars", color: "#C74634",
+    pillars: [
+      { name: "Financial Management", desc: "General accounting, AP/AR, fixed assets, cost accounting, job costing, cash management" },
+      { name: "Manufacturing & Engineering", desc: "Discrete & repetitive manufacturing, BOM, routing, MRP, engineering change management" },
+      { name: "Supply Chain & Logistics", desc: "Inventory, procurement, sales order management, transportation, warehouse management" },
+      { name: "Plant & Equipment", desc: "Plant maintenance, Enterprise Asset Management (EAM), capital asset management" },
+      { name: "Human Capital Management", desc: "HR, payroll, time & labour, benefits, talent management" },
+      { name: "Real Estate & Construction", desc: "Property management, construction management, lease administration" }
+    ],
+    ai: { brand: "🤖 Oracle AI & IoT for JDE", caps: ["Oracle AI-driven demand sensing and supply chain optimization","IoT integration for real-time shop floor and asset monitoring","Predictive maintenance from equipment sensor data","AI-assisted financial analytics via Oracle Analytics Cloud","Machine learning anomaly detection for procurement fraud","Intelligent reporting via Oracle Business Intelligence (OBI)"] }
+  },
+
+  "Oracle PeopleSoft": {
+    framework: "Oracle PeopleSoft — Five Pillars", color: "#C74634",
+    pillars: [
+      { name: "Financial Management", desc: "GL, AP/AR, asset management, cash & treasury, grants management, project costing" },
+      { name: "HR & Talent", desc: "Core HCM, payroll, benefits, talent acquisition, learning management, workforce planning" },
+      { name: "Campus Solutions", desc: "Student records, admissions, financial aid, academic advising (Higher Education)" },
+      { name: "Procurement", desc: "eProcurement, strategic sourcing, supplier contracts, services procurement" },
+      { name: "Analytics & Intelligence", desc: "PeopleSoft Analytics, Kibana dashboards, Elasticsearch, delivered BI metrics" }
+    ],
+    ai: { brand: "🤖 Oracle AI for PeopleSoft", caps: ["AI-powered skills intelligence and talent marketplace","Machine learning for workforce attrition prediction","Intelligent skills-to-job matching in talent acquisition","AI-assisted payroll anomaly detection and compliance","Smart chatbot via PeopleSoft Fluid UX self-service","Oracle Analytics Cloud integration for ML-powered HR insights"] }
+  },
+
+  "SAP Business One": {
+    framework: "SAP Business One — Four Pillars", color: "#1A3C5A",
+    pillars: [
+      { name: "Finance & Banking", desc: "Accounting, AP/AR, cash flow, bank reconciliation, multi-currency, fixed assets" },
+      { name: "Sales & Customer Management", desc: "Opportunities, quotes, orders, invoices, CRM, service calls, customer portal" },
+      { name: "Purchasing & Operations", desc: "Purchase orders, AP invoices, goods receipts, vendor management, MRP" },
+      { name: "Inventory & Production", desc: "Warehouses, serial/batch tracking, BOM, production orders, pick/pack/ship" }
+    ],
+    ai: { brand: "🤖 SAP Business One AI & Analytics", caps: ["SAP HANA in-memory analytics for real-time business insights","Intelligent AR collections recommendations and prioritisation","AI-powered demand forecasting via SAP Analytics Cloud","Cash flow prediction using machine learning models","Automated document matching for invoices and purchase orders","SAP copilot capabilities via Business Technology Platform (BTP)"] }
+  },
+
+  "Microsoft Dynamics GP (Great Plains)": {
+    framework: "Microsoft Dynamics GP — Four Pillars", color: "#737373",
+    pillars: [
+      { name: "Financial Management", desc: "GL, AP/AR, cash management, fixed assets, payroll, multi-company accounting" },
+      { name: "Operations & Distribution", desc: "Purchase orders, sales orders, inventory management, bill of materials" },
+      { name: "Manufacturing", desc: "Job costing, standard costing, MRP, bill of materials, production scheduling" },
+      { name: "Human Resources", desc: "HR, payroll, benefits, attendance, expense management" }
+    ],
+    ai: { brand: "🤖 Power BI & Limited AI", caps: ["Power BI integration for financial dashboards and KPI reporting","Limited ML via Excel integration for financial modelling","Microsoft 365 Copilot accessible for GP users (email/docs only)","Note: Dynamics GP reaches End of Life in 2026 — migration to Business Central is recommended","SmartList Builder for custom reporting and data exports","ISV add-ons available from Microsoft AppSource for enhanced analytics"] }
+  },
+
+  "Zoho ERP (Zoho Books / Zoho One)": {
+    framework: "Zoho One Platform — Six Pillars", color: "#E42527",
+    pillars: [
+      { name: "Finance & Accounting", desc: "Zoho Books — multi-currency accounting, AP/AR, bank reconciliation, revenue recognition" },
+      { name: "Sales & CRM", desc: "Zoho CRM — pipeline, leads, CPQ, subscriptions, customer portal, revenue intelligence" },
+      { name: "Inventory & Commerce", desc: "Zoho Inventory — multi-warehouse, order management, serial tracking, e-commerce" },
+      { name: "Human Resources", desc: "Zoho People — HR, Zoho Payroll, timesheets, leave, performance management" },
+      { name: "Projects & Service", desc: "Zoho Projects — task management, timesheets, Zoho Desk for customer support" },
+      { name: "Marketing & Analytics", desc: "Zoho Marketing Automation, Zoho Analytics (BI), Zoho Flow (integration)" }
+    ],
+    ai: { brand: "🤖 Zia — Zoho AI", caps: ["Zia — Zoho's AI assistant across all Zoho apps","AI-powered sales predictions and anomaly alerts in Zoho CRM","Intelligent data preparation and ML models in Zoho Analytics","Zia for finance — anomaly detection and cash flow predictions in Zoho Books","AI-generated reports and smart visualisations","Workflow automation via Zoho Flow with AI-suggested triggers","Smart inventory forecasting and reorder recommendations"] }
   }
 };
 
