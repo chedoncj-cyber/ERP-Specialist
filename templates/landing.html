@@ -347,7 +347,9 @@
       transition: background .2s, border-color .2s, transform .2s;
     }
     .erp-card:hover { background: rgba(255,255,255,.1); border-color: rgba(59,130,246,.5); transform: translateY(-3px); }
-    .erp-card-icon { font-size: 30px; margin-bottom: 10px; }
+    .erp-card-icon { margin-bottom: 10px; display:flex; align-items:center; justify-content:center; }
+    .erp-logo-wrap { width:48px;height:48px;background:rgba(255,255,255,.92);border-radius:10px;padding:7px;display:flex;align-items:center;justify-content:center;margin:0 auto; }
+    .erp-logo-img  { width:34px;height:34px;object-fit:contain; }
     .erp-card-name { color: #fff; font-size: 11px; font-weight: 600; line-height: 1.4; }
     .erp-card-modules { color: rgba(255,255,255,.4); font-size: 10px; margin-top: 5px; line-height: 1.4; }
 
@@ -692,6 +694,7 @@
     <a href="#copilot">Copilot &amp; AI</a>
     <a href="#erp-systems">ERP Systems</a>
     <a href="#documents">Documents</a>
+    <a href="#solution-docs">Solution Docs</a>
     <a href="#how-it-works">How It Works</a>
     <a href="#faq">FAQ</a>
   </div>
@@ -709,28 +712,38 @@
   <div class="live-intel-track-wrap">
     <div class="live-intel-track" id="live-intel-track">
 
-      <a href="https://support.sap.com/en/release-upgrade-maintenance.html" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-sap">SAP</span> S/4HANA Cloud 2024.R2 Public Edition — Available now</a>
-      <a href="https://learn.microsoft.com/en-us/dynamics365/fin-ops-core/fin-ops/get-started/whats-new-changed" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-ms">D365</span> Finance &amp; Operations 10.0.42 — October 2024 wave</a>
-      <a href="https://docs.oracle.com/en/cloud/saas/financials/" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-orcl">Oracle</span> Fusion Cloud ERP 24D — December 2024 quarterly update</a>
-      <a href="https://community.workday.com/release-notes" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-wkdy">Workday</span> 2024R2 — September 2024, HCM &amp; Finance enhancements</a>
-      <a href="https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/book_1497693037.html" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-ns">NetSuite</span> 2024.2 — General availability December 2024</a>
-      <a href="https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/whatsnew/whatsnew-overview" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-ms">D365 BC</span> 2024 Release Wave 2 — October 2024 update</a>
-      <a href="https://docs.ifs.com/techdocs/24r2/" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-ifs">IFS</span> Cloud 24R2 — Field Service &amp; EAM new capabilities</a>
-      <a href="https://www.epicor.com/en-us/resource-library/blog/2024/kinetic-2024/" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-epic">Epicor</span> Kinetic 2024.2 — Manufacturing &amp; distribution updates</a>
+      <a href="https://support.sap.com/en/release-upgrade-maintenance.html" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-sap">SAP</span> S/4HANA Cloud 2025 Q4 — Extended ledger &amp; AI-led journal entries</a>
+      <a href="https://learn.microsoft.com/en-us/dynamics365/fin-ops-core/fin-ops/get-started/whats-new-changed" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-ms">D365</span> Finance 10.0.43 — 2025 Release Wave 2 generally available</a>
+      <a href="https://docs.oracle.com/en/cloud/saas/financials/" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-orcl">Oracle</span> Fusion Cloud 25D — December 2025 quarterly update</a>
+      <a href="https://community.workday.com/release-notes" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-wkdy">Workday</span> 2025R2 — AI-powered hiring &amp; FP&amp;A enhancements</a>
+      <a href="https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/book_1497693037.html" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-ns">NetSuite</span> 2025.2 — Automated dunning, enhanced tax engine</a>
+      <a href="https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/whatsnew/whatsnew-overview" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-ms">D365 BC</span> 2025 Wave 2 — Copilot for finance reconciliation live</a>
+      <a href="https://docs.ifs.com/techdocs/25r2/" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-ifs">IFS</span> Cloud 25R2 — Autonomous maintenance &amp; FSM AI capabilities</a>
+      <a href="https://www.epicor.com/en-us/resource-library/blog/" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-epic">Epicor</span> Kinetic 2025.2 — Smart manufacturing dashboards released</a>
+      <a href="https://www.sagecity.com/intacct/b/intacct-product-announcements" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-sage">Sage</span> Intacct 2025 R4 — Multi-entity consolidation AI enhancements</a>
+      <a href="https://support.sap.com/en/release-upgrade-maintenance.html" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-sap">SAP</span> S/4HANA Cloud 2024.R2 — Public Edition available</a>
+      <a href="https://learn.microsoft.com/en-us/dynamics365/fin-ops-core/fin-ops/get-started/whats-new-changed" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-ms">D365</span> Finance 10.0.42 — October 2024 wave</a>
+      <a href="https://docs.oracle.com/en/cloud/saas/financials/" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-orcl">Oracle</span> Fusion Cloud 24D — December 2024 quarterly update</a>
+      <a href="https://community.workday.com/release-notes" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-wkdy">Workday</span> 2024R2 — September 2024, HCM &amp; Finance updates</a>
+      <a href="https://docs.oracle.com/en/cloud/saas/netsuite/" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-ns">NetSuite</span> 2024.2 — General availability December 2024</a>
       <a href="https://www.sagecity.com/intacct/b/intacct-product-announcements" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-sage">Sage</span> Intacct 2024 R4 — AP automation &amp; compliance updates</a>
-      <a href="https://support.sap.com/en/release-upgrade-maintenance.html" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-sap">SAP</span> Business One 10.0 FP2401 — January 2024 patch</a>
 
       <!-- duplicate for seamless loop -->
-      <a href="https://support.sap.com/en/release-upgrade-maintenance.html" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-sap">SAP</span> S/4HANA Cloud 2024.R2 Public Edition — Available now</a>
-      <a href="https://learn.microsoft.com/en-us/dynamics365/fin-ops-core/fin-ops/get-started/whats-new-changed" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-ms">D365</span> Finance &amp; Operations 10.0.42 — October 2024 wave</a>
-      <a href="https://docs.oracle.com/en/cloud/saas/financials/" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-orcl">Oracle</span> Fusion Cloud ERP 24D — December 2024 quarterly update</a>
-      <a href="https://community.workday.com/release-notes" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-wkdy">Workday</span> 2024R2 — September 2024, HCM &amp; Finance enhancements</a>
-      <a href="https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/book_1497693037.html" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-ns">NetSuite</span> 2024.2 — General availability December 2024</a>
-      <a href="https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/whatsnew/whatsnew-overview" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-ms">D365 BC</span> 2024 Release Wave 2 — October 2024 update</a>
-      <a href="https://docs.ifs.com/techdocs/24r2/" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-ifs">IFS</span> Cloud 24R2 — Field Service &amp; EAM new capabilities</a>
-      <a href="https://www.epicor.com/en-us/resource-library/blog/2024/kinetic-2024/" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-epic">Epicor</span> Kinetic 2024.2 — Manufacturing &amp; distribution updates</a>
+      <a href="https://support.sap.com/en/release-upgrade-maintenance.html" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-sap">SAP</span> S/4HANA Cloud 2025 Q4 — Extended ledger &amp; AI-led journal entries</a>
+      <a href="https://learn.microsoft.com/en-us/dynamics365/fin-ops-core/fin-ops/get-started/whats-new-changed" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-ms">D365</span> Finance 10.0.43 — 2025 Release Wave 2 generally available</a>
+      <a href="https://docs.oracle.com/en/cloud/saas/financials/" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-orcl">Oracle</span> Fusion Cloud 25D — December 2025 quarterly update</a>
+      <a href="https://community.workday.com/release-notes" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-wkdy">Workday</span> 2025R2 — AI-powered hiring &amp; FP&amp;A enhancements</a>
+      <a href="https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/book_1497693037.html" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-ns">NetSuite</span> 2025.2 — Automated dunning, enhanced tax engine</a>
+      <a href="https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/whatsnew/whatsnew-overview" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-ms">D365 BC</span> 2025 Wave 2 — Copilot for finance reconciliation live</a>
+      <a href="https://docs.ifs.com/techdocs/25r2/" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-ifs">IFS</span> Cloud 25R2 — Autonomous maintenance &amp; FSM AI capabilities</a>
+      <a href="https://www.epicor.com/en-us/resource-library/blog/" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-epic">Epicor</span> Kinetic 2025.2 — Smart manufacturing dashboards released</a>
+      <a href="https://www.sagecity.com/intacct/b/intacct-product-announcements" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-sage">Sage</span> Intacct 2025 R4 — Multi-entity consolidation AI enhancements</a>
+      <a href="https://support.sap.com/en/release-upgrade-maintenance.html" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-sap">SAP</span> S/4HANA Cloud 2024.R2 — Public Edition available</a>
+      <a href="https://learn.microsoft.com/en-us/dynamics365/fin-ops-core/fin-ops/get-started/whats-new-changed" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-ms">D365</span> Finance 10.0.42 — October 2024 wave</a>
+      <a href="https://docs.oracle.com/en/cloud/saas/financials/" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-orcl">Oracle</span> Fusion Cloud 24D — December 2024 quarterly update</a>
+      <a href="https://community.workday.com/release-notes" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-wkdy">Workday</span> 2024R2 — September 2024, HCM &amp; Finance updates</a>
+      <a href="https://docs.oracle.com/en/cloud/saas/netsuite/" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-ns">NetSuite</span> 2024.2 — General availability December 2024</a>
       <a href="https://www.sagecity.com/intacct/b/intacct-product-announcements" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-sage">Sage</span> Intacct 2024 R4 — AP automation &amp; compliance updates</a>
-      <a href="https://support.sap.com/en/release-upgrade-maintenance.html" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-sap">SAP</span> Business One 10.0 FP2401 — January 2024 patch</a>
 
     </div>
   </div>
@@ -1129,28 +1142,28 @@
     <h2 class="section-heading center reveal">12 ERP + CRM + CCaaS Platforms</h2>
     <p class="section-sub center" style="color:rgba(255,255,255,.6);">Deep knowledge of every module, every OOB configuration, and every implementation methodology — including Microsoft Dynamics 365 CRM, CCaaS, and Microsoft Copilot. Plus free-text support for any platform not in the list.</p>
     <div class="erp-cards">
-      <div class="erp-card"><div class="erp-card-icon">🔷</div><div class="erp-card-name">SAP S/4HANA</div><div class="erp-card-modules">FI · CO · MM · SD · PP · QM · PM · HCM</div></div>
-      <div class="erp-card"><div class="erp-card-icon">🟦</div><div class="erp-card-name">Microsoft Dynamics 365 F&amp;O</div><div class="erp-card-modules">Finance · SCM · HR · Retail · Projects</div></div>
-      <div class="erp-card"><div class="erp-card-icon">💠</div><div class="erp-card-name">Dynamics 365 Business Central</div><div class="erp-card-modules">Finance · Sales · Purchase · Inventory · Jobs</div></div>
-      <div class="erp-card"><div class="erp-card-icon">🔴</div><div class="erp-card-name">Oracle Fusion Cloud ERP</div><div class="erp-card-modules">Financials · SCM · HCM · Projects · Analytics</div></div>
-      <div class="erp-card"><div class="erp-card-icon">🟡</div><div class="erp-card-name">Workday</div><div class="erp-card-modules">Financial Mgmt · HCM · Payroll · Adaptive</div></div>
-      <div class="erp-card"><div class="erp-card-icon">🟢</div><div class="erp-card-name">Oracle NetSuite</div><div class="erp-card-modules">ERP · CRM · eCommerce · PSA · WMS</div></div>
-      <div class="erp-card"><div class="erp-card-icon">🔵</div><div class="erp-card-name">Infor CloudSuite</div><div class="erp-card-modules">Financials · SCM · Manufacturing · WFM</div></div>
-      <div class="erp-card"><div class="erp-card-icon">🟠</div><div class="erp-card-name">Epicor ERP (Kinetic)</div><div class="erp-card-modules">Finance · Manufacturing · Supply Chain · Quality</div></div>
-      <div class="erp-card"><div class="erp-card-icon">🟣</div><div class="erp-card-name">Sage Intacct / Sage X3</div><div class="erp-card-modules">Multi-entity Finance · Manufacturing · Projects</div></div>
-      <div class="erp-card"><div class="erp-card-icon">⚙️</div><div class="erp-card-name">IFS Cloud</div><div class="erp-card-modules">EAM · FSM · Manufacturing · Projects · Finance</div></div>
+      <div class="erp-card"><div class="erp-card-icon"><div class="erp-logo-wrap"><img class="erp-logo-img" src="/static/images/erp-logos/sap.svg" alt="SAP" onerror="this.style.display='none';this.parentElement.innerHTML='🔷'"></div></div><div class="erp-card-name">SAP S/4HANA</div><div class="erp-card-modules">FI · CO · MM · SD · PP · QM · PM · HCM</div></div>
+      <div class="erp-card"><div class="erp-card-icon"><div class="erp-logo-wrap"><img class="erp-logo-img" src="/static/images/erp-logos/d365-fo.svg" alt="D365 F&O" onerror="this.style.display='none';this.parentElement.innerHTML='🟦'"></div></div><div class="erp-card-name">Microsoft Dynamics 365 F&amp;O</div><div class="erp-card-modules">Finance · SCM · HR · Retail · Projects</div></div>
+      <div class="erp-card"><div class="erp-card-icon"><div class="erp-logo-wrap"><img class="erp-logo-img" src="/static/images/erp-logos/d365-bc.svg" alt="D365 BC" onerror="this.style.display='none';this.parentElement.innerHTML='💠'"></div></div><div class="erp-card-name">Dynamics 365 Business Central</div><div class="erp-card-modules">Finance · Sales · Purchase · Inventory · Jobs</div></div>
+      <div class="erp-card"><div class="erp-card-icon"><div class="erp-logo-wrap"><img class="erp-logo-img" src="/static/images/erp-logos/oracle-fusion.svg" alt="Oracle Fusion" onerror="this.style.display='none';this.parentElement.innerHTML='🔴'"></div></div><div class="erp-card-name">Oracle Fusion Cloud ERP</div><div class="erp-card-modules">Financials · SCM · HCM · Projects · Analytics</div></div>
+      <div class="erp-card"><div class="erp-card-icon"><div class="erp-logo-wrap"><img class="erp-logo-img" src="/static/images/erp-logos/workday.svg" alt="Workday" onerror="this.style.display='none';this.parentElement.innerHTML='🟡'"></div></div><div class="erp-card-name">Workday</div><div class="erp-card-modules">Financial Mgmt · HCM · Payroll · Adaptive</div></div>
+      <div class="erp-card"><div class="erp-card-icon"><div class="erp-logo-wrap"><img class="erp-logo-img" src="/static/images/erp-logos/netsuite.svg" alt="NetSuite" onerror="this.style.display='none';this.parentElement.innerHTML='🟢'"></div></div><div class="erp-card-name">Oracle NetSuite</div><div class="erp-card-modules">ERP · CRM · eCommerce · PSA · WMS</div></div>
+      <div class="erp-card"><div class="erp-card-icon"><div class="erp-logo-wrap"><img class="erp-logo-img" src="/static/images/erp-logos/infor.svg" alt="Infor" onerror="this.style.display='none';this.parentElement.innerHTML='🔵'"></div></div><div class="erp-card-name">Infor CloudSuite</div><div class="erp-card-modules">Financials · SCM · Manufacturing · WFM</div></div>
+      <div class="erp-card"><div class="erp-card-icon"><div class="erp-logo-wrap"><img class="erp-logo-img" src="/static/images/erp-logos/epicor.svg" alt="Epicor" onerror="this.style.display='none';this.parentElement.innerHTML='🟠'"></div></div><div class="erp-card-name">Epicor ERP (Kinetic)</div><div class="erp-card-modules">Finance · Manufacturing · Supply Chain · Quality</div></div>
+      <div class="erp-card"><div class="erp-card-icon"><div class="erp-logo-wrap"><img class="erp-logo-img" src="/static/images/erp-logos/sage.svg" alt="Sage" onerror="this.style.display='none';this.parentElement.innerHTML='🟣'"></div></div><div class="erp-card-name">Sage Intacct / Sage X3</div><div class="erp-card-modules">Multi-entity Finance · Manufacturing · Projects</div></div>
+      <div class="erp-card"><div class="erp-card-icon"><div class="erp-logo-wrap"><img class="erp-logo-img" src="/static/images/erp-logos/ifs.svg" alt="IFS" onerror="this.style.display='none';this.parentElement.innerHTML='⚙️'"></div></div><div class="erp-card-name">IFS Cloud</div><div class="erp-card-modules">EAM · FSM · Manufacturing · Projects · Finance</div></div>
       <div class="erp-card" style="border:1px solid rgba(59,130,246,.35);background:rgba(26,86,219,.08);">
-        <div class="erp-card-icon">🟦</div>
+        <div class="erp-card-icon"><div class="erp-logo-wrap"><img class="erp-logo-img" src="/static/images/erp-logos/d365-crm.svg" alt="D365 CRM" onerror="this.style.display='none';this.parentElement.innerHTML='🟦'"></div></div>
         <div class="erp-card-name">D365 CRM (Customer Engagement)</div>
         <div class="erp-card-modules">Sales · Service · Customer Insights · Field Service · Copilot</div>
       </div>
       <div class="erp-card" style="border:1px solid rgba(6,182,212,.35);background:rgba(6,182,212,.08);">
-        <div class="erp-card-icon">📞</div>
+        <div class="erp-card-icon"><div class="erp-logo-wrap"><img class="erp-logo-img" src="/static/images/erp-logos/d365-cc.svg" alt="D365 CCaaS" onerror="this.style.display='none';this.parentElement.innerHTML='📞'"></div></div>
         <div class="erp-card-name">D365 Contact Centre (CCaaS)</div>
         <div class="erp-card-modules">Omnichannel · AI Agents · IVR · Quality Mgmt · Analytics</div>
       </div>
       <div class="erp-card" style="border:2px dashed rgba(255,255,255,.2);background:rgba(255,255,255,.03);">
-        <div class="erp-card-icon">✏️</div>
+        <div class="erp-card-icon"><div class="erp-logo-wrap" style="background:rgba(255,255,255,.15);border:1px dashed rgba(255,255,255,.3);"><img class="erp-logo-img" src="/static/images/erp-logos/other.svg" alt="Other ERP" onerror="this.style.display='none';this.parentElement.innerHTML='✏️'"></div></div>
         <div class="erp-card-name">Other / Custom</div>
         <div class="erp-card-modules">Sage 300 · Unit4 · Acumatica · SAP B1 · Any ERP</div>
       </div>

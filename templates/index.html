@@ -118,7 +118,31 @@
       <source src="/static/videos/extreme_ma.mp4" type="video/mp4">
     </video>
     <div class="matrix-header" id="matrix-header">
-      <div class="matrix-eye">🌐</div>
+      <div class="matrix-eye">
+        <svg class="erp-globe-svg" viewBox="0 0 68 68" width="68" height="68" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="globeGrad" cx="30%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="rgba(0,255,65,0.45)"/>
+              <stop offset="45%" stop-color="rgba(0,180,45,0.15)"/>
+              <stop offset="100%" stop-color="rgba(0,20,5,0.92)"/>
+            </radialGradient>
+            <clipPath id="globeClip"><circle cx="34" cy="34" r="31"/></clipPath>
+          </defs>
+          <circle cx="34" cy="34" r="31" fill="url(#globeGrad)" stroke="rgba(0,255,65,0.65)" stroke-width="1.5"/>
+          <g clip-path="url(#globeClip)" class="globe-grid-spin">
+            <ellipse cx="34" cy="34" rx="31" ry="7"  fill="none" stroke="rgba(0,255,65,0.55)" stroke-width="0.9"/>
+            <ellipse cx="34" cy="21" rx="27" ry="6"  fill="none" stroke="rgba(0,255,65,0.38)" stroke-width="0.75"/>
+            <ellipse cx="34" cy="47" rx="27" ry="6"  fill="none" stroke="rgba(0,255,65,0.38)" stroke-width="0.75"/>
+            <ellipse cx="34" cy="11" rx="16" ry="4"  fill="none" stroke="rgba(0,255,65,0.25)" stroke-width="0.6"/>
+            <ellipse cx="34" cy="57" rx="16" ry="4"  fill="none" stroke="rgba(0,255,65,0.25)" stroke-width="0.6"/>
+            <ellipse cx="34" cy="34" rx="8"  ry="31" fill="none" stroke="rgba(0,255,65,0.45)" stroke-width="0.85"/>
+            <ellipse cx="34" cy="34" rx="8"  ry="31" fill="none" stroke="rgba(0,255,65,0.32)" stroke-width="0.75" transform="rotate(60 34 34)"/>
+            <ellipse cx="34" cy="34" rx="8"  ry="31" fill="none" stroke="rgba(0,255,65,0.32)" stroke-width="0.75" transform="rotate(120 34 34)"/>
+          </g>
+          <circle cx="34" cy="34" r="31" fill="none" stroke="rgba(0,255,65,0.55)" stroke-width="1.5"/>
+          <ellipse cx="27" cy="22" rx="7" ry="5" fill="rgba(255,255,255,0.07)" transform="rotate(-25 27 22)"/>
+        </svg>
+      </div>
       <div class="matrix-body">
         <div class="matrix-title">ERP Specialist</div>
         <div class="matrix-sub">&gt; SYSTEM ONLINE · AI-POWERED DOCUMENT ENGINE · 9 PROVIDERS</div>
@@ -140,6 +164,48 @@
             <div class="matrix-stat-lbl">Pillars</div>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── LIVE INTEL TICKER ─── -->
+  <div class="live-intel-banner" role="complementary" aria-label="ERP Live Intelligence — Vendor Patch Feed">
+    <div class="live-intel-label">
+      <span class="live-dot" aria-hidden="true"></span>LIVE INTEL
+    </div>
+    <div class="live-intel-track-wrap">
+      <div class="live-intel-track">
+        <a href="https://support.sap.com/en/release-upgrade-maintenance.html" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-sap">SAP</span> S/4HANA Cloud 2025 Q4 — Extended ledger &amp; AI-led journal entries</a>
+        <a href="https://learn.microsoft.com/en-us/dynamics365/fin-ops-core/fin-ops/get-started/whats-new-changed" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-ms">D365</span> Finance 10.0.43 — 2025 Release Wave 2 generally available</a>
+        <a href="https://docs.oracle.com/en/cloud/saas/financials/" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-orcl">Oracle</span> Fusion Cloud 25D — December 2025 quarterly update</a>
+        <a href="https://community.workday.com/release-notes" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-wkdy">Workday</span> 2025R2 — September 2025, AI-powered hiring &amp; FP&amp;A</a>
+        <a href="https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/book_1497693037.html" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-ns">NetSuite</span> 2025.2 — Automated dunning, enhanced tax engine</a>
+        <a href="https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/whatsnew/whatsnew-overview" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-ms">D365 BC</span> 2025 Wave 2 — Copilot for finance reconciliation</a>
+        <a href="https://docs.ifs.com/techdocs/25r2/" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-ifs">IFS</span> Cloud 25R2 — Autonomous maintenance &amp; FSM AI improvements</a>
+        <a href="https://www.epicor.com/en-us/resource-library/blog/" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-epic">Epicor</span> Kinetic 2025.2 — Smart manufacturing dashboards released</a>
+        <a href="https://www.sagecity.com/intacct/b/intacct-product-announcements" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-sage">Sage</span> Intacct 2025 R4 — Multi-entity consolidation AI enhancements</a>
+        <a href="https://support.sap.com/en/release-upgrade-maintenance.html" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-sap">SAP</span> S/4HANA Cloud 2024.R2 — Public Edition available</a>
+        <a href="https://learn.microsoft.com/en-us/dynamics365/fin-ops-core/fin-ops/get-started/whats-new-changed" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-ms">D365</span> Finance 10.0.42 — October 2024 wave</a>
+        <a href="https://docs.oracle.com/en/cloud/saas/financials/" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-orcl">Oracle</span> Fusion Cloud 24D — December 2024 quarterly update</a>
+        <a href="https://community.workday.com/release-notes" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-wkdy">Workday</span> 2024R2 — September 2024, HCM &amp; Finance updates</a>
+        <a href="https://docs.oracle.com/en/cloud/saas/netsuite/" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-ns">NetSuite</span> 2024.2 — General availability December 2024</a>
+        <a href="https://www.sagecity.com/intacct/b/intacct-product-announcements" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-sage">Sage</span> Intacct 2024 R4 — AP automation &amp; compliance updates</a>
+        <!-- duplicate for seamless loop -->
+        <a href="https://support.sap.com/en/release-upgrade-maintenance.html" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-sap">SAP</span> S/4HANA Cloud 2025 Q4 — Extended ledger &amp; AI-led journal entries</a>
+        <a href="https://learn.microsoft.com/en-us/dynamics365/fin-ops-core/fin-ops/get-started/whats-new-changed" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-ms">D365</span> Finance 10.0.43 — 2025 Release Wave 2 generally available</a>
+        <a href="https://docs.oracle.com/en/cloud/saas/financials/" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-orcl">Oracle</span> Fusion Cloud 25D — December 2025 quarterly update</a>
+        <a href="https://community.workday.com/release-notes" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-wkdy">Workday</span> 2025R2 — September 2025, AI-powered hiring &amp; FP&amp;A</a>
+        <a href="https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/book_1497693037.html" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-ns">NetSuite</span> 2025.2 — Automated dunning, enhanced tax engine</a>
+        <a href="https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/whatsnew/whatsnew-overview" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-ms">D365 BC</span> 2025 Wave 2 — Copilot for finance reconciliation</a>
+        <a href="https://docs.ifs.com/techdocs/25r2/" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-ifs">IFS</span> Cloud 25R2 — Autonomous maintenance &amp; FSM AI improvements</a>
+        <a href="https://www.epicor.com/en-us/resource-library/blog/" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-epic">Epicor</span> Kinetic 2025.2 — Smart manufacturing dashboards released</a>
+        <a href="https://www.sagecity.com/intacct/b/intacct-product-announcements" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-sage">Sage</span> Intacct 2025 R4 — Multi-entity consolidation AI enhancements</a>
+        <a href="https://support.sap.com/en/release-upgrade-maintenance.html" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-sap">SAP</span> S/4HANA Cloud 2024.R2 — Public Edition available</a>
+        <a href="https://learn.microsoft.com/en-us/dynamics365/fin-ops-core/fin-ops/get-started/whats-new-changed" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-ms">D365</span> Finance 10.0.42 — October 2024 wave</a>
+        <a href="https://docs.oracle.com/en/cloud/saas/financials/" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-orcl">Oracle</span> Fusion Cloud 24D — December 2024 quarterly update</a>
+        <a href="https://community.workday.com/release-notes" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-wkdy">Workday</span> 2024R2 — September 2024, HCM &amp; Finance updates</a>
+        <a href="https://docs.oracle.com/en/cloud/saas/netsuite/" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-ns">NetSuite</span> 2024.2 — General availability December 2024</a>
+        <a href="https://www.sagecity.com/intacct/b/intacct-product-announcements" target="_blank" rel="noopener" class="live-intel-item"><span class="intel-vendor iv-sage">Sage</span> Intacct 2024 R4 — AP automation &amp; compliance updates</a>
       </div>
     </div>
   </div>
