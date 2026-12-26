@@ -100,12 +100,14 @@
   </div>
 </aside>
 
-<!-- ═══ ERP INFO FLYOUT PANEL ════════════════════════════════════════════════════ -->
-<div id="erp-info-panel" class="erp-info-panel">
-  <button class="erp-info-close" onclick="closeErpPanel()">✕</button>
-  <div id="erp-info-panel-content"></div>
+<!-- ═══ ERP INTELLIGENCE MODAL ══════════════════════════════════════════════════ -->
+<div id="erp-info-backdrop" class="erp-modal-backdrop" onclick="closeErpPanel()"></div>
+<div id="erp-info-panel" class="erp-modal" role="dialog" aria-modal="true">
+  <div class="erp-modal-inner">
+    <button class="erp-modal-close" onclick="closeErpPanel()" title="Close">✕</button>
+    <div id="erp-info-panel-content"></div>
+  </div>
 </div>
-<div id="erp-info-backdrop" class="erp-info-backdrop" onclick="closeErpPanel()"></div>
 
 <!-- ═══ MAIN CONTENT ════════════════════════════════════════════════════════════ -->
 <main class="main-content">

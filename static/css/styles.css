@@ -946,43 +946,114 @@ body.dark-mode .sidebar  { background: rgba(15,25,35,.97); }
 }
 .erp-sidebar-item:hover .erp-sidebar-info-btn { opacity: .9; }
 
-/* ─── ERP INFO FLYOUT PANEL ───────────────────────────── */
-.erp-info-panel {
-  position: fixed; left: var(--sidebar-w); top: 0; bottom: 0;
-  width: 360px; z-index: 200;
-  background: linear-gradient(180deg, #030A12 0%, #050D1A 100%);
-  border-right: 1px solid rgba(0,255,65,.18);
-  box-shadow: 4px 0 32px rgba(0,0,0,.7);
-  transform: translateX(-110%); transition: transform .32s cubic-bezier(.4,0,.2,1);
-  overflow-y: auto; padding: 20px 18px;
-  display: flex; flex-direction: column; gap: 0;
+/* ─── ERP INTELLIGENCE MODAL ──────────────────────────── */
+/* Backdrop */
+.erp-modal-backdrop {
+  position: fixed; inset: 0; z-index: 300;
+  background: rgba(0,0,0,.72);
+  backdrop-filter: blur(4px);
+  opacity: 0; pointer-events: none;
+  transition: opacity .22s ease;
 }
-.erp-info-panel.open { transform: translateX(0); }
-.erp-info-backdrop {
-  position: fixed; inset: 0; z-index: 199;
-  background: rgba(0,0,0,.45); opacity: 0; pointer-events: none;
-  transition: opacity .32s;
+.erp-modal-backdrop.open { opacity: 1; pointer-events: auto; }
+
+/* Modal container — centred on viewport */
+.erp-modal {
+  position: fixed;
+  top: 50%; left: 50%; z-index: 301;
+  transform: translate(-50%, -50%) scale(.94);
+  opacity: 0; pointer-events: none;
+  transition: opacity .22s ease, transform .22s cubic-bezier(.34,1.56,.64,1);
+  width: min(680px, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+  display: flex; flex-direction: column;
 }
-.erp-info-backdrop.open { opacity: 1; pointer-events: auto; }
-.erp-info-close {
-  position: absolute; top: 12px; right: 14px;
-  background: rgba(0,255,65,.1); border: 1px solid rgba(0,255,65,.2);
-  color: #00FF41; border-radius: 6px; width: 28px; height: 28px;
-  font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+.erp-modal.open {
+  opacity: 1; pointer-events: auto;
+  transform: translate(-50%, -50%) scale(1);
 }
-.eip-panel-logo { width: 52px; height: 52px; border-radius: 12px; object-fit: contain; background: rgba(255,255,255,.07); padding: 4px; }
-.eip-panel-header { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid rgba(0,255,65,.12); }
-.eip-panel-name { font-size: 16px; font-weight: 900; color: #fff; }
-.eip-panel-framework { font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #00FF41; margin-top: 3px; }
-.eip-panel-section-title { font-size: 10px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: rgba(0,255,65,.6); margin: 14px 0 8px; }
-.eip-panel-pillar { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,.04); }
-.eip-panel-pillar-num { width: 20px; height: 20px; border-radius: 50%; background: rgba(0,255,65,.12); color: #00FF41; font-size: 9px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
-.eip-panel-pillar-name { font-size: 12px; font-weight: 700; color: #fff; }
-.eip-panel-pillar-desc { font-size: 10px; color: rgba(255,255,255,.45); margin-top: 1px; }
-.eip-panel-ai-box { background: rgba(0,255,65,.06); border: 1px solid rgba(0,255,65,.18); border-radius: 10px; padding: 12px; margin-top: 6px; }
-.eip-panel-ai-brand { font-size: 13px; font-weight: 800; color: #fff; margin-bottom: 8px; }
-.eip-panel-ai-cap { font-size: 11px; color: rgba(255,255,255,.6); padding: 3px 0; display: flex; gap: 7px; align-items: flex-start; }
-.eip-panel-ai-cap::before { content: '✦'; color: #00FF41; font-size: 8px; flex-shrink: 0; margin-top: 3px; }
+
+/* Modal inner card */
+.erp-modal-inner {
+  background: linear-gradient(165deg, #09131F 0%, #060E1A 100%);
+  border: 1px solid rgba(0,255,65,.18);
+  border-radius: 20px;
+  box-shadow: 0 32px 80px rgba(0,0,0,.8), 0 0 0 1px rgba(0,255,65,.06) inset;
+  overflow-y: auto;
+  max-height: calc(100vh - 64px);
+  padding: 32px;
+  position: relative;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0,255,65,.2) transparent;
+}
+
+/* Close button */
+.erp-modal-close {
+  position: absolute; top: 16px; right: 16px;
+  background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12);
+  color: rgba(255,255,255,.7); border-radius: 8px;
+  width: 34px; height: 34px; font-size: 14px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: background .15s, color .15s;
+}
+.erp-modal-close:hover { background: rgba(255,255,255,.14); color: #fff; }
+
+/* Content components */
+.eip-panel-header {
+  display: flex; align-items: flex-start; gap: 18px;
+  margin-bottom: 24px; padding-bottom: 20px;
+  border-bottom: 1px solid rgba(0,255,65,.12);
+}
+.eip-panel-logo {
+  width: 60px; height: 60px; border-radius: 14px;
+  object-fit: contain; background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.1); padding: 6px; flex-shrink: 0;
+}
+.eip-panel-name { font-size: 20px; font-weight: 900; color: #fff; line-height: 1.2; }
+.eip-panel-framework {
+  font-size: 11px; font-weight: 700; letter-spacing: 1.5px;
+  text-transform: uppercase; margin-top: 5px;
+}
+
+/* Two-column grid for pillars + AI */
+.eip-modal-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start;
+}
+@media (max-width: 540px) { .eip-modal-grid { grid-template-columns: 1fr; } }
+
+.eip-panel-section-title {
+  font-size: 10px; font-weight: 800; letter-spacing: 2px;
+  text-transform: uppercase; color: rgba(0,255,65,.65); margin-bottom: 12px;
+}
+
+/* Pillar list */
+.eip-pillars-list { display: flex; flex-direction: column; gap: 8px; }
+.eip-panel-pillar {
+  display: flex; gap: 10px; align-items: flex-start;
+  background: rgba(255,255,255,.03); border-radius: 10px; padding: 10px 12px;
+  border: 1px solid rgba(255,255,255,.05);
+}
+.eip-panel-pillar-num {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: rgba(0,255,65,.12); color: #00FF41;
+  font-size: 10px; font-weight: 800;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.eip-panel-pillar-name { font-size: 12px; font-weight: 700; color: #fff; line-height: 1.3; }
+.eip-panel-pillar-desc { font-size: 10.5px; color: rgba(255,255,255,.45); margin-top: 2px; }
+
+/* AI capabilities box */
+.eip-panel-ai-box {
+  background: rgba(0,255,65,.05);
+  border: 1px solid rgba(0,255,65,.2);
+  border-radius: 14px; padding: 16px;
+}
+.eip-panel-ai-brand { font-size: 14px; font-weight: 800; color: #fff; margin-bottom: 10px; }
+.eip-panel-ai-cap {
+  font-size: 12px; color: rgba(255,255,255,.65);
+  padding: 4px 0; display: flex; gap: 8px; align-items: flex-start; line-height: 1.4;
+}
+.eip-panel-ai-cap::before { content: '✦'; color: #00FF41; font-size: 9px; flex-shrink: 0; margin-top: 3px; }
 
 /* ─── MATRIX WRAPPER — video plays as border ring ───────── */
 .matrix-wrapper {

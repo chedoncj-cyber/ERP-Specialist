@@ -258,43 +258,59 @@ function showErpInfoPanel(erpName) {
   const content = document.getElementById('erp-info-panel-content');
   if (!panel || !content) return;
 
+  // Find the logo src from the sidebar item
+  const sidebarImg = document.querySelector(`.erp-sidebar-item[data-erp="${CSS.escape(erpName)}"] img`);
+  const logoHtml = sidebarImg
+    ? `<img src="${sidebarImg.src}" class="eip-panel-logo" alt="${erpName}" />`
+    : `<div style="width:60px;height:60px;border-radius:14px;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0;">🔵</div>`;
+
   if (!d) {
-    content.innerHTML = `<div style="color:rgba(255,255,255,.5);font-size:13px;margin-top:40px;text-align:center;">No platform intelligence data available for<br><strong style="color:#fff;">${erpName}</strong>.</div>`;
+    content.innerHTML = `
+      <div style="text-align:center;padding:40px 20px;">
+        ${logoHtml}
+        <div style="color:#fff;font-size:18px;font-weight:800;margin:16px 0 8px;">${erpName}</div>
+        <div style="color:rgba(255,255,255,.45);font-size:13px;">Platform intelligence coming soon.</div>
+      </div>`;
     panel.classList.add('open');
-    if (backdrop) backdrop.classList.add('open');
+    backdrop.classList.add('open');
     return;
   }
 
   const pillarsHtml = d.pillars.map((p, i) => `
     <div class="eip-panel-pillar">
       <div class="eip-panel-pillar-num">${i+1}</div>
-      <div><div class="eip-panel-pillar-name">${p.name}</div><div class="eip-panel-pillar-desc">${p.desc}</div></div>
+      <div>
+        <div class="eip-panel-pillar-name">${p.name}</div>
+        <div class="eip-panel-pillar-desc">${p.desc}</div>
+      </div>
     </div>`).join('');
 
   const capsHtml = d.ai.caps.map(c => `<div class="eip-panel-ai-cap">${c}</div>`).join('');
 
   content.innerHTML = `
     <div class="eip-panel-header">
-      <div style="width:48px;height:48px;border-radius:10px;background:rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;">
-        ${document.querySelector('.erp-sidebar-item[data-erp="' + erpName + '"] img')
-          ? '<img src="' + document.querySelector('.erp-sidebar-item[data-erp="' + erpName + '"] img').src + '" style="width:36px;height:36px;object-fit:contain;border-radius:6px;">'
-          : '🔵'}
-      </div>
+      ${logoHtml}
       <div>
         <div class="eip-panel-name">${erpName}</div>
         <div class="eip-panel-framework" style="color:${d.color};">${d.framework}</div>
       </div>
     </div>
-    <div class="eip-panel-section-title">Core Business Pillars</div>
-    ${pillarsHtml}
-    <div class="eip-panel-section-title">AI Capabilities</div>
-    <div class="eip-panel-ai-box">
-      <div class="eip-panel-ai-brand" style="color:${d.color};">${d.ai.brand}</div>
-      ${capsHtml}
+    <div class="eip-modal-grid">
+      <div>
+        <div class="eip-panel-section-title">Core Business Pillars</div>
+        <div class="eip-pillars-list">${pillarsHtml}</div>
+      </div>
+      <div>
+        <div class="eip-panel-section-title">AI Capabilities</div>
+        <div class="eip-panel-ai-box">
+          <div class="eip-panel-ai-brand" style="color:${d.color};">${d.ai.brand}</div>
+          ${capsHtml}
+        </div>
+      </div>
     </div>`;
 
   panel.classList.add('open');
-  if (backdrop) backdrop.classList.add('open');
+  backdrop.classList.add('open');
 }
 
 function closeErpPanel() {
@@ -303,6 +319,9 @@ function closeErpPanel() {
   if (panel) panel.classList.remove('open');
   if (backdrop) backdrop.classList.remove('open');
 }
+
+// Close modal on Escape key
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeErpPanel(); });
 
 // ─── App State ────────────────────────────────────────────────────────────────
 const state = {
