@@ -157,10 +157,17 @@ def index():
 @app.route("/intelligence")
 def intelligence():
     """ERP Intelligence Hub — search, OOB knowledge, case studies, provider health."""
-    from tools.erp_caucus import ERP_BLUEPRINT_SITES, ERP_SUPPORT_LINKS
+    try:
+        from tools.erp_caucus import ERP_BLUEPRINT_SITES, ERP_SUPPORT_LINKS
+        blueprint_sites = ERP_BLUEPRINT_SITES
+        support_links = ERP_SUPPORT_LINKS
+    except Exception as e:
+        app.logger.error(f"Intelligence Hub import error: {e}", exc_info=True)
+        blueprint_sites = {}
+        support_links = {}
     return render_template("intelligence.html", erp_systems=ERP_SYSTEMS,
-                           blueprint_sites=ERP_BLUEPRINT_SITES,
-                           support_links=ERP_SUPPORT_LINKS)
+                           blueprint_sites=blueprint_sites,
+                           support_links=support_links)
 
 
 @app.route("/migration")
