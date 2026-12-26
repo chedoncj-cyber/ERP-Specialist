@@ -123,6 +123,8 @@ ERP_SYSTEMS = {
             "Field Service",
             "Sales",
             "Marketing",
+            "Subscription Billing & Revenue Recognition",
+            "Direct Debit & Automated Collections",
             "Microsoft Power Automate Integration",
             "Power Platform / Power Apps",
             "Customer Engagement (CE) / Dataverse",

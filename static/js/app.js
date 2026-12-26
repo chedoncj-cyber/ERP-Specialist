@@ -8,7 +8,7 @@ const ERP_INTEL_APP = {
   "Microsoft Dynamics 365 F&O": {
     framework: "Six Pillars of the Intelligent Platform", color: "#00A4EF",
     pillars: [
-      { name: "Finance & Operations", desc: "GL, AP, AR, Fixed Assets, Budgeting, Cost Management, Cash & Bank" },
+      { name: "Finance & Operations", desc: "GL, AP, AR, Fixed Assets, Budgeting, Cost Management, Cash & Bank, Subscription Billing, Direct Debit & Collections" },
       { name: "Procurement and Sourcing", desc: "Strategic sourcing, vendor management, purchase orders, contracts" },
       { name: "Supply Chain Intelligence", desc: "Inventory, warehouse, transportation, demand planning, IoT signals" },
       { name: "Manufacturing", desc: "Production control, MRP/MPS, quality management, shop floor" },
