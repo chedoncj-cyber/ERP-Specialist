@@ -307,6 +307,42 @@ def generate_documents():
     return jsonify({"job_id": job_id, "message": "Document generation started"})
 
 
+@app.route("/api/generate-solution-docs", methods=["POST"])
+def generate_solution_docs():
+    """Generate FRD, FDD and Monetisation Playbook for the ERP Specialist platform itself."""
+    job_id = str(uuid.uuid4())
+    create_job(job_id)
+
+    data = {
+        "erp_system": "ERP Specialist Platform (SaaS)",
+        "modules": [
+            "AI Document Generation Engine",
+            "ERP Error & Diagnostic Lookup (682 Errors)",
+            "Solution Recommender (AI-Ranked ERP Selection)",
+            "ERP Intelligence Hub (Live Data Caucus)",
+            "Knowledge Base & Workflow Library",
+            "Azure Container Apps Deployment",
+        ],
+        "document_types": ["frd", "fdd", "monetisation_playbook"],
+        "company_name": "ERP Implementation Software Specialist",
+        "company_size": "Scale-up / SME SaaS",
+        "industry": "Professional Services / SaaS",
+        "business_process": (
+            "AI-powered ERP implementation document generation platform for ERP consultants, "
+            "system integrators, and in-house implementation teams. Automates creation of FRDs, FDDs, "
+            "training manuals, project plans, UAT scripts, and 24+ document types using Claude AI. "
+            "Supports 12 ERP systems including SAP S/4HANA, Dynamics 365, Oracle Fusion, Workday, "
+            "NetSuite, Epicor, Infor CloudSuite, Sage Intacct, IFS Cloud and more. Includes live error "
+            "lookup across 682 known ERP errors, AI-powered solution recommender, and real-time ERP "
+            "intelligence hub. SaaS platform deployed on Azure Container Apps with GitHub Actions CI/CD."
+        ),
+        "project_name": "ERP Specialist Platform — Solution Documentation v1.0",
+    }
+
+    build_documents_async(job_id, data)
+    return jsonify({"job_id": job_id, "message": "Solution document generation started"})
+
+
 @app.route("/api/status/<job_id>")
 def job_status(job_id: str):
     """Poll job status."""

@@ -661,152 +661,6 @@ function getDocTypeName(key) {
 
 // ─── Document Generation ──────────────────────────────────────────────────────
 
-async function startGeneration() {
-  const company  = document.getElementById('company-name').value.trim();
-  const project  = document.getElementById('project-name').value.trim() || `${company} ${state.selectedErp} Implementation`;
-  const size     = document.getElementById('company-size').value;
-  const industry = document.getElementById('industry').value;
-  const process  = document.getElementById('business-process').value.trim();
-
-  // Collect compliance requirements
-  const complianceChecked = [...document.querySelectorAll('input[name="compliance"]:checked')].map(c => c.value);
-  const dataResidency    = document.getElementById('data-residency')?.value || '';
-  const auditRetention   = document.getElementById('audit-retention')?.value || '';
-  const complianceNotes  = document.getElementById('compliance-notes')?.value.trim() || '';
-
-  const payload = {
-    erp_system:          state.selectedErp,
-    modules:             state.selectedModules,
-    document_types:      state.selectedDocTypes,
-    company_name:        company,
-    project_name:        project,
-    company_size:        size,
-    industry:            industry,
-    business_process:    process,
-    compliance_requirements: complianceChecked,
-    data_residency:      dataResidency,
-    audit_log_retention: auditRetention,
-    compliance_notes:    complianceNotes,
-  };
-
-  // Disable generate button, show progress
-  const genBtn = document.getElementById('generate-btn');
-  genBtn.disabled = true;
-  genBtn.innerHTML = '<span class="spinner"></span> Generating...';
-
-  document.getElementById('back-to-4').style.display = 'none';
-  document.getElementById('progress-section').style.display = 'block';
-  document.getElementById('generated-files').style.display = 'none';
-  document.getElementById('error-log').style.display = 'none';
-
-  try {
-    const response = await fetch('/api/generate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      showGenerationError(data.error || 'Failed to start generation');
-      return;
-    }
-
-    state.jobId = data.job_id;
-    startPolling();
-
-  } catch (err) {
-    showGenerationError('Network error: ' + err.message);
-  }
-}
-
-function startPolling() {
-  state.pollInterval = setInterval(pollJobStatus, 3000);
-}
-
-async function pollJobStatus() {
-  if (!state.jobId) return;
-
-  try {
-    const response = await fetch(`/api/status/${state.jobId}`);
-    const job = await response.json();
-
-    // Update progress bar
-    const pct = job.percentage || 0;
-    document.getElementById('progress-bar').style.width = `${pct}%`;
-    document.getElementById('progress-current').textContent = job.progress || 0;
-    document.getElementById('progress-total').textContent = job.total || 0;
-    document.getElementById('progress-task').textContent = job.current_task || '';
-
-    // Update file list
-    if (job.files && job.files.length > 0) {
-      state.generatedFiles = job.files;
-      updateFileList(job.files);
-      document.getElementById('generated-files').style.display = 'block';
-    }
-
-    // Show errors / notices
-    if (job.errors && job.errors.length > 0) {
-      const errorLog = document.getElementById('error-log');
-      const errorList = document.getElementById('error-list');
-
-      const isTemplateModeMsg = e => e.includes('switching to Template Mode') || e.includes('[TEMPLATE');
-      const templateMsgs = job.errors.filter(isTemplateModeMsg);
-      const realErrors   = job.errors.filter(e => !isTemplateModeMsg(e));
-
-      let html = '';
-
-      if (templateMsgs.length > 0) {
-        html += `<div class="error-item" style="background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.4);color:#92400E;">
-          <strong>📋 Template Mode Active</strong> — Documents generated as professional structured templates.<br>
-          <span style="font-size:12px;">To generate AI-personalised content, enter a valid Anthropic API key in the banner at the top.</span>
-        </div>`;
-      }
-
-      html += realErrors.map(e => `<div class="error-item">${e}</div>`).join('');
-
-      if (html) {
-        errorLog.style.display = 'block';
-        errorList.innerHTML = html;
-      }
-    }
-
-    // Check if done
-    if (job.status === 'completed' || job.status === 'failed') {
-      clearInterval(state.pollInterval);
-      state.pollInterval = null;
-
-      if (job.status === 'completed') {
-        document.getElementById('progress-bar').style.width = '100%';
-        const isTemplateMode = job.errors && job.errors.some(e => e.includes('switching to Template Mode'));
-        if (isTemplateMode) {
-          document.getElementById('progress-task').textContent = '📋 Generated as Templates — add API key for AI content';
-          document.getElementById('generate-btn').innerHTML = '📋 Generated as Templates';
-          document.getElementById('generate-btn').style.background = '#B45309';
-          document.getElementById('api-warning').style.display = 'flex';
-        } else {
-          document.getElementById('progress-task').textContent = '✅ Generation complete!';
-          document.getElementById('generate-btn').innerHTML = '✅ Generation Complete';
-          document.getElementById('generate-btn').style.background = '#37863D';
-        }
-
-        if (job.files && job.files.length > 1) {
-          document.getElementById('download-all-btn').style.display = 'inline-flex';
-        }
-        document.getElementById('reset-btn').style.display = 'inline-flex';
-      } else {
-        document.getElementById('progress-task').textContent = '❌ Generation failed. See errors above.';
-        document.getElementById('generate-btn').disabled = false;
-        document.getElementById('generate-btn').innerHTML = '⚡ Retry Generation';
-      }
-    }
-
-  } catch (err) {
-    console.error('Polling error:', err);
-  }
-}
-
 function updateFileList(files) {
   const grid = document.getElementById('files-grid');
   grid.innerHTML = files.map(f => {
@@ -829,12 +683,22 @@ function updateFileList(files) {
 }
 
 function downloadFile(filename) {
-  window.location.href = `/api/download/${encodeURIComponent(filename)}`;
+  const a = document.createElement('a');
+  a.href = `/api/download/${encodeURIComponent(filename)}`;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
 }
 
 function downloadAll() {
   if (!state.jobId) return;
-  window.location.href = `/api/download-all/${state.jobId}`;
+  const a = document.createElement('a');
+  a.href = `/api/download-all/${state.jobId}`;
+  a.download = `ERP_Implementation_Docs.zip`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
 }
 
 function showGenerationError(message) {
@@ -987,14 +851,6 @@ function staggerCards(selector, delay = 0) {
   });
 }
 
-// ─── 6. DARK MODE ────────────────────────────────────────────
-function toggleDarkMode() {
-  const on = document.body.classList.toggle('dark-mode');
-  localStorage.setItem('erp-dark', on ? '1' : '0');
-  const btn = document.getElementById('dark-mode-btn');
-  if (btn) btn.textContent = on ? '☀️ Light' : '🌙 Dark';
-}
-
 // ─── 7. SLIDE TRANSITIONS (override goToStep) ─────────────────
 function goToStep(step) {
   if (!validateStep(state.currentStep)) return;
@@ -1129,17 +985,20 @@ function stopNeuralCanvas() {
   if (_neuralRaf) { cancelAnimationFrame(_neuralRaf); _neuralRaf = null; }
 }
 
-// ─── PATCH startGeneration ────────────────────────────────────
-const _origStartGen = startGeneration;
+// ─── startGeneration ──────────────────────────────────────────
 async function startGeneration() {
-  showGenOverlay();
-  startNeuralCanvas();
-
   const company  = document.getElementById('company-name').value.trim();
   const project  = document.getElementById('project-name').value.trim() || `${company} ${state.selectedErp} Implementation`;
   const size     = document.getElementById('company-size').value;
   const industry = document.getElementById('industry').value;
   const biz      = document.getElementById('business-process').value.trim();
+
+  if (!state.selectedErp || !state.selectedModules.length || !state.selectedDocTypes.length ||
+      !company || !size || !industry || !biz) {
+    showGenerationError('Please complete all required steps before generating documents.');
+    return;
+  }
+
   const complianceChecked = [...document.querySelectorAll('input[name="compliance"]:checked')].map(c => c.value);
 
   const payload = {
@@ -1160,6 +1019,9 @@ async function startGeneration() {
   document.getElementById('progress-section').style.display = 'block';
   document.getElementById('generated-files').style.display = 'none';
   document.getElementById('error-log').style.display = 'none';
+
+  showGenOverlay();
+  startNeuralCanvas();
 
   try {
     const res  = await fetch('/api/generate', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
@@ -1241,7 +1103,7 @@ function updateBgVideos() {
   if (bgL) bgL.style.opacity = dark ? '0'    : '0.10';
 }
 
-// Override toggleDarkMode to also update videos
+// ─── 6. DARK MODE ────────────────────────────────────────────
 function toggleDarkMode() {
   const on = document.body.classList.toggle('dark-mode');
   localStorage.setItem('erp-dark', on ? '1' : '0');
@@ -1250,21 +1112,22 @@ function toggleDarkMode() {
   updateBgVideos();
 }
 
-// ─── PATCH pollJobStatus ──────────────────────────────────────
+// ─── pollJobStatus ────────────────────────────────────────────
+let _pollFailCount = 0;
 async function pollJobStatus() {
   if (!state.jobId) return;
   try {
     const res = await fetch(`/api/status/${state.jobId}`);
+    if (!res.ok) throw new Error(`Status ${res.status}`);
     const job = await res.json();
+    _pollFailCount = 0;
     const pct = job.percentage || 0;
 
-    // Update inline bar
     document.getElementById('progress-bar').style.width   = `${pct}%`;
     document.getElementById('progress-current').textContent = job.progress || 0;
     document.getElementById('progress-total').textContent   = job.total    || 0;
     document.getElementById('progress-task').textContent    = job.current_task || '';
 
-    // Update overlay
     updateGenOverlay(job.progress || 0, job.total || 0, job.current_task || '', pct);
 
     if (job.files?.length) {
@@ -1308,5 +1171,13 @@ async function pollJobStatus() {
         document.getElementById('generate-btn').innerHTML = '⚡ Retry Generation';
       }
     }
-  } catch (err) { console.error('Poll error:', err); }
+  } catch (err) {
+    _pollFailCount++;
+    console.error('Poll error:', err);
+    if (_pollFailCount >= 5) {
+      clearInterval(state.pollInterval); state.pollInterval = null;
+      hideGenOverlay(); stopNeuralCanvas();
+      showGenerationError('Connection lost after multiple retries. Please refresh and try again.');
+    }
+  }
 }

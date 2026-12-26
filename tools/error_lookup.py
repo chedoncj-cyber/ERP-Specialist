@@ -1,6 +1,6 @@
 """
 ERP Error Lookup Tool
-Searches error codes, messages, and solutions across all 10 ERP systems.
+Searches error codes, messages, and solutions across all 22 ERP/CRM/CCaaS systems.
 Can also use Claude AI for errors not in the local knowledge base.
 """
 
@@ -13,16 +13,32 @@ from pathlib import Path
 KB_ERRORS_DIR = Path(__file__).parent.parent / "knowledge_base" / "errors"
 
 ERP_ERROR_FILES = {
-    "SAP S/4HANA":                             "sap_errors.md",
+    # Microsoft Dynamics 365 family
     "Microsoft Dynamics 365 F&O":              "d365_errors.md",
     "Microsoft Dynamics 365 Business Central": "d365_errors.md",
+    "Microsoft Dynamics 365 CRM":              "d365_errors.md",
+    "Microsoft Dynamics 365 CCaaS":            "d365_errors.md",
+    # SAP family
+    "SAP S/4HANA":                             "sap_errors.md",
+    "SAP Business One":                        "other_erp_errors.md",
+    # Oracle family
     "Oracle Fusion Cloud ERP":                 "oracle_errors.md",
     "Oracle NetSuite":                         "oracle_errors.md",
+    "Oracle JD Edwards":                       "oracle_errors.md",
+    "Oracle PeopleSoft":                       "oracle_errors.md",
+    # Other tier-1 / tier-2 ERP
     "Workday":                                 "workday_errors.md",
     "Epicor ERP":                              "epicor_infor_sage_ifs_errors.md",
     "Infor CloudSuite":                        "epicor_infor_sage_ifs_errors.md",
-    "Sage Intacct / Sage X3":                  "epicor_infor_sage_ifs_errors.md",
+    "Sage Intacct":                            "epicor_infor_sage_ifs_errors.md",
     "IFS Cloud":                               "epicor_infor_sage_ifs_errors.md",
+    # Additional ERPs
+    "Unit4":                                   "other_erp_errors.md",
+    "Acumatica":                               "other_erp_errors.md",
+    "SYSPRO":                                  "other_erp_errors.md",
+    "Odoo":                                    "other_erp_errors.md",
+    "Microsoft Dynamics GP":                   "other_erp_errors.md",
+    "Zoho ERP":                                "other_erp_errors.md",
 }
 
 _error_cache: dict[str, list] = {}

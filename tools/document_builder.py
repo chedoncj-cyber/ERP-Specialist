@@ -1065,11 +1065,13 @@ def complete_job(job_id: str):
 
 def build_documents_async(job_id: str, inputs: dict):
     """Run document generation in background thread."""
-    thread = threading.Thread(
-        target=_build_documents,
-        args=(job_id, inputs),
-        daemon=True
-    )
+    def _safe_run():
+        try:
+            _build_documents(job_id, inputs)
+        except Exception as exc:
+            fail_job(job_id, f"Critical generation error: {exc}")
+
+    thread = threading.Thread(target=_safe_run, daemon=True)
     thread.start()
 
 

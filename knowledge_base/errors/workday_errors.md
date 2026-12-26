@@ -1,4 +1,5 @@
 # Workday — Error Codes & Validation Messages Reference
+> Sources: Workday Community (community.workday.com), Workday Pro Certified consultants, Workday Help Center, Workday Integration Cookbook, Workday Docs, Partner implementation guides, Workday User Group forums
 
 ---
 
@@ -20,6 +21,14 @@
 | "Accounting rules not configured for this transaction" | Posting rules missing | Set up journal entry rules in Accounting Rules configuration |
 | "Tax applicability rule not found" | No tax rule for this transaction/supplier/location combination | Configure tax applicability rules in Tax Configuration |
 | "Spend category not allowed for this cost center" | Spend restriction rule triggered | Check Spend Category Restrictions in the cost center definition |
+| "Account posting rule not found for transaction type &1" | Posting rule missing for this document type | Create account posting rule in Financials → Configuration → Account Posting Rules |
+| "Invoice date must not be in the future" | Invoice date is ahead of today | Correct the invoice date — Workday doesn't allow future-dated invoices by default |
+| "Supplier not active" | Supplier status is inactive | Reactivate supplier in Manage Suppliers or use a different active supplier |
+| "Purchase order &1 is fully matched — cannot add more invoices" | PO quantity/value fully consumed | Create a PO amendment to increase quantity/value, then re-invoice |
+| "Tax authority &1 not found" | Tax authority not configured | Add tax authority in Maintain Tax Authorities |
+| "Withholding tax rate not found for &1" | Withholding tax setup incomplete | Configure withholding tax rate in Withholding Tax configuration |
+| "Settlement run failed: no transactions matched" | Auto-settlement found no matching items | Verify settlement rules and check that invoices and payments share the same worktags |
+| "Ledger migration in progress — transactions blocked" | Background ledger migration running | Wait for migration to complete or contact Workday Support |
 
 ---
 
@@ -39,6 +48,15 @@
 | "Pay group &1 not assigned to employee" | Employee not linked to a payroll group | Assign the employee to a pay group in Change Payment Elections |
 | "Payroll calculation error: earning code &1 not configured" | Earning code missing configuration | Set up the earning code calculation rule in Payroll → Earning and Deduction Codes |
 | "Direct deposit: bank account failed validation" | Routing or account number invalid | Employee must update bank details in Pay → Payment Elections |
+| "Worker &1 does not have a primary job" | No active primary employment | Check employee's jobs. Add or reactivate the primary job |
+| "Position is frozen" | Hiring freeze applied to this position | Unfreeze the position in Position Management or get HR Director approval |
+| "Termination reason not found" | Termination reason code missing | Add valid termination reason in Maintain Termination Categories |
+| "Transfer cannot reduce headcount below minimum" | Org headcount rule violated | Adjust minimum headcount limit on the source supervisory organization |
+| "Employee age &1 does not meet minimum age requirement &2" | Age restriction on job/benefit | Verify employee's date of birth. Minimum age may be 18 for certain roles/benefits |
+| "Probation period end date required" | Mandatory end date missing | Enter probation end date in the new hire details |
+| "Job profile &1 is inactive" | Job profile has been deactivated | Activate job profile in Job Profiles or select an active alternative |
+| "Organization &1 is inactive" | Supervisory org is deactivated | Reactivate the organization or move the position to an active org |
+| "Required document not submitted for worker &1" | Missing compliance document | Upload the required document in Worker Profile → Documents |
 
 ---
 
@@ -52,6 +70,12 @@
 | "W-2/T4 data not complete for employee &1" | Year-end tax form missing data | Run the payroll audit report and resolve all missing fields before year-end processing |
 | "Payroll run locked — another run in progress" | Two payroll runs can't run at the same time | Wait for the other payroll run to complete |
 | "Benefit deduction &1: rate not effective for period" | Deduction rate expired | Update benefit deduction rates for the current period in Benefits → Rates |
+| "Payroll input already exists for period &1" | Duplicate payroll input submitted | Check existing payroll inputs before resubmitting. Use Update instead of Add |
+| "Pay component &1 is not in the pay group &2" | Pay element not configured for this pay group | Add the pay component to the pay group in Pay Group configuration |
+| "Retro pay calculation overflow" | Retrospective pay calculation too complex | Break retro period into smaller date ranges and process sequentially |
+| "FLSA threshold not met — no overtime owed" | Employee classified as exempt from overtime | Verify FLSA exemption status on the job profile |
+| "Payroll freeze active — cannot submit changes" | Payroll period is locked | Wait for HR/Payroll admin to lift the freeze |
+| "Tax election invalid: &1 is not a valid withholding code" | Tax withholding code not recognised | Use valid Federal W-4 / State withholding codes per the tax authority |
 
 ---
 
@@ -65,6 +89,11 @@
 | "Expense item exceeds per diem limit of &1" | Daily allowance cap exceeded | Reduce the expense amount, or request an exception approval |
 | "Mileage rate not configured for &1" | Mileage reimbursement rate missing | Set up mileage rate in Expenses → Mileage Rates |
 | "Project not eligible for expense charges" | Project is closed or restricted | Check project status. Reopen project or use a different project |
+| "Expense report: missing itemisation for hotel expense" | Hotel expense requires nightly breakdown | Itemise the hotel expense by night in the expense entry form |
+| "Spend category &1 requires receipt" | Receipt mandatory for this category | Attach receipt image before submitting the expense report |
+| "Expense amount in foreign currency requires exchange rate" | FX rate missing for the expense currency | Enter exchange rate on the expense line or update currency rates |
+| "Purchase order line &1 is fully received" | GR has been completed | Create a new PO line to receive additional goods |
+| "Supplier contract &1 has expired" | Purchasing contract is out of date | Renew the supplier contract in Manage Supplier Contracts |
 
 ---
 
@@ -79,6 +108,11 @@
 | "PECI file rejected: employee &1 not found" | Payroll integration employee ID doesn't exist | Match employee IDs between source system and Workday |
 | "RaaS report timeout" | Report took too long to run | Reduce the report date range, or schedule it as a background process |
 | "ISU (Integration System User) not authorised for web service" | Integration user missing permissions | Add the ISU to the correct Integration Security Group in Workday |
+| "Workday Studio integration: transformation error at step &1" | Studio integration has a data mapping error | Check Studio integration logs. Verify input/output mapping for the failing step |
+| "Core Connector: field &1 not mapped" | Core Connector template missing a field mapping | Add the field mapping in the Core Connector template configuration |
+| "EIB import row &1: referential integrity error" | A reference value doesn't exist in Workday | The referenced ID (manager, location, etc.) must exist in Workday before the import |
+| "SFTP connection failed: authentication rejected" | SFTP credential mismatch | Verify SFTP hostname, port, username and SSH key/password in the integration configuration |
+| "Integration: document version not found" | Integration referencing a retired WSDL version | Update the integration to use the latest supported API version |
 
 ---
 
@@ -92,3 +126,7 @@
 | "Report &1 has exceeded memory limit" | Report is too large | Add more filters, reduce date range, or break into smaller reports |
 | "Custom report: invalid BIRT syntax" | Custom report expression has an error | Fix the expression syntax in the report builder |
 | "Delegation expired for worker &1" | Inbox delegation has ended | Worker must re-set up delegation in My Account → Manage Delegations |
+| "Security group &1 not found" | Missing security group configuration | Create or restore the security group in Security Group Configuration |
+| "Activate pending security policy changes" | Pending security changes not yet activated | Run Activate Pending Security Policy Changes from Security Domain → Security Configuration |
+| "User &1 has conflicting roles" | Two security groups grant incompatible permissions | Review role assignments in Manage User account |
+| "Background check: &1 not completed" | Pre-employment screening incomplete | Complete the background check in the onboarding process |
