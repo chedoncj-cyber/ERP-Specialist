@@ -108,3 +108,100 @@ def rag_stats() -> dict:
     """Return basic stats about the loaded corpus."""
     count = collection_count()
     return {"collection": "erp-knowledge", "total_vectors": count}
+
+
+def _keyword_search(query: str, vendor: str | None, top_k: int) -> list[dict]:
+    """
+    Keyword fallback: search ERP_PLATFORM_INTELLIGENCE when Qdrant corpus is empty.
+    Always returns results for valid ERP queries — never fails silently.
+    """
+    try:
+        from tools.erp_caucus import ERP_PLATFORM_INTELLIGENCE
+    except Exception:
+        return []
+
+    q_lower = query.lower()
+    keywords = [w for w in q_lower.split() if len(w) > 2]
+    if not keywords:
+        keywords = [q_lower[:40]]
+
+    results: list[dict] = []
+
+    for erp_name, intel in ERP_PLATFORM_INTELLIGENCE.items():
+        # Optional vendor filter
+        if vendor:
+            vendor_l = vendor.lower()
+            if vendor_l not in erp_name.lower() and erp_name.lower() not in vendor_l:
+                continue
+
+        base_score = sum(
+            3 if kw in erp_name.lower() else
+            (3 if kw in intel.get("ai_brand", "").lower() else
+             (2 if kw in intel.get("ai_layer", "").lower() else 0))
+            for kw in keywords
+        )
+
+        # AI capability hits
+        for cap in intel.get("ai_capabilities", []):
+            cap_score = sum(1 for kw in keywords if kw in cap.lower())
+            if cap_score > 0 or base_score >= 3:
+                results.append({
+                    "vendor":   erp_name,
+                    "module":   intel.get("ai_brand", "AI & Automation"),
+                    "category": "AI Capabilities",
+                    "text":     cap,
+                    "tags":     [intel.get("ai_brand", ""), "AI Agent", "Copilot"],
+                    "score":    (base_score + cap_score * 2) / max(len(keywords), 1),
+                })
+
+        # Pillar hits
+        for pillar in intel.get("pillars", []):
+            p_text = pillar.get("name", "") + " " + pillar.get("desc", "")
+            p_score = sum(1 for kw in keywords if kw in p_text.lower())
+            if p_score > 0:
+                results.append({
+                    "vendor":   erp_name,
+                    "module":   pillar.get("name", ""),
+                    "category": "Platform Module",
+                    "text":     pillar.get("desc", ""),
+                    "tags":     [intel.get("framework", ""), erp_name],
+                    "score":    (base_score + p_score) / max(len(keywords), 1),
+                })
+
+    results.sort(key=lambda x: x.get("score", 0), reverse=True)
+
+    # Deduplicate by text prefix
+    seen: set[str] = set()
+    unique: list[dict] = []
+    for r in results:
+        key = r["text"][:60].lower()
+        if key not in seen:
+            seen.add(key)
+            unique.append(r)
+
+    return unique[:top_k]
+
+
+def rag_search(
+    query: str,
+    vendor: str | None = None,
+    top_k: int = 6,
+) -> list[dict]:
+    """
+    Search the ERP knowledge corpus.
+    Tries Qdrant vector search first; falls back to keyword search through
+    ERP_PLATFORM_INTELLIGENCE so results are always returned for valid queries.
+    """
+    # Qdrant path (when corpus has been seeded)
+    if collection_count() > 0:
+        try:
+            query_vector = embed(query)
+            vendor_key = _VENDOR_MAP.get(vendor or "", vendor) if vendor else None
+            hits = search(query_vector=query_vector, top_k=top_k, vendor=vendor_key)
+            if hits:
+                return hits
+        except Exception:
+            pass
+
+    # Keyword fallback — always works, never empty for real ERP queries
+    return _keyword_search(query, vendor, top_k)

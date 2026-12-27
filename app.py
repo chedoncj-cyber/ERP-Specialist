@@ -1000,10 +1000,34 @@ def intelligence_refresh_trigger():
 
 @app.route("/api/intelligence/snippets/<path:erp_name>")
 def intelligence_snippets(erp_name: str):
-    """Return stored daily-refresh snippets for an ERP (with URLs and sources)."""
+    """Return stored daily-refresh snippets for an ERP (with URLs and sources).
+    If no stored snippets exist yet, fires a background single-ERP refresh and
+    returns live GDELT results so the UI is never empty on fresh deployments.
+    """
     try:
-        from tools.caucus_refresh import load_stored_snippets
+        from tools.caucus_refresh import load_stored_snippets, refresh_erp
         snippets = load_stored_snippets(erp_name, max_snippets=50)
+
+        if not snippets:
+            # Trigger a background single-ERP refresh so next call has data
+            import threading
+            t = threading.Thread(target=refresh_erp, args=(erp_name,), daemon=True,
+                                 name=f"snippet-refresh-{erp_name[:20]}")
+            t.start()
+
+            # Return live GDELT results immediately (no API key required)
+            from tools.caucus_refresh import _search_gdelt_with_url
+            query = f"{erp_name} ERP implementation AI features Copilot automation 2026"
+            gdelt = _search_gdelt_with_url(query)[:20]
+            if gdelt:
+                return jsonify({
+                    "erp_system": erp_name,
+                    "snippets":   gdelt,
+                    "count":      len(gdelt),
+                    "source":     "live_gdelt",
+                    "note":       "Live results — full refresh running in background",
+                })
+
         return jsonify({"erp_system": erp_name, "snippets": snippets, "count": len(snippets)})
     except Exception as e:
         return jsonify({"error": str(e)}), 500

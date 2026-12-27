@@ -622,7 +622,11 @@ async function queryDataCaucus(queryOverride) {
       body: JSON.stringify({ query: q, top_k: 6 })
     });
     const data = await r.json();
-    renderResults(q, data.results || []);
+    if (data.error) {
+      renderResults(q, [], 'Data Caucus search error: ' + data.error);
+    } else {
+      renderResults(q, data.results || []);
+    }
   } catch(e) {
     renderResults(q, [], 'Data Caucus search failed: ' + e.message);
   } finally {

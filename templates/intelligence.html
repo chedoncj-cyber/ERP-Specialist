@@ -670,13 +670,17 @@ async function loadSnippets() {
     const data = await res.json();
     const container = document.getElementById('snippets-result');
     if (!data.snippets || data.snippets.length === 0) {
-      container.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div>No snippets yet — the daily refresh will populate these overnight.</div>';
+      container.innerHTML = '<div class="empty-state"><div class="empty-icon">🔄</div>No stored snippets yet — a background refresh has been triggered. Results will appear on your next load.</div>';
       return;
     }
-    container.innerHTML = data.snippets.map(s => `
+    const sourceNote = data.source === 'live_gdelt'
+      ? `<div style="font-size:11px;color:#64748B;margin-bottom:12px;padding:6px 12px;background:rgba(99,102,241,0.08);border-radius:6px;">⚡ Live intelligence (full refresh running in background — results grow on next load)</div>`
+      : '';
+    container.innerHTML = sourceNote + data.snippets.map(s => `
       <div class="snippet-item">
-        ${escHtml(s.content || s.text || JSON.stringify(s))}
-        ${s.url ? `<div class="snippet-source">Source: ${escHtml(s.url)}</div>` : ''}
+        ${escHtml(s.snippet || s.content || s.text || JSON.stringify(s))}
+        ${s.title ? `<div style="font-size:11px;color:#818CF8;margin-top:4px;font-weight:600;">${escHtml(s.title)}</div>` : ''}
+        ${s.url ? `<div class="snippet-source"><a href="${escHtml(s.url)}" target="_blank" rel="noopener" style="color:#60A5FA;">${escHtml(s.url)}</a></div>` : ''}
       </div>`).join('');
   } catch (e) {
     document.getElementById('snippets-result').innerHTML = '<div style="color:#DC2626;font-size:13px;">Failed: ' + escHtml(e.message) + '</div>';
