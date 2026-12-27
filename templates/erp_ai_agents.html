@@ -28,6 +28,19 @@
     }
     .aia-platform-card:hover { border-color: #93C5FD; box-shadow: 0 4px 16px rgba(37,99,235,.08); transform: translateY(-2px); }
     .aia-platform-card.active { border-color: #2563EB; box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+    .aia-logo {
+      width: 48px; height: 48px;
+      border-radius: 10px;
+      object-fit: cover;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(0,0,0,.12);
+    }
+    .aia-detail-logo {
+      width: 64px; height: 64px;
+      border-radius: 14px;
+      object-fit: cover;
+      box-shadow: 0 4px 16px rgba(0,0,0,.14);
+    }
     .aia-brand-pill {
       display: inline-block;
       font-size: 10px;
@@ -196,56 +209,101 @@
       <div class="aia-platform-grid" id="aia-platform-grid">
 
         <div class="aia-platform-card active" onclick="selectPlatform('sap',this)">
-          <div class="aia-brand-pill" style="background:#F0AB0015;color:#F0AB00;border:1px solid #F0AB0030;">🔶 SAP S/4HANA</div>
-          <div class="aia-agent-name">SAP Joule</div>
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+            <img src="/static/images/erp-logos/sap.svg" class="aia-logo" alt="SAP" />
+            <div>
+              <div style="font-size:10px;font-weight:800;color:#F0AB00;letter-spacing:.8px;text-transform:uppercase;">SAP S/4HANA</div>
+              <div class="aia-agent-name" style="margin:0;">SAP Joule</div>
+            </div>
+          </div>
           <div class="aia-agent-desc">Natural language AI across S/4HANA. Generative AI on BTP. AP automation &amp; cash flow forecasting.</div>
         </div>
 
         <div class="aia-platform-card" onclick="selectPlatform('d365',this)">
-          <div class="aia-brand-pill" style="background:#00A4EF15;color:#00A4EF;border:1px solid #00A4EF30;">🔵 Microsoft D365</div>
-          <div class="aia-agent-name">Microsoft Copilot</div>
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+            <img src="/static/images/erp-logos/d365-fo.svg" class="aia-logo" alt="Microsoft D365" />
+            <div>
+              <div style="font-size:10px;font-weight:800;color:#00A4EF;letter-spacing:.8px;text-transform:uppercase;">Microsoft D365</div>
+              <div class="aia-agent-name" style="margin:0;">Microsoft Copilot</div>
+            </div>
+          </div>
           <div class="aia-agent-desc">Copilot Studio no-code agents, autonomous orchestration, Azure OpenAI backbone, Power Platform integration.</div>
         </div>
 
         <div class="aia-platform-card" onclick="selectPlatform('oracle',this)">
-          <div class="aia-brand-pill" style="background:#C7463415;color:#C74634;border:1px solid #C7463430;">🔴 Oracle Cloud ERP</div>
-          <div class="aia-agent-name">Oracle AI &amp; Autonomous</div>
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+            <img src="/static/images/erp-logos/oracle-fusion.svg" class="aia-logo" alt="Oracle Cloud ERP" />
+            <div>
+              <div style="font-size:10px;font-weight:800;color:#C74634;letter-spacing:.8px;text-transform:uppercase;">Oracle Cloud ERP</div>
+              <div class="aia-agent-name" style="margin:0;">Oracle AI &amp; Autonomous</div>
+            </div>
+          </div>
           <div class="aia-agent-desc">Autonomous Finance database. AI-suggested journals, fraud detection, Oracle Analytics Cloud ML models.</div>
         </div>
 
         <div class="aia-platform-card" onclick="selectPlatform('salesforce',this)">
-          <div class="aia-brand-pill" style="background:#00A1E015;color:#00A1E0;border:1px solid #00A1E030;">☁️ Salesforce</div>
-          <div class="aia-agent-name">Einstein &amp; Agentforce</div>
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+            <img src="/static/images/erp-logos/salesforce.svg" class="aia-logo" alt="Salesforce" />
+            <div>
+              <div style="font-size:10px;font-weight:800;color:#00A1E0;letter-spacing:.8px;text-transform:uppercase;">Salesforce</div>
+              <div class="aia-agent-name" style="margin:0;">Einstein &amp; Agentforce</div>
+            </div>
+          </div>
           <div class="aia-agent-desc">Agentforce autonomous agents for sales &amp; service. Einstein Copilot across CRM. Predictive scoring &amp; routing.</div>
         </div>
 
         <div class="aia-platform-card" onclick="selectPlatform('workday',this)">
-          <div class="aia-brand-pill" style="background:#F5A62315;color:#F5A623;border:1px solid #F5A62330;">🟡 Workday</div>
-          <div class="aia-agent-name">Workday AI &amp; ML</div>
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+            <img src="/static/images/erp-logos/workday.svg" class="aia-logo" alt="Workday" />
+            <div>
+              <div style="font-size:10px;font-weight:800;color:#F5A623;letter-spacing:.8px;text-transform:uppercase;">Workday</div>
+              <div class="aia-agent-name" style="margin:0;">Workday AI &amp; ML</div>
+            </div>
+          </div>
           <div class="aia-agent-desc">Skills Cloud talent intelligence. Payroll anomaly detection. Workday Assistant for HR &amp; Finance. Attrition prediction.</div>
         </div>
 
         <div class="aia-platform-card" onclick="selectPlatform('netsuite',this)">
-          <div class="aia-brand-pill" style="background:#7B6FAA15;color:#7B6FAA;border:1px solid #7B6FAA30;">🟣 NetSuite</div>
-          <div class="aia-agent-name">NetSuite AI</div>
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+            <img src="/static/images/erp-logos/netsuite.svg" class="aia-logo" alt="NetSuite" />
+            <div>
+              <div style="font-size:10px;font-weight:800;color:#7B6FAA;letter-spacing:.8px;text-transform:uppercase;">NetSuite</div>
+              <div class="aia-agent-name" style="margin:0;">NetSuite AI</div>
+            </div>
+          </div>
           <div class="aia-agent-desc">Text Enhance for AI-generated records. Anomaly detection on transactions. SuiteAnalytics with ML insights.</div>
         </div>
 
         <div class="aia-platform-card" onclick="selectPlatform('infor',this)">
-          <div class="aia-brand-pill" style="background:#00854215;color:#008542;border:1px solid #00854230;">🟢 Infor CloudSuite</div>
-          <div class="aia-agent-name">Infor Coleman AI</div>
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+            <img src="/static/images/erp-logos/infor.svg" class="aia-logo" alt="Infor CloudSuite" />
+            <div>
+              <div style="font-size:10px;font-weight:800;color:#008542;letter-spacing:.8px;text-transform:uppercase;">Infor CloudSuite</div>
+              <div class="aia-agent-name" style="margin:0;">Infor Coleman AI</div>
+            </div>
+          </div>
           <div class="aia-agent-desc">Coleman AI embedded across CloudSuite. Predictive maintenance, demand forecasting, NLP querying, Birst analytics.</div>
         </div>
 
         <div class="aia-platform-card" onclick="selectPlatform('epicor',this)">
-          <div class="aia-brand-pill" style="background:#E8792A15;color:#E8792A;border:1px solid #E8792A30;">⚙️ Epicor Kinetic</div>
-          <div class="aia-agent-name">Epicor AI &amp; Automation</div>
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+            <img src="/static/images/erp-logos/epicor.svg" class="aia-logo" alt="Epicor Kinetic" />
+            <div>
+              <div style="font-size:10px;font-weight:800;color:#E8792A;letter-spacing:.8px;text-transform:uppercase;">Epicor Kinetic</div>
+              <div class="aia-agent-name" style="margin:0;">Epicor AI &amp; Automation</div>
+            </div>
+          </div>
           <div class="aia-agent-desc">Kinetic AI for production scheduling. AI PO management. Predictive maintenance on sensor data. Virtual Agent.</div>
         </div>
 
         <div class="aia-platform-card" onclick="selectPlatform('servicenow',this)">
-          <div class="aia-brand-pill" style="background:#62D84E15;color:#62D84E;border:1px solid #62D84E30;">🔷 ServiceNow</div>
-          <div class="aia-agent-name">Now Assist (GenAI)</div>
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+            <img src="/static/images/erp-logos/servicenow.svg" class="aia-logo" alt="ServiceNow" />
+            <div>
+              <div style="font-size:10px;font-weight:800;color:#62D84E;letter-spacing:.8px;text-transform:uppercase;">ServiceNow</div>
+              <div class="aia-agent-name" style="margin:0;">Now Assist (GenAI)</div>
+            </div>
+          </div>
           <div class="aia-agent-desc">GenAI across ITSM, CSM &amp; HR. AI incident summaries. Virtual Agent self-service. Predictive Intelligence ML routing.</div>
         </div>
 
@@ -292,6 +350,18 @@
 </div>
 
 <script>
+const ERP_LOGOS = {
+  sap:        '/static/images/erp-logos/sap.svg',
+  d365:       '/static/images/erp-logos/d365-fo.svg',
+  oracle:     '/static/images/erp-logos/oracle-fusion.svg',
+  salesforce: '/static/images/erp-logos/salesforce.svg',
+  workday:    '/static/images/erp-logos/workday.svg',
+  netsuite:   '/static/images/erp-logos/netsuite.svg',
+  infor:      '/static/images/erp-logos/infor.svg',
+  epicor:     '/static/images/erp-logos/epicor.svg',
+  servicenow: '/static/images/erp-logos/servicenow.svg',
+};
+
 const ERP_AGENTS = {
   sap: {
     icon: '🔶', platform: 'SAP S/4HANA', color: '#F0AB00',
@@ -491,7 +561,7 @@ function renderDetailPanel(key) {
   const panel = document.getElementById('aia-detail-panel');
   panel.innerHTML = `
     <div class="aia-detail-header">
-      <span class="aia-detail-icon">${d.icon}</span>
+      <img src="${ERP_LOGOS[key]}" class="aia-detail-logo" alt="${d.platform}" />
       <div>
         <div class="aia-detail-platform" style="color:${d.color};">${d.platform}</div>
         <div class="aia-detail-agent-name">${d.agent}</div>
