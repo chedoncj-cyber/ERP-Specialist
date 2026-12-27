@@ -15,6 +15,14 @@
 </head>
 <body>
 
+<!-- ── Background Video ── -->
+<div style="position:fixed;top:0;left:0;width:100%;height:100%;z-index:-1;overflow:hidden;pointer-events:none;">
+  <video autoplay muted loop playsinline style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;opacity:0.3;">
+    <source src="/static/videos/bg-document-generator.mp4" type="video/mp4">
+  </video>
+  <div style="position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(10,15,30,0.65);"></div>
+</div>
+
 <!-- ═══ SIDEBAR ════════════════════════════════════════════════════════════════ -->
 <aside class="sidebar">
   <!-- Logo — links back to the marketing website -->
@@ -284,35 +292,44 @@
       </div>
     </div>
 
-    <div class="erp-grid" id="erp-grid">
-      {% for name, info in erp_systems.items() %}
-      <div class="erp-card" data-erp="{{ name }}" onclick="selectErp('{{ name }}')">
-        <div class="erp-card-icon">
-          {% if info.get('logo') %}
-          <img src="{{ info['logo'] }}" alt="{{ name }} logo" class="erp-logo-img" />
-          {% else %}
-          {{ info.get('icon','🔵') }}
-          {% endif %}
-        </div>
-        <div class="erp-card-name">{{ name }}</div>
-        <div class="erp-card-meta">
-          <span class="erp-card-cat">{{ info.get('category','') }}</span>
-          <span class="erp-card-modules">{{ info['modules']|length }} modules</span>
-        </div>
-        <div class="erp-card-method">{{ info['methodology'] }}</div>
+    <!-- ERP cards grid with circuit-board video background -->
+    <div style="position:relative;border-radius:16px;overflow:hidden;margin-bottom:4px;">
+      <div style="position:absolute;inset:0;z-index:0;pointer-events:none;">
+        <video autoplay muted loop playsinline style="width:100%;height:100%;object-fit:cover;opacity:0.28;">
+          <source src="/static/videos/bg-erp-cards.mp4" type="video/mp4">
+        </video>
+        <div style="position:absolute;inset:0;background:rgba(3,8,20,0.58);"></div>
       </div>
-      {% endfor %}
-      <!-- Other / Custom ERP -->
-      <div class="erp-card" data-erp="Other" onclick="selectErp('Other')" id="erp-card-other">
-        <div class="erp-card-icon">
-          <img src="/static/images/erp-logos/other.svg" alt="Other ERP logo" class="erp-logo-img" />
+      <div class="erp-grid" id="erp-grid" style="position:relative;z-index:1;">
+        {% for name, info in erp_systems.items() %}
+        <div class="erp-card" data-erp="{{ name }}" onclick="selectErp('{{ name }}')">
+          <div class="erp-card-icon">
+            {% if info.get('logo') %}
+            <img src="{{ info['logo'] }}" alt="{{ name }} logo" class="erp-logo-img" />
+            {% else %}
+            {{ info.get('icon','🔵') }}
+            {% endif %}
+          </div>
+          <div class="erp-card-name">{{ name }}</div>
+          <div class="erp-card-meta">
+            <span class="erp-card-cat">{{ info.get('category','') }}</span>
+            <span class="erp-card-modules">{{ info['modules']|length }} modules</span>
+          </div>
+          <div class="erp-card-method">{{ info['methodology'] }}</div>
         </div>
-        <div class="erp-card-name">Other</div>
-        <div class="erp-card-meta">
-          <span class="erp-card-cat">Custom</span>
-          <span class="erp-card-modules">Free type</span>
+        {% endfor %}
+        <!-- Other / Custom ERP -->
+        <div class="erp-card" data-erp="Other" onclick="selectErp('Other')" id="erp-card-other">
+          <div class="erp-card-icon">
+            <img src="/static/images/erp-logos/other.svg" alt="Other ERP logo" class="erp-logo-img" />
+          </div>
+          <div class="erp-card-name">Other</div>
+          <div class="erp-card-meta">
+            <span class="erp-card-cat">Custom</span>
+            <span class="erp-card-modules">Free type</span>
+          </div>
+          <div class="erp-card-method">Any ERP / Platform</div>
         </div>
-        <div class="erp-card-method">Any ERP / Platform</div>
       </div>
     </div>
 
