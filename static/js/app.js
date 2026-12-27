@@ -360,6 +360,7 @@ function goToStep(step) {
   }
 
   if (step === 5) buildReviewSummary();
+  if (step === 3) checkStep3();
 
   // Scroll to top
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -549,9 +550,19 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById(id).addEventListener('input', checkStep3);
     document.getElementById(id).addEventListener('change', checkStep3);
   });
+  checkStep3(); // initialise button state on page load
 
   document.getElementById('business-process').addEventListener('input', function() {
-    document.getElementById('char-count').textContent = `${this.value.length} characters`;
+    const len = this.value.length;
+    const el  = document.getElementById('char-count');
+    el.textContent = len < 50 ? `${len} / 50 characters minimum` : `${len} characters ✓`;
+    el.style.color  = len < 50 ? '#EF4444' : '#059669';
+  });
+
+  // Prevent native label→input double-toggle on compliance chips
+  // (label wrapping a display:none checkbox fires onclick AND native toggle — results in cb.checked always flipping back)
+  document.querySelectorAll('#compliance-checkboxes .compliance-chip input[type="checkbox"]').forEach(cb => {
+    cb.addEventListener('click', e => e.preventDefault());
   });
 });
 
@@ -893,6 +904,7 @@ function goToStep(step) {
     });
 
     if (step === 5) buildReviewSummary();
+    if (step === 3) checkStep3(); // re-evaluate Next button when navigating back to step 3
 
     // Stagger cards on relevant steps
     if (step === 1) staggerCards('#erp-grid .erp-card');

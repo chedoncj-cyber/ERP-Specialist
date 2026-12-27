@@ -178,14 +178,18 @@
     {% endfor %}
 
     <div class="sidebar-tools-label">Tools</div>
-    <a href="/app" style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;text-decoration:none;color:#64748B;font-size:14px;font-weight:600;margin-bottom:4px;">📄 Document Generator</a>
-    <a href="/intelligence" style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;text-decoration:none;color:#64748B;font-size:14px;font-weight:600;margin-bottom:4px;">🔎 Intelligence Hub</a>
-    <a href="/access" style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;text-decoration:none;color:#64748B;font-size:14px;font-weight:600;margin-bottom:4px;">🔐 Access Reports</a>
+    <a href="/app" style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;text-decoration:none;color:#64748B;font-size:14px;font-weight:600;margin-bottom:4px;">
+      <img src="/static/images/tool-icons/document-generator.svg" width="22" height="22" style="border-radius:6px;flex-shrink:0;" alt=""> Document Generator</a>
+    <a href="/intelligence" style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;text-decoration:none;color:#64748B;font-size:14px;font-weight:600;margin-bottom:4px;">
+      <img src="/static/images/tool-icons/intelligence-hub.svg" width="22" height="22" style="border-radius:6px;flex-shrink:0;" alt=""> Intelligence Hub</a>
+    <a href="/access" style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;text-decoration:none;color:#64748B;font-size:14px;font-weight:600;margin-bottom:4px;">
+      <img src="/static/images/tool-icons/access.svg" width="22" height="22" style="border-radius:6px;flex-shrink:0;" alt=""> Access Reports</a>
     <a href="/erp-ai-agents" style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;text-decoration:none;background:linear-gradient(135deg,rgba(37,99,235,.12),rgba(99,102,241,.12));color:#2563EB;font-size:14px;font-weight:700;margin-bottom:4px;border:1px solid rgba(37,99,235,.2);">
-      🤖 ERP AI Agents
+      <img src="/static/images/tool-icons/erp-ai-agents.svg" width="22" height="22" style="border-radius:6px;flex-shrink:0;" alt=""> ERP AI Agents
       <span style="margin-left:auto;background:#2563EB;color:#fff;font-size:9px;font-weight:800;padding:2px 7px;border-radius:100px;">NEW</span>
     </a>
-    <a href="/migration" style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;text-decoration:none;color:#64748B;font-size:14px;font-weight:600;margin-bottom:4px;">🚀 ERP Migration</a>
+    <a href="/migration" style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;text-decoration:none;color:#64748B;font-size:14px;font-weight:600;margin-bottom:4px;">
+      <img src="/static/images/tool-icons/erp-migration.svg" width="22" height="22" style="border-radius:6px;flex-shrink:0;" alt=""> ERP Migration</a>
   </aside>
 
   <!-- ── MAIN ── -->
@@ -193,6 +197,10 @@
     <div class="page-header" style="background:linear-gradient(135deg,#0F1F3D,#1E3A5F,#2563EB);">
       <div class="page-header-inner">
         <div>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+            <button onclick="window.history.back()" style="display:inline-flex;align-items:center;gap:5px;padding:5px 11px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:7px;font-size:11px;font-weight:600;color:rgba(255,255,255,.8);cursor:pointer;font-family:inherit;">← Back</button>
+            <a href="/app" style="display:inline-flex;align-items:center;gap:5px;padding:5px 11px;background:rgba(96,165,250,.15);border:1px solid rgba(96,165,250,.35);border-radius:7px;font-size:11px;font-weight:600;color:#93C5FD;text-decoration:none;">🏠 Back to Portal</a>
+          </div>
           <div style="font-size:11px;font-weight:800;color:rgba(255,255,255,.55);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px;">ERP Data Caucus Powered</div>
           <h1 style="color:#fff;font-size:28px;font-weight:800;margin:0 0 6px;letter-spacing:-.5px;">🤖 ERP AI Agents Hub</h1>
           <p style="color:rgba(255,255,255,.65);font-size:14px;margin:0;">

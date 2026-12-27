@@ -296,19 +296,19 @@
     <div style="font-size:10px;font-weight:700;color:rgba(255,255,255,.4);letter-spacing:1.2px;text-transform:uppercase;margin-bottom:8px;">TOOLS</div>
     <div style="display:flex;flex-direction:column;gap:8px;">
       <a href="/app" style="text-decoration:none;width:100%;background:linear-gradient(135deg,#1A56DB,#3B82F6);color:#fff;border:none;padding:11px 16px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:8px;justify-content:center;">
-        📄 Document Generator
+        <img src="/static/images/tool-icons/document-generator.svg" width="20" height="20" style="border-radius:5px;flex-shrink:0;" alt=""> Document Generator
       </a>
       <button onclick="switchTab('setup')" style="width:100%;background:linear-gradient(135deg,#7C3AED,#8B5CF6);color:#fff;border:none;padding:11px 16px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:8px;justify-content:center;">
-        ⚙️ Setup / API Keys
+        <img src="/static/images/tool-icons/intelligence-hub.svg" width="20" height="20" style="border-radius:5px;flex-shrink:0;" alt=""> Setup / API Keys
       </button>
       <a href="/access" style="text-decoration:none;width:100%;background:linear-gradient(135deg,#0F766E,#14B8A6);color:#fff;border:none;padding:11px 16px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:8px;justify-content:center;">
-        🔐 Access
+        <img src="/static/images/tool-icons/access.svg" width="20" height="20" style="border-radius:5px;flex-shrink:0;" alt=""> Access
       </a>
       <a href="/erp-ai-agents" style="text-decoration:none;width:100%;background:linear-gradient(135deg,#1E3A5F,#2563EB);color:#fff;border:none;padding:11px 16px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:8px;justify-content:center;">
-        🤖 ERP AI Agents
+        <img src="/static/images/tool-icons/erp-ai-agents.svg" width="20" height="20" style="border-radius:5px;flex-shrink:0;" alt=""> ERP AI Agents
       </a>
       <a href="/migration" style="text-decoration:none;width:100%;background:linear-gradient(135deg,#B45309,#F59E0B);color:#fff;border:none;padding:11px 16px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:8px;justify-content:center;">
-        🔀 ERP Migration
+        <img src="/static/images/tool-icons/erp-migration.svg" width="20" height="20" style="border-radius:5px;flex-shrink:0;" alt=""> ERP Migration
       </a>
     </div>
   </div>
@@ -327,8 +327,9 @@
   <!-- Header -->
   <header class="page-header">
     <div class="header-left">
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
-        <a href="/app" style="font-size:12px;color:#64748B;text-decoration:none;font-weight:600;" onmouseover="this.style.color='#1A56DB'" onmouseout="this.style.color='#64748B'">← Document Generator</a>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+        <button onclick="window.history.back()" style="display:inline-flex;align-items:center;gap:5px;padding:6px 12px;background:#F1F5F9;border:1px solid #E2E8F0;border-radius:7px;font-size:12px;font-weight:600;color:#374151;cursor:pointer;font-family:inherit;">← Back</button>
+        <a href="/app" style="display:inline-flex;align-items:center;gap:5px;padding:6px 12px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:7px;font-size:12px;font-weight:600;color:#1D4ED8;text-decoration:none;">🏠 Back to Portal</a>
         <span style="color:#CBD5E1;font-size:12px;">/</span>
         <span style="font-size:12px;color:#374151;font-weight:600;">Intelligence Hub</span>
       </div>
