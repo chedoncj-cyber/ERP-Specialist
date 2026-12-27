@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ERP AI Agents Hub | ERP Specialist</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="manifest" href="/static/manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    .aia-platform-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 32px;
+    }
+    @media(max-width:1100px){ .aia-platform-grid { grid-template-columns: 1fr 1fr; } }
+    @media(max-width:640px){ .aia-platform-grid { grid-template-columns: 1fr; } }
+    .aia-platform-card {
+      background: #fff;
+      border: 1px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 18px 20px;
+      cursor: pointer;
+      transition: all .18s;
+    }
+    .aia-platform-card:hover { border-color: #93C5FD; box-shadow: 0 4px 16px rgba(37,99,235,.08); transform: translateY(-2px); }
+    .aia-platform-card.active { border-color: #2563EB; box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+    .aia-brand-pill {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 100px;
+      margin-bottom: 8px;
+      letter-spacing: .6px;
+      text-transform: uppercase;
+    }
+    .aia-agent-name { font-size: 16px; font-weight: 700; color: #1E293B; margin-bottom: 6px; }
+    .aia-agent-desc { font-size: 12px; color: #64748B; line-height: 1.55; }
+
+    .aia-search-box {
+      background: #fff;
+      border: 1.5px solid #E2E8F0;
+      border-radius: 14px;
+      padding: 22px 26px;
+      margin-bottom: 24px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.04);
+    }
+    .aia-search-box h3 { font-size: 15px; font-weight: 700; color: #1E293B; margin: 0 0 4px; }
+    .aia-search-box p { font-size: 13px; color: #64748B; margin: 0 0 16px; }
+    .aia-search-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .aia-search-input {
+      flex: 1;
+      min-width: 240px;
+      border: 1.5px solid #E2E8F0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+    }
+    .aia-search-input:focus { border-color: #2563EB; }
+    .aia-search-btn {
+      background: linear-gradient(135deg,#1E3A5F,#2563EB);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 22px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .aia-shortcuts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .aia-shortcut {
+      background: #F1F5F9;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #475569;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .aia-shortcut:hover { background: #EFF6FF; border-color: #BFDBFE; color: #1D4ED8; }
+
+    .aia-results {
+      background: #fff;
+      border: 1.5px solid #E2E8F0;
+      border-radius: 14px;
+      padding: 22px 26px;
+      display: none;
+      margin-bottom: 24px;
+    }
+    .aia-results.visible { display: block; }
+    .aia-result-item {
+      border-bottom: 1px solid #F1F5F9;
+      padding: 14px 0;
+    }
+    .aia-result-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .aia-result-query { font-size: 11px; font-weight: 700; color: #94A3B8; text-transform: uppercase; letter-spacing: .6px; margin-bottom: 6px; }
+    .aia-result-content { font-size: 13px; color: #334155; line-height: 1.65; white-space: pre-wrap; }
+    .aia-result-meta { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
+    .aia-result-tag {
+      font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 100px;
+      background: #F1F5F9; color: #64748B; border: 1px solid #E2E8F0;
+    }
+
+    .aia-detail-panel {
+      background: #fff;
+      border: 1.5px solid #E2E8F0;
+      border-radius: 14px;
+      padding: 24px 28px;
+      margin-bottom: 24px;
+      display: none;
+    }
+    .aia-detail-panel.visible { display: block; }
+    .aia-detail-header {
+      display: flex; align-items: center; gap: 14px; margin-bottom: 20px;
+      padding-bottom: 16px; border-bottom: 1px solid #F1F5F9;
+    }
+    .aia-detail-icon { font-size: 36px; }
+    .aia-detail-platform { font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 2px; }
+    .aia-detail-agent-name { font-size: 22px; font-weight: 800; color: #1E293B; }
+    .aia-detail-body { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media(max-width:800px){ .aia-detail-body { grid-template-columns: 1fr; } }
+    .aia-cap-list { list-style: none; margin: 0; padding: 0; }
+    .aia-cap-item {
+      display: flex; align-items: flex-start; gap: 8px; padding: 7px 0;
+      border-bottom: 1px solid #F8FAFC; font-size: 13px; color: #334155; line-height: 1.5;
+    }
+    .aia-cap-item:last-child { border-bottom: none; }
+    .aia-cap-dot { width: 6px; height: 6px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+    .aia-usecase-card {
+      background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px;
+      padding: 14px 16px; margin-bottom: 10px;
+    }
+    .aia-usecase-title { font-size: 13px; font-weight: 700; color: #1E293B; margin-bottom: 4px; }
+    .aia-usecase-desc { font-size: 12px; color: #64748B; line-height: 1.55; }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+
+  <!-- ── SIDEBAR ── -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">
+        <div class="logo-icon">⚡</div>
+        <div class="logo-text">ERP Specialist</div>
+      </div>
+    </div>
+
+    <div class="sidebar-erp-label">ERP Platform</div>
+    {% for erp in erp_systems %}
+    <button class="sidebar-erp-btn {% if loop.first %}active{% endif %}"
+            data-erp="{{ erp.name }}"
+            onclick="selectErp('{{ erp.name }}',this)">
+      {{ erp.icon }} {{ erp.name }}
+    </button>
+    {% endfor %}
+
+    <div class="sidebar-tools-label">Tools</div>
+    <a href="/app" style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;text-decoration:none;color:#64748B;font-size:14px;font-weight:600;margin-bottom:4px;">📄 Document Generator</a>
+    <a href="/intelligence" style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;text-decoration:none;color:#64748B;font-size:14px;font-weight:600;margin-bottom:4px;">🔎 Intelligence Hub</a>
+    <a href="/access" style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;text-decoration:none;color:#64748B;font-size:14px;font-weight:600;margin-bottom:4px;">🔐 Access Reports</a>
+    <a href="/erp-ai-agents" style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;text-decoration:none;background:linear-gradient(135deg,rgba(37,99,235,.12),rgba(99,102,241,.12));color:#2563EB;font-size:14px;font-weight:700;margin-bottom:4px;border:1px solid rgba(37,99,235,.2);">
+      🤖 ERP AI Agents
+      <span style="margin-left:auto;background:#2563EB;color:#fff;font-size:9px;font-weight:800;padding:2px 7px;border-radius:100px;">NEW</span>
+    </a>
+    <a href="/migration" style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;text-decoration:none;color:#64748B;font-size:14px;font-weight:600;margin-bottom:4px;">🚀 ERP Migration</a>
+  </aside>
+
+  <!-- ── MAIN ── -->
+  <main class="main-content">
+    <div class="page-header" style="background:linear-gradient(135deg,#0F1F3D,#1E3A5F,#2563EB);">
+      <div class="page-header-inner">
+        <div>
+          <div style="font-size:11px;font-weight:800;color:rgba(255,255,255,.55);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px;">ERP Data Caucus Powered</div>
+          <h1 style="color:#fff;font-size:28px;font-weight:800;margin:0 0 6px;letter-spacing:-.5px;">🤖 ERP AI Agents Hub</h1>
+          <p style="color:rgba(255,255,255,.65);font-size:14px;margin:0;">
+            AI agents for every major ERP — SAP Joule, Oracle AI, Microsoft Copilot, Workday AI, Einstein Agentforce &amp; more. All knowledge lives in the ERP Data Caucus.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div style="padding:28px 32px;">
+
+      <!-- ERP Platform Cards -->
+      <div style="font-size:11px;font-weight:700;color:#94A3B8;text-transform:uppercase;letter-spacing:.7px;margin-bottom:14px;">Select ERP Platform</div>
+      <div class="aia-platform-grid" id="aia-platform-grid">
+
+        <div class="aia-platform-card active" onclick="selectPlatform('sap',this)">
+          <div class="aia-brand-pill" style="background:#F0AB0015;color:#F0AB00;border:1px solid #F0AB0030;">🔶 SAP S/4HANA</div>
+          <div class="aia-agent-name">SAP Joule</div>
+          <div class="aia-agent-desc">Natural language AI across S/4HANA. Generative AI on BTP. AP automation &amp; cash flow forecasting.</div>
+        </div>
+
+        <div class="aia-platform-card" onclick="selectPlatform('d365',this)">
+          <div class="aia-brand-pill" style="background:#00A4EF15;color:#00A4EF;border:1px solid #00A4EF30;">🔵 Microsoft D365</div>
+          <div class="aia-agent-name">Microsoft Copilot</div>
+          <div class="aia-agent-desc">Copilot Studio no-code agents, autonomous orchestration, Azure OpenAI backbone, Power Platform integration.</div>
+        </div>
+
+        <div class="aia-platform-card" onclick="selectPlatform('oracle',this)">
+          <div class="aia-brand-pill" style="background:#C7463415;color:#C74634;border:1px solid #C7463430;">🔴 Oracle Cloud ERP</div>
+          <div class="aia-agent-name">Oracle AI &amp; Autonomous</div>
+          <div class="aia-agent-desc">Autonomous Finance database. AI-suggested journals, fraud detection, Oracle Analytics Cloud ML models.</div>
+        </div>
+
+        <div class="aia-platform-card" onclick="selectPlatform('salesforce',this)">
+          <div class="aia-brand-pill" style="background:#00A1E015;color:#00A1E0;border:1px solid #00A1E030;">☁️ Salesforce</div>
+          <div class="aia-agent-name">Einstein &amp; Agentforce</div>
+          <div class="aia-agent-desc">Agentforce autonomous agents for sales &amp; service. Einstein Copilot across CRM. Predictive scoring &amp; routing.</div>
+        </div>
+
+        <div class="aia-platform-card" onclick="selectPlatform('workday',this)">
+          <div class="aia-brand-pill" style="background:#F5A62315;color:#F5A623;border:1px solid #F5A62330;">🟡 Workday</div>
+          <div class="aia-agent-name">Workday AI &amp; ML</div>
+          <div class="aia-agent-desc">Skills Cloud talent intelligence. Payroll anomaly detection. Workday Assistant for HR &amp; Finance. Attrition prediction.</div>
+        </div>
+
+        <div class="aia-platform-card" onclick="selectPlatform('netsuite',this)">
+          <div class="aia-brand-pill" style="background:#7B6FAA15;color:#7B6FAA;border:1px solid #7B6FAA30;">🟣 NetSuite</div>
+          <div class="aia-agent-name">NetSuite AI</div>
+          <div class="aia-agent-desc">Text Enhance for AI-generated records. Anomaly detection on transactions. SuiteAnalytics with ML insights.</div>
+        </div>
+
+        <div class="aia-platform-card" onclick="selectPlatform('infor',this)">
+          <div class="aia-brand-pill" style="background:#00854215;color:#008542;border:1px solid #00854230;">🟢 Infor CloudSuite</div>
+          <div class="aia-agent-name">Infor Coleman AI</div>
+          <div class="aia-agent-desc">Coleman AI embedded across CloudSuite. Predictive maintenance, demand forecasting, NLP querying, Birst analytics.</div>
+        </div>
+
+        <div class="aia-platform-card" onclick="selectPlatform('epicor',this)">
+          <div class="aia-brand-pill" style="background:#E8792A15;color:#E8792A;border:1px solid #E8792A30;">⚙️ Epicor Kinetic</div>
+          <div class="aia-agent-name">Epicor AI &amp; Automation</div>
+          <div class="aia-agent-desc">Kinetic AI for production scheduling. AI PO management. Predictive maintenance on sensor data. Virtual Agent.</div>
+        </div>
+
+        <div class="aia-platform-card" onclick="selectPlatform('servicenow',this)">
+          <div class="aia-brand-pill" style="background:#62D84E15;color:#62D84E;border:1px solid #62D84E30;">🔷 ServiceNow</div>
+          <div class="aia-agent-name">Now Assist (GenAI)</div>
+          <div class="aia-agent-desc">GenAI across ITSM, CSM &amp; HR. AI incident summaries. Virtual Agent self-service. Predictive Intelligence ML routing.</div>
+        </div>
+
+      </div><!-- /aia-platform-grid -->
+
+      <!-- Detail panel (shows on card click) -->
+      <div class="aia-detail-panel" id="aia-detail-panel"></div>
+
+      <!-- Data Caucus Search -->
+      <div class="aia-search-box">
+        <h3>🔍 Query ERP AI Agents — Data Caucus</h3>
+        <p>Ask anything about ERP AI agents, automation capabilities, deployment patterns, or integration architecture. Powered by the ERP Data Caucus knowledge base.</p>
+        <div class="aia-search-row">
+          <input class="aia-search-input" type="text" id="aia-query-input"
+                 placeholder="e.g. SAP Joule accounts payable automation..." />
+          <button class="aia-search-btn" onclick="queryDataCaucus()">Search Caucus</button>
+        </div>
+        <div class="aia-shortcuts">
+          <button class="aia-shortcut" onclick="quickQuery('SAP Joule AI capabilities S/4HANA')">SAP Joule</button>
+          <button class="aia-shortcut" onclick="quickQuery('Microsoft Copilot D365 agent automation')">D365 Copilot</button>
+          <button class="aia-shortcut" onclick="quickQuery('Oracle AI Autonomous Finance capabilities')">Oracle AI</button>
+          <button class="aia-shortcut" onclick="quickQuery('Salesforce Einstein Agentforce autonomous agents')">Agentforce</button>
+          <button class="aia-shortcut" onclick="quickQuery('Workday AI Skills Cloud ML capabilities')">Workday AI</button>
+          <button class="aia-shortcut" onclick="quickQuery('NetSuite AI Text Enhance SuiteAnalytics')">NetSuite AI</button>
+          <button class="aia-shortcut" onclick="quickQuery('Infor Coleman AI predictive maintenance')">Coleman AI</button>
+          <button class="aia-shortcut" onclick="quickQuery('ServiceNow Now Assist GenAI ITSM')">Now Assist</button>
+          <button class="aia-shortcut" onclick="quickQuery('ERP AI agent deployment implementation best practices')">AI Deployment</button>
+          <button class="aia-shortcut" onclick="quickQuery('AI governance ERP compliance SOX GDPR')">AI Governance</button>
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div class="aia-results" id="aia-results">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+          <h3 style="font-size:15px;font-weight:700;color:#1E293B;margin:0;" id="aia-results-title">Data Caucus Results</h3>
+          <button onclick="document.getElementById('aia-results').classList.remove('visible')"
+                  style="background:none;border:none;color:#94A3B8;cursor:pointer;font-size:18px;line-height:1;">×</button>
+        </div>
+        <div id="aia-results-body"></div>
+      </div>
+
+    </div><!-- /padding -->
+  </main>
+</div>
+
+<script>
+const ERP_AGENTS = {
+  sap: {
+    icon: '🔶', platform: 'SAP S/4HANA', color: '#F0AB00',
+    agent: 'SAP Joule',
+    caps: [
+      'Natural language copilot across SAP S/4HANA & SuccessFactors',
+      'Predictive analytics powered by HANA in-memory platform',
+      'Generative AI embedded in SAP Business Technology Platform (BTP)',
+      'Intelligent document processing & OCR for invoices',
+      'AI-driven cash flow forecasting & payment prediction',
+      'Automated journal entry suggestions & reconciliation',
+      'Skills-based talent matching in SuccessFactors',
+      'Process automation via SAP Build Process Automation'
+    ],
+    usecases: [
+      { title: 'Accounts Payable Automation', desc: 'Joule reads incoming invoices via OCR, extracts vendor/amount/GL data, and auto-posts or routes for approval based on matching rules.' },
+      { title: 'Cash Flow Intelligence', desc: 'ML models on HANA predict payment timelines from customer behaviour, surfacing short-term liquidity gaps before they occur.' },
+      { title: 'SuccessFactors Talent Matching', desc: 'AI maps open roles against internal skills profiles to surface best-fit internal candidates, reducing external hire cost.' },
+    ]
+  },
+  d365: {
+    icon: '🔵', platform: 'Microsoft Dynamics 365', color: '#00A4EF',
+    agent: 'Microsoft Copilot',
+    caps: [
+      'Natural language queries across Finance, Sales & Supply Chain',
+      'Draft emails & proposals contextually within D365',
+      'Predict demand, flag anomalies & suggest reorder points',
+      'Autonomous agents via Copilot Studio (no-code/low-code)',
+      'Meeting summaries & action items via Teams integration',
+      'AI-generated account summaries in Sales & Customer Service',
+      'Copilot in Finance: account reconciliation suggestions',
+      'Copilot in Supply Chain: disruption prediction & mitigation'
+    ],
+    usecases: [
+      { title: 'Autonomous Sales Agents', desc: 'Copilot Studio agents research prospects, update CRM records, and draft follow-up emails — running 24/7 without human input.' },
+      { title: 'Finance Period Close', desc: 'Copilot in D365 Finance suggests account reconciliation entries, flags anomalies, and drafts commentary for CFO review.' },
+      { title: 'Supply Chain Disruption', desc: 'AI monitors supplier lead times & external signals to proactively suggest reorders or alternative sourcing before stockouts.' },
+    ]
+  },
+  oracle: {
+    icon: '🔴', platform: 'Oracle Cloud ERP', color: '#C74634',
+    agent: 'Oracle AI & Autonomous Cloud',
+    caps: [
+      'Autonomous Finance — self-patching, self-tuning, self-securing database',
+      'AI-suggested journal entries & automated period-close',
+      'Fraud detection & expense anomaly identification',
+      'Intelligent document recognition (AP invoice automation)',
+      'Predictive workforce analytics & attrition modelling',
+      'AI-assisted sourcing & supplier risk scoring',
+      'Digital assistant (chatbot) across all Fusion modules',
+      'Oracle Analytics Cloud — ML-powered insights & forecasting'
+    ],
+    usecases: [
+      { title: 'Autonomous Database Operations', desc: 'The Oracle Autonomous Database self-patches, self-tunes query performance, and self-secures — removing DBA overhead entirely.' },
+      { title: 'Fraud & Anomaly Detection', desc: 'ML models scan expense reports and transactions for statistical anomalies, surfacing high-risk items for auditor review.' },
+      { title: 'Supplier Risk Intelligence', desc: 'AI scores suppliers on financial health, delivery history, and external news signals to inform procurement strategy.' },
+    ]
+  },
+  salesforce: {
+    icon: '☁️', platform: 'Salesforce', color: '#00A1E0',
+    agent: 'Einstein AI & Agentforce',
+    caps: [
+      'Einstein Copilot — conversational AI across Sales, Service & Commerce',
+      'Agentforce — autonomous AI agents for sales prospecting & service triage',
+      'Predictive lead & opportunity scoring (Einstein Scoring)',
+      'Generative CRM summaries, email drafts & call transcription',
+      'Einstein Forecasting — AI-driven pipeline & revenue prediction',
+      'Next Best Action recommendations for sales reps',
+      'Einstein Bots — intelligent self-service conversational agents',
+      'Automated case classification & routing in Service Cloud'
+    ],
+    usecases: [
+      { title: 'Agentforce Sales Prospecting', desc: 'Autonomous agents research target accounts, enrich CRM data from web sources, and queue high-propensity leads for rep outreach.' },
+      { title: 'Service Triage Automation', desc: 'Einstein Bots handle Tier-1 service requests end-to-end, escalating to humans only when complexity or sentiment triggers a threshold.' },
+      { title: 'Revenue Forecasting', desc: 'Einstein Forecasting ingests pipeline signals, rep behaviour, and historical close rates to produce AI-adjusted revenue predictions weekly.' },
+    ]
+  },
+  workday: {
+    icon: '🟡', platform: 'Workday', color: '#F5A623',
+    agent: 'Workday AI & ML',
+    caps: [
+      'Workforce planning predictions & headcount modelling',
+      'Skills Cloud — AI-driven skills intelligence & talent marketplace',
+      'Payroll anomaly detection & compliance monitoring',
+      'Financial anomaly detection across journal entries & transactions',
+      'AI-assisted candidate matching in Recruiting',
+      'Workday Assistant — conversational AI for HR & Finance queries',
+      'Predictive attrition & retention analytics',
+      'Generative AI for job description creation & performance reviews'
+    ],
+    usecases: [
+      { title: 'Internal Talent Marketplace', desc: 'Skills Cloud maps employees against open roles, gigs, and projects using AI-inferred skills — reducing external hiring and improving retention.' },
+      { title: 'Payroll Anomaly Detection', desc: 'ML models flag unusual payroll patterns before the pay run executes, catching errors and preventing compliance breaches proactively.' },
+      { title: 'Attrition Prediction', desc: 'Workday AI surfaces flight-risk employees 90 days in advance based on engagement signals, compensation benchmarks, and performance data.' },
+    ]
+  },
+  netsuite: {
+    icon: '🟣', platform: 'NetSuite', color: '#7B6FAA',
+    agent: 'NetSuite AI',
+    caps: [
+      'Intelligent document recognition — automated bill & receipt capture',
+      'Anomaly detection flagging unusual transactions & spend patterns',
+      'Text Enhance — AI-generated descriptions for items, records & emails',
+      'Cash flow forecasting with ML-driven prediction models',
+      'Intelligent collections recommendations for AR teams',
+      'Automated expense report processing & policy enforcement',
+      'SuiteAnalytics — embedded reporting with AI-assisted insights',
+      'AI-powered demand planning for inventory optimisation'
+    ],
+    usecases: [
+      { title: 'Text Enhance for Records', desc: 'AI generates item descriptions, vendor communications, and CRM notes from minimal input — standardising data entry across the business.' },
+      { title: 'AR Collections Intelligence', desc: 'ML ranks overdue customers by payment probability and recommends contact timing, escalation path, and recovery action.' },
+      { title: 'Demand Planning', desc: 'AI forecasting models analyse sales history, seasonality, and market signals to generate reorder recommendations by SKU.' },
+    ]
+  },
+  infor: {
+    icon: '🟢', platform: 'Infor CloudSuite', color: '#008542',
+    agent: 'Infor Coleman AI',
+    caps: [
+      'Coleman AI — embedded intelligence across CloudSuite applications',
+      'Predictive maintenance for industrial assets & equipment',
+      'AI-driven demand forecasting for manufacturing & distribution',
+      'Automated accounts payable processing & invoice matching',
+      'Natural language querying across ERP data via Coleman NLP',
+      'Infor Birst — cloud analytics with ML-powered insights',
+      'Workforce management optimisation with predictive scheduling',
+      'Quality control anomaly detection in F&B and manufacturing'
+    ],
+    usecases: [
+      { title: 'Industrial Predictive Maintenance', desc: 'Coleman AI ingests sensor data from manufacturing equipment to predict failures days in advance, scheduling maintenance before downtime occurs.' },
+      { title: 'F&B Quality Anomaly Detection', desc: 'AI monitors production line parameters against spec limits, flagging quality deviations in real time for immediate corrective action.' },
+      { title: 'Workforce Scheduling Optimisation', desc: 'ML models balance labour demand, skills, and compliance constraints to generate optimal shift schedules across multi-site operations.' },
+    ]
+  },
+  epicor: {
+    icon: '⚙️', platform: 'Epicor Kinetic', color: '#E8792A',
+    agent: 'Epicor AI & Automation',
+    caps: [
+      'Kinetic AI — embedded intelligence for production scheduling & planning',
+      'AI-assisted purchase order management & supplier recommendations',
+      'Automated invoice processing & three-way matching',
+      'Predictive maintenance alerts based on machine sensor data',
+      'Demand sensing & AI-driven inventory replenishment',
+      'Smart search across all ERP data using natural language',
+      'Automated quality inspection routing & exception handling',
+      'Epicor Virtual Agent — conversational support for end users'
+    ],
+    usecases: [
+      { title: 'Production Scheduling Intelligence', desc: 'Kinetic AI optimises job sequences on the shop floor based on capacity, priorities, and due dates — reducing WIP and improving OTD.' },
+      { title: 'Three-Way Invoice Matching', desc: 'AI automatically matches PO, receipt, and invoice — routing exceptions only when tolerances are exceeded, eliminating manual AP workload.' },
+      { title: 'Virtual Agent Self-Service', desc: 'Epicor Virtual Agent handles end-user queries about job status, inventory, and order history via natural language — without leaving the ERP.' },
+    ]
+  },
+  servicenow: {
+    icon: '🔷', platform: 'ServiceNow', color: '#62D84E',
+    agent: 'Now Assist (GenAI)',
+    caps: [
+      'Now Assist — generative AI for ITSM, CSM, HR & HRSD case summarisation',
+      'AI-generated incident resolution notes & knowledge article drafts',
+      'Intelligent routing & triage based on NLP classification',
+      'Virtual Agent — conversational AI for self-service (IT, HR, Facilities)',
+      'Predictive Intelligence — ML models for work routing & categorisation',
+      'AI-generated change impact assessments & risk scoring',
+      'Now Assist for Security Operations — alert triage & playbook generation',
+      'Workflow optimisation recommendations via Process Mining'
+    ],
+    usecases: [
+      { title: 'Incident Auto-Summarisation', desc: 'Now Assist generates structured summaries of complex incidents as they progress, keeping all stakeholders aligned without manual status updates.' },
+      { title: 'Change Impact Scoring', desc: 'AI analyses the CMDB relationship graph to assess blast radius for proposed changes, flagging high-risk items before CAB review.' },
+      { title: 'SecOps Alert Triage', desc: 'Now Assist for Security Operations groups related alerts, generates context, and suggests playbook actions — cutting MTTR for security incidents.' },
+    ]
+  }
+};
+
+let _activePlatform = 'sap';
+
+function selectPlatform(key, card) {
+  _activePlatform = key;
+  document.querySelectorAll('.aia-platform-card').forEach(c => c.classList.remove('active'));
+  if (card) card.classList.add('active');
+  renderDetailPanel(key);
+}
+
+function renderDetailPanel(key) {
+  const d = ERP_AGENTS[key];
+  if (!d) return;
+  const capsHtml = d.caps.map(c => `
+    <li class="aia-cap-item">
+      <span class="aia-cap-dot" style="background:${d.color};"></span>
+      <span>${c}</span>
+    </li>`).join('');
+  const ucHtml = d.usecases.map(u => `
+    <div class="aia-usecase-card">
+      <div class="aia-usecase-title">▸ ${u.title}</div>
+      <div class="aia-usecase-desc">${u.desc}</div>
+    </div>`).join('');
+  const panel = document.getElementById('aia-detail-panel');
+  panel.innerHTML = `
+    <div class="aia-detail-header">
+      <span class="aia-detail-icon">${d.icon}</span>
+      <div>
+        <div class="aia-detail-platform" style="color:${d.color};">${d.platform}</div>
+        <div class="aia-detail-agent-name">${d.agent}</div>
+      </div>
+      <button onclick="queryDataCaucus('${d.agent} ${d.platform} AI capabilities')"
+              style="margin-left:auto;background:${d.color}18;border:1px solid ${d.color}30;color:${d.color};
+                     border-radius:10px;padding:8px 16px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;">
+        🔍 Search Data Caucus
+      </button>
+    </div>
+    <div class="aia-detail-body">
+      <div>
+        <div style="font-size:12px;font-weight:700;color:#94A3B8;text-transform:uppercase;letter-spacing:.6px;margin-bottom:12px;">AI Capabilities</div>
+        <ul class="aia-cap-list">${capsHtml}</ul>
+      </div>
+      <div>
+        <div style="font-size:12px;font-weight:700;color:#94A3B8;text-transform:uppercase;letter-spacing:.6px;margin-bottom:12px;">Key Use Cases</div>
+        ${ucHtml}
+      </div>
+    </div>`;
+  panel.classList.add('visible');
+}
+
+function quickQuery(q) {
+  document.getElementById('aia-query-input').value = q;
+  queryDataCaucus(q);
+}
+
+async function queryDataCaucus(queryOverride) {
+  const q = queryOverride || document.getElementById('aia-query-input').value.trim();
+  if (!q) return;
+  document.getElementById('aia-query-input').value = q;
+  const btn = document.querySelector('.aia-search-btn');
+  btn.textContent = 'Searching…';
+  btn.disabled = true;
+
+  try {
+    const r = await fetch('/api/erp-ai-agents/search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: q, top_k: 6 })
+    });
+    const data = await r.json();
+    renderResults(q, data.results || []);
+  } catch(e) {
+    renderResults(q, [], 'Data Caucus search failed: ' + e.message);
+  } finally {
+    btn.textContent = 'Search Caucus';
+    btn.disabled = false;
+  }
+}
+
+function renderResults(query, results, error) {
+  const container = document.getElementById('aia-results');
+  const body = document.getElementById('aia-results-body');
+  document.getElementById('aia-results-title').textContent = `Data Caucus — "${query}"`;
+  container.classList.add('visible');
+
+  if (error) {
+    body.innerHTML = `<div style="color:#DC2626;font-size:13px;padding:12px 0;">${error}</div>`;
+    return;
+  }
+  if (!results.length) {
+    body.innerHTML = `<div style="color:#64748B;font-size:13px;padding:12px 0;">No results found in Data Caucus for this query. Try a broader search term.</div>`;
+    return;
+  }
+
+  body.innerHTML = results.map(r => `
+    <div class="aia-result-item">
+      <div class="aia-result-query">${r.vendor || r.module || 'ERP AI'} · ${r.category || 'AI Capabilities'}</div>
+      <div class="aia-result-content">${r.text || r.content || JSON.stringify(r)}</div>
+      <div class="aia-result-meta">
+        ${r.severity ? `<span class="aia-result-tag">Severity: ${r.severity}</span>` : ''}
+        ${(r.tags || []).map(t => `<span class="aia-result-tag">${t}</span>`).join('')}
+      </div>
+    </div>`).join('');
+}
+
+function selectErp(name, btn) {
+  document.querySelectorAll('.sidebar-erp-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// Render SAP by default
+document.addEventListener('DOMContentLoaded', () => {
+  renderDetailPanel('sap');
+});
+</script>
+</body>
+</html>

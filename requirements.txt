@@ -10,3 +10,6 @@ requests==2.32.3
 markdown==3.6
 jinja2==3.1.4
 werkzeug==3.0.3
+# ERP Knowledge RAG (Tier 3)
+qdrant-client>=1.9.0
+sentence-transformers>=3.0.0

@@ -691,7 +691,7 @@
     <a href="#features">Features</a>
     <a href="#tools">Tools</a>
     <a href="#methodology">Methodology</a>
-    <a href="#copilot">Copilot &amp; AI</a>
+    <a href="#erp-ai-agents">ERP AI Agents</a>
     <a href="#erp-systems">ERP Systems</a>
     <a href="#documents">Documents</a>
     <a href="#solution-docs">Solution Docs</a>
@@ -1171,99 +1171,131 @@
   </div>
 </section>
 
-<!-- ─── MICROSOFT COPILOT & AI AGENTS ─── -->
-<section class="copilot-section" id="copilot">
+<!-- ─── ERP AI AGENTS ─── -->
+<section class="copilot-section" id="erp-ai-agents">
   <div class="container">
-    <p class="section-tag center">Microsoft Copilot Services</p>
-    <h2 class="section-heading center">Design, Deploy &amp; Scale with<br>Microsoft 365 Copilot &amp; AI Agents</h2>
-    <p class="section-sub center">Successful AI outcomes are achieved through structured delivery, not just technology adoption. Our 6-phase Copilot Services framework turns Microsoft Copilot into measurable business value — from readiness and governance through to optimisation.</p>
+    <p class="section-tag center">All ERP Platforms</p>
+    <h2 class="section-heading center">ERP AI Agents</h2>
+    <p class="section-sub center">Every major ERP platform ships with an embedded AI agent — from SAP Joule to Oracle Fusion AI, Workday AI to Microsoft Copilot, Einstein Agentforce to NetSuite AI. This knowledge is built directly into the ERP Data Caucus, powering AI-generated implementation documents and security reports across all platforms.</p>
 
-    <div class="copilot-pillars">
-      <div class="copilot-card">
-        <div class="copilot-card-phase">Phase 1</div>
-        <div class="copilot-card-title">Strategy &amp; Readiness</div>
-        <div class="copilot-card-desc">We open by understanding where Copilot creates the most commercial impact for your organisation. Every use case is scored against business value and delivery complexity, a readiness check surfaces gaps in data quality, skills, and licensing, and an AI governance charter is established before any technology is deployed.</div>
-        <div class="copilot-card-tags"><span class="copilot-tag">Business Case</span><span class="copilot-tag">Use-Case Scoring</span><span class="copilot-tag">Governance Policy</span></div>
-      </div>
-      <div class="copilot-card">
-        <div class="copilot-card-phase">Phase 2</div>
-        <div class="copilot-card-title">Design &amp; Solution Architecture</div>
-        <div class="copilot-card-desc">Every activation decision is committed to a blueprint — which features switch on in which modules, how the Dataverse schema needs to evolve, the topology of each autonomous agent, and how D365, Microsoft 365, and external systems are wired together before a single line of configuration is written.</div>
-        <div class="copilot-card-tags"><span class="copilot-tag">Agent Architecture</span><span class="copilot-tag">Dataverse Design</span><span class="copilot-tag">Integration Design</span></div>
-      </div>
-      <div class="copilot-card">
-        <div class="copilot-card-phase">Phase 3</div>
-        <div class="copilot-card-title">Implementation &amp; Configuration</div>
-        <div class="copilot-card-desc">Features are activated environment by environment, agents are assembled and validated in Copilot Studio, data connectors and permission boundaries are locked down, and the solution moves through system, user acceptance, and end-to-end test cycles before it ever reaches production.</div>
-        <div class="copilot-card-tags"><span class="copilot-tag">Feature Enablement</span><span class="copilot-tag">Copilot Studio</span><span class="copilot-tag">SIT · UAT · E2E</span></div>
-      </div>
-      <div class="copilot-card">
-        <div class="copilot-card-phase">Phase 4</div>
-        <div class="copilot-card-title">Custom Copilot Development</div>
-        <div class="copilot-card-desc">Where the out-of-box Copilot doesn't reach, we extend it. Purpose-built agents are authored in Copilot Studio or Azure AI Foundry, Power Automate orchestrates the handoffs between systems and people, and custom plugins connect Copilot to the tools that sit outside the Microsoft stack.</div>
-        <div class="copilot-card-tags"><span class="copilot-tag">Custom Agents</span><span class="copilot-tag">Power Automate</span><span class="copilot-tag">Custom Plugins</span></div>
-      </div>
-      <div class="copilot-card">
-        <div class="copilot-card-phase">Phase 5</div>
-        <div class="copilot-card-title">Adoption &amp; Change Enablement</div>
-        <div class="copilot-card-desc">Technology alone doesn't create outcomes — people do. Every role receives targeted training pitched at their day-to-day, a curated prompt library makes Copilot immediately useful from day one, a network of internal champions sustains momentum, and a sequenced communications plan keeps the wider organisation moving in step throughout the rollout.</div>
-        <div class="copilot-card-tags"><span class="copilot-tag">Prompt Library</span><span class="copilot-tag">Super-User Programme</span><span class="copilot-tag">Change Management</span></div>
-      </div>
-      <div class="copilot-card">
-        <div class="copilot-card-phase">Phase 6</div>
-        <div class="copilot-card-title">Optimisation &amp; Ongoing Support</div>
-        <div class="copilot-card-desc">Post-launch, usage telemetry reveals what's working and what's being ignored — agents are refined, adoption patterns shape the next wave of use cases, and each Microsoft release cycle is assessed for new capabilities to unlock. A managed service agreement with clear service levels ensures value keeps compounding well beyond initial go-live.</div>
-        <div class="copilot-card-tags"><span class="copilot-tag">Usage Analytics</span><span class="copilot-tag">Wave Release Planning</span><span class="copilot-tag">Managed Service</span></div>
-      </div>
-    </div>
+    <!-- ERP AI AGENT BRAND GRID -->
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:48px;" class="ai-agent-brand-grid">
 
-    <div style="margin-top:60px;">
-      <p class="section-tag center" style="color:var(--cyan);">AI Platform Capabilities</p>
-      <h3 style="color:#fff;font-size:1.5rem;font-weight:800;text-align:center;margin-bottom:40px;letter-spacing:-.5px;">Six Pillars of the Microsoft D365 Intelligent Platform</h3>
-      <div class="copilot-capabilities">
-        <div class="capability-item">
-          <div class="capability-icon">🧠</div>
+      <div class="copilot-card" style="cursor:pointer;" onclick="showErpIntel('sap',null);document.getElementById('erp-platform-intelligence').scrollIntoView({behavior:'smooth'})">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+          <span style="font-size:28px;">🔶</span>
           <div>
-            <div class="capability-title">AI-First Intelligent Business Applications</div>
-            <div class="capability-desc">Intelligence is woven into the fabric of D365, not added as an afterthought. Across Finance, Sales, Customer Service, and Field Service, Copilot is present at the point of work — composing, analysing, forecasting, and acting without pulling users away from what they're doing.</div>
+            <div style="font-size:11px;font-weight:800;color:#F0AB00;letter-spacing:1px;text-transform:uppercase;">SAP S/4HANA</div>
+            <div style="font-size:15px;font-weight:700;color:#fff;">SAP Joule</div>
           </div>
         </div>
-        <div class="capability-item">
-          <div class="capability-icon">🧩</div>
-          <div>
-            <div class="capability-title">Modular, Scalable &amp; Customisable</div>
-            <div class="capability-desc">Start with the capabilities that matter most and expand the footprint as your organisation grows. The Power Platform layer — Apps, Automate, BI — stretches every capability further, and Copilot Studio puts custom AI agent creation in the hands of business teams, not just developers.</div>
-          </div>
-        </div>
-        <div class="capability-item">
-          <div class="capability-icon">💰</div>
-          <div>
-            <div class="capability-title">Lower Total Cost of Ownership</div>
-            <div class="capability-desc">Running D365 on Azure means Microsoft absorbs the overhead of patching, scaling, and availability. Two major release waves land new capabilities each year without a project. Licensing flexes with actual consumption, and every legacy point solution retired into the platform reduces the overall cost of running IT.</div>
-          </div>
-        </div>
-        <div class="capability-item">
-          <div class="capability-icon">🤖</div>
-          <div>
-            <div class="capability-title">Agent-Driven Experiences &amp; Autonomous Execution</div>
-            <div class="capability-desc">Beyond assisting users, Copilot orchestrates agents that act independently. Prospects are researched and prioritised before a salesperson sees them. Routine service requests are resolved end-to-end without human involvement. Purchase orders are matched and released. Each agent operates within defined boundaries, escalating to a human only when the stakes call for it.</div>
-          </div>
-        </div>
-        <div class="capability-item">
-          <div class="capability-icon">🔒</div>
-          <div>
-            <div class="capability-title">Enterprise-Grade Security &amp; Compliance</div>
-            <div class="capability-desc">Every AI output passes through Azure Content Safety filters before it reaches a user. Microsoft Purview governs how data flows through Copilot, sensitivity labels travel with the content, and role-based controls determine who can invoke which AI capabilities — against a compliance baseline that already satisfies SOC 2, ISO 27001, GDPR, and FedRAMP by design.</div>
-          </div>
-        </div>
-        <div class="capability-item">
-          <div class="capability-icon">🔗</div>
-          <div>
-            <div class="capability-title">Seamless Microsoft Ecosystem Integration</div>
-            <div class="capability-desc">D365 is not an island. A CRM record surfaced inside a Teams meeting, a customer email automatically linked back to an opportunity in Outlook, a Power BI insight embedded directly in a D365 dashboard — the entire Microsoft stack is engineered to flow together. Dataverse provides the shared data layer that makes every application context-aware of every other, underpinned by Azure OpenAI at the inference tier.</div>
-          </div>
-        </div>
+        <div class="copilot-card-desc">Natural language copilot across SAP modules. Generative AI on BTP. Intelligent document processing, cash flow forecasting, and journal automation.</div>
+        <div class="copilot-card-tags"><span class="copilot-tag" style="border-color:#F0AB0033;background:#F0AB0012;color:#F0AB00;">BTP</span><span class="copilot-tag" style="border-color:#F0AB0033;background:#F0AB0012;color:#F0AB00;">Joule NLP</span><span class="copilot-tag" style="border-color:#F0AB0033;background:#F0AB0012;color:#F0AB00;">SAP Build</span></div>
       </div>
+
+      <div class="copilot-card" style="cursor:pointer;" onclick="showErpIntel('d365',null);document.getElementById('erp-platform-intelligence').scrollIntoView({behavior:'smooth'})">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+          <span style="font-size:28px;">🔵</span>
+          <div>
+            <div style="font-size:11px;font-weight:800;color:#00A4EF;letter-spacing:1px;text-transform:uppercase;">Microsoft D365</div>
+            <div style="font-size:15px;font-weight:700;color:#fff;">Microsoft Copilot</div>
+          </div>
+        </div>
+        <div class="copilot-card-desc">Copilot Studio no-code agents, natural language across Finance, Sales &amp; Supply Chain. Teams integration, autonomous agent orchestration, Azure OpenAI backbone.</div>
+        <div class="copilot-card-tags"><span class="copilot-tag" style="border-color:#00A4EF33;background:#00A4EF12;color:#00A4EF;">Copilot Studio</span><span class="copilot-tag" style="border-color:#00A4EF33;background:#00A4EF12;color:#00A4EF;">Power Platform</span><span class="copilot-tag" style="border-color:#00A4EF33;background:#00A4EF12;color:#00A4EF;">Azure OpenAI</span></div>
+      </div>
+
+      <div class="copilot-card" style="cursor:pointer;" onclick="showErpIntel('oracle',null);document.getElementById('erp-platform-intelligence').scrollIntoView({behavior:'smooth'})">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+          <span style="font-size:28px;">🔴</span>
+          <div>
+            <div style="font-size:11px;font-weight:800;color:#C74634;letter-spacing:1px;text-transform:uppercase;">Oracle Cloud ERP</div>
+            <div style="font-size:15px;font-weight:700;color:#fff;">Oracle AI &amp; Autonomous</div>
+          </div>
+        </div>
+        <div class="copilot-card-desc">Autonomous Finance — self-patching, self-tuning database. AI-suggested journals, fraud detection, digital assistant across all Fusion modules, Oracle Analytics Cloud ML.</div>
+        <div class="copilot-card-tags"><span class="copilot-tag" style="border-color:#C7463433;background:#C7463412;color:#C74634;">Autonomous DB</span><span class="copilot-tag" style="border-color:#C7463433;background:#C7463412;color:#C74634;">OAC ML</span><span class="copilot-tag" style="border-color:#C7463433;background:#C7463412;color:#C74634;">Digital Assistant</span></div>
+      </div>
+
+      <div class="copilot-card" style="cursor:pointer;" onclick="showErpIntel('salesforce',null);document.getElementById('erp-platform-intelligence').scrollIntoView({behavior:'smooth'})">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+          <span style="font-size:28px;">☁️</span>
+          <div>
+            <div style="font-size:11px;font-weight:800;color:#00A1E0;letter-spacing:1px;text-transform:uppercase;">Salesforce</div>
+            <div style="font-size:15px;font-weight:700;color:#fff;">Einstein &amp; Agentforce</div>
+          </div>
+        </div>
+        <div class="copilot-card-desc">Agentforce autonomous agents for sales prospecting &amp; service triage. Einstein Copilot across CRM. Predictive scoring, generative summaries, automated case routing.</div>
+        <div class="copilot-card-tags"><span class="copilot-tag" style="border-color:#00A1E033;background:#00A1E012;color:#00A1E0;">Agentforce</span><span class="copilot-tag" style="border-color:#00A1E033;background:#00A1E012;color:#00A1E0;">Einstein AI</span><span class="copilot-tag" style="border-color:#00A1E033;background:#00A1E012;color:#00A1E0;">Einstein Bots</span></div>
+      </div>
+
+      <div class="copilot-card" style="cursor:pointer;" onclick="showErpIntel('workday',null);document.getElementById('erp-platform-intelligence').scrollIntoView({behavior:'smooth'})">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+          <span style="font-size:28px;">🟡</span>
+          <div>
+            <div style="font-size:11px;font-weight:800;color:#F5A623;letter-spacing:1px;text-transform:uppercase;">Workday</div>
+            <div style="font-size:15px;font-weight:700;color:#fff;">Workday AI &amp; ML</div>
+          </div>
+        </div>
+        <div class="copilot-card-desc">Skills Cloud AI for talent marketplace. Payroll anomaly detection. Workday Assistant for HR &amp; Finance. Predictive attrition, generative job descriptions &amp; reviews.</div>
+        <div class="copilot-card-tags"><span class="copilot-tag" style="border-color:#F5A62333;background:#F5A62312;color:#F5A623;">Skills Cloud</span><span class="copilot-tag" style="border-color:#F5A62333;background:#F5A62312;color:#F5A623;">WD Assistant</span><span class="copilot-tag" style="border-color:#F5A62333;background:#F5A62312;color:#F5A623;">Adaptive Planning</span></div>
+      </div>
+
+      <div class="copilot-card" style="cursor:pointer;" onclick="showErpIntel('netsuite',null);document.getElementById('erp-platform-intelligence').scrollIntoView({behavior:'smooth'})">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+          <span style="font-size:28px;">🟣</span>
+          <div>
+            <div style="font-size:11px;font-weight:800;color:#7B6FAA;letter-spacing:1px;text-transform:uppercase;">NetSuite</div>
+            <div style="font-size:15px;font-weight:700;color:#fff;">NetSuite AI</div>
+          </div>
+        </div>
+        <div class="copilot-card-desc">Text Enhance for AI-generated records &amp; emails. Anomaly detection on transactions. Cash flow ML forecasting. SuiteAnalytics with AI-assisted insights. AR collections intelligence.</div>
+        <div class="copilot-card-tags"><span class="copilot-tag" style="border-color:#7B6FAA33;background:#7B6FAA12;color:#7B6FAA;">Text Enhance</span><span class="copilot-tag" style="border-color:#7B6FAA33;background:#7B6FAA12;color:#7B6FAA;">SuiteAnalytics</span><span class="copilot-tag" style="border-color:#7B6FAA33;background:#7B6FAA12;color:#7B6FAA;">Anomaly Detection</span></div>
+      </div>
+
+      <div class="copilot-card" style="cursor:pointer;" onclick="showErpIntel('infor',null);document.getElementById('erp-platform-intelligence').scrollIntoView({behavior:'smooth'})">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+          <span style="font-size:28px;">🟢</span>
+          <div>
+            <div style="font-size:11px;font-weight:800;color:#008542;letter-spacing:1px;text-transform:uppercase;">Infor CloudSuite</div>
+            <div style="font-size:15px;font-weight:700;color:#fff;">Infor Coleman AI</div>
+          </div>
+        </div>
+        <div class="copilot-card-desc">Coleman AI embedded across CloudSuite. Predictive maintenance for industry assets. Demand forecasting for manufacturing &amp; distribution. NLP querying via Coleman.</div>
+        <div class="copilot-card-tags"><span class="copilot-tag" style="border-color:#00854233;background:#00854212;color:#008542;">Coleman AI</span><span class="copilot-tag" style="border-color:#00854233;background:#00854212;color:#008542;">Infor Birst</span><span class="copilot-tag" style="border-color:#00854233;background:#00854212;color:#008542;">Pred. Maintenance</span></div>
+      </div>
+
+      <div class="copilot-card" style="cursor:pointer;" onclick="showErpIntel('epicor',null);document.getElementById('erp-platform-intelligence').scrollIntoView({behavior:'smooth'})">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+          <span style="font-size:28px;">⚙️</span>
+          <div>
+            <div style="font-size:11px;font-weight:800;color:#E8792A;letter-spacing:1px;text-transform:uppercase;">Epicor Kinetic</div>
+            <div style="font-size:15px;font-weight:700;color:#fff;">Epicor AI &amp; Automation</div>
+          </div>
+        </div>
+        <div class="copilot-card-desc">Kinetic AI for production scheduling. AI purchase order management. Predictive maintenance on sensor data. Epicor Virtual Agent for end-user conversational support.</div>
+        <div class="copilot-card-tags"><span class="copilot-tag" style="border-color:#E8792A33;background:#E8792A12;color:#E8792A;">Kinetic AI</span><span class="copilot-tag" style="border-color:#E8792A33;background:#E8792A12;color:#E8792A;">Virtual Agent</span><span class="copilot-tag" style="border-color:#E8792A33;background:#E8792A12;color:#E8792A;">Demand Sensing</span></div>
+      </div>
+
+      <div class="copilot-card" style="cursor:pointer;" onclick="showErpIntel('servicenow',null);document.getElementById('erp-platform-intelligence').scrollIntoView({behavior:'smooth'})">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+          <span style="font-size:28px;">🔷</span>
+          <div>
+            <div style="font-size:11px;font-weight:800;color:#62D84E;letter-spacing:1px;text-transform:uppercase;">ServiceNow</div>
+            <div style="font-size:15px;font-weight:700;color:#fff;">Now Assist (GenAI)</div>
+          </div>
+        </div>
+        <div class="copilot-card-desc">Generative AI across ITSM, CSM &amp; HR. AI incident summaries &amp; knowledge drafts. Virtual Agent for self-service. Predictive Intelligence ML for work routing &amp; categorisation.</div>
+        <div class="copilot-card-tags"><span class="copilot-tag" style="border-color:#62D84E33;background:#62D84E12;color:#62D84E;">Now Assist</span><span class="copilot-tag" style="border-color:#62D84E33;background:#62D84E12;color:#62D84E;">Virtual Agent</span><span class="copilot-tag" style="border-color:#62D84E33;background:#62D84E12;color:#62D84E;">Pred. Intelligence</span></div>
+      </div>
+
+    </div><!-- /ai-agent-brand-grid -->
+
+    <div style="text-align:center;margin-top:40px;">
+      <a href="/erp-ai-agents" style="display:inline-flex;align-items:center;gap:10px;background:linear-gradient(135deg,#1E3A5F,#2563EB);color:#fff;padding:14px 32px;border-radius:12px;font-weight:700;font-size:15px;text-decoration:none;border:1px solid rgba(255,255,255,.12);">
+        🤖 Open ERP AI Agents Hub — Data Caucus Powered
+        <span style="background:rgba(255,255,255,.15);padding:3px 10px;border-radius:100px;font-size:11px;font-weight:700;">LIVE</span>
+      </a>
     </div>
 
     <!-- ── ERP PLATFORM INTELLIGENCE SELECTOR ─────────────────────────── -->

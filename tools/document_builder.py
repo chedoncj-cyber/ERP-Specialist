@@ -25,6 +25,7 @@ from tools.ai_generator import (
     generate_d365_crm_guide, generate_d365_ccaas_guide,
     generate_copilot_agents_playbook, generate_d365_ai_adoption,
     generate_d365_finance_blueprint,
+    generate_vendor_erp_blueprint,
     # ── New: ERP Intelligence documents ──────────────────────────────────────
     generate_module_setup_config,
     generate_monetisation_playbook,
@@ -556,6 +557,212 @@ DOCUMENT_TYPES = {
         "description": "End-to-end D365 F&O Finance architecture: GL, AP, AR, FA, R2R, P2P, O2C, integrations, governance & QA",
         "format": "word",
         "icon": "💼",
+        "pillar": "3_migration",
+        "pillar_label": "Pillar 3: Migration & AI Adoption",
+    },
+    # ── SAP S/4HANA Special Focus Documents ──────────────────────────────────
+    "sap_s4hana_finance_blueprint": {
+        "name": "SAP S/4HANA Finance Blueprint",
+        "description": "End-to-end SAP S/4HANA Finance architecture: Universal Journal (ACDOCA), New GL, AP, AR, AA, CO-PA, parallel ledgers, IFRS/GAAP, integrations",
+        "format": "word",
+        "icon": "💼",
+        "pillar": "3_migration",
+        "pillar_label": "Pillar 3: Migration & AI Adoption",
+    },
+    "sap_rise_migration_guide": {
+        "name": "SAP RISE with S/4HANA Migration Guide",
+        "description": "Greenfield/brownfield/bluefield comparison, SUM tool, clean core strategy, BTP extensibility, migration factory approach and cutover timeline",
+        "format": "word",
+        "icon": "🚀",
+        "pillar": "3_migration",
+        "pillar_label": "Pillar 3: Migration & AI Adoption",
+    },
+    "sap_ai_companion_guide": {
+        "name": "SAP AI Companion & Joule Integration Guide",
+        "description": "SAP Joule AI copilot activation, BTP AI services, embedded AI in S/4HANA Finance/SCM, SAP Analytics Cloud AI features, governance & data quality",
+        "format": "word",
+        "icon": "🤖",
+        "pillar": "3_migration",
+        "pillar_label": "Pillar 3: Migration & AI Adoption",
+    },
+    "sap_grc_security_blueprint": {
+        "name": "SAP GRC & Security Blueprint",
+        "description": "SAP GRC Access Control role design, Fiori authorisation, SoD conflict matrix, emergency access management, SAP Security Audit Log configuration",
+        "format": "word",
+        "icon": "🔐",
+        "pillar": "3_migration",
+        "pillar_label": "Pillar 3: Migration & AI Adoption",
+    },
+    "sap_scm_supply_chain_blueprint": {
+        "name": "SAP Supply Chain & Operations Blueprint",
+        "description": "SAP S/4HANA MM, SD, PP, EWM, TM, Planning Optimisation: configuration architecture, integration with Finance, go-live readiness, APS strategy",
+        "format": "word",
+        "icon": "🔗",
+        "pillar": "3_migration",
+        "pillar_label": "Pillar 3: Migration & AI Adoption",
+    },
+    "sap_ecc_s4hana_assessment": {
+        "name": "SAP ECC to S/4HANA Readiness Assessment",
+        "description": "SAP ECC simplification catalogue review, mandatory conversion items, pre-checks, custom code impact analysis, estimated effort and timeline",
+        "format": "word",
+        "icon": "📋",
+        "pillar": "3_migration",
+        "pillar_label": "Pillar 3: Migration & AI Adoption",
+    },
+    # ── Oracle Special Focus Documents ───────────────────────────────────────
+    "oracle_fusion_finance_blueprint": {
+        "name": "Oracle Fusion Cloud Finance Blueprint",
+        "description": "Oracle Fusion Financials architecture: CoA segments, SLA, AP/AR/FA, OTBI/FAW reporting, FBDI migration, intercompany, multi-GAAP, go-live checklist",
+        "format": "word",
+        "icon": "💼",
+        "pillar": "3_migration",
+        "pillar_label": "Pillar 3: Migration & AI Adoption",
+    },
+    "oracle_fusion_ai_guide": {
+        "name": "Oracle Fusion AI & Digital Assistant Guide",
+        "description": "Oracle AI Apps, Oracle Digital Assistant (ODA) for Fusion, AI-powered transaction processing, Oracle Analytics Cloud AI features, GenAI integration",
+        "format": "word",
+        "icon": "🤖",
+        "pillar": "3_migration",
+        "pillar_label": "Pillar 3: Migration & AI Adoption",
+    },
+    "oracle_ebs_migration_guide": {
+        "name": "Oracle EBS to Fusion Cloud Migration Guide",
+        "description": "EBS R12 to Oracle Fusion Cloud: lift-and-shift vs reimplementation, ODI/FBDI extractors, coexistence period, AIM methodology, timeline and risk",
+        "format": "word",
+        "icon": "🚀",
+        "pillar": "3_migration",
+        "pillar_label": "Pillar 3: Migration & AI Adoption",
+    },
+    "oracle_scm_blueprint": {
+        "name": "Oracle Fusion SCM & Procurement Blueprint",
+        "description": "Oracle Fusion Supply Chain architecture: Inventory, Procurement, Order Management, Planning, Manufacturing, WMS, supplier portal configuration",
+        "format": "word",
+        "icon": "🔗",
+        "pillar": "3_migration",
+        "pillar_label": "Pillar 3: Migration & AI Adoption",
+    },
+    # ── Workday Special Focus Documents ──────────────────────────────────────
+    "workday_financials_blueprint": {
+        "name": "Workday Financials Architecture Blueprint",
+        "description": "Workday Financial Management: tenant foundation, worktags, COA, AP, AR, revenue recognition (ASC 606), Adaptive Planning, reporting, go-live checklist",
+        "format": "word",
+        "icon": "💼",
+        "pillar": "3_migration",
+        "pillar_label": "Pillar 3: Migration & AI Adoption",
+    },
+    "workday_hcm_blueprint": {
+        "name": "Workday HCM & Payroll Blueprint",
+        "description": "Workday HCM design: supervisory orgs, staffing models, compensation, US/UK payroll, recruiting, talent, learning, security roles, iLoad migration strategy",
+        "format": "word",
+        "icon": "👤",
+        "pillar": "3_migration",
+        "pillar_label": "Pillar 3: Migration & AI Adoption",
+    },
+    "workday_ai_skills_guide": {
+        "name": "Workday AI & Skills Cloud Guide",
+        "description": "Workday AI features: Skills Cloud, AI-powered talent matching, Workday Extend serverless apps, People Analytics, Prism Data Catalog, ML model governance",
+        "format": "word",
+        "icon": "🤖",
+        "pillar": "3_migration",
+        "pillar_label": "Pillar 3: Migration & AI Adoption",
+    },
+    "workday_integration_design": {
+        "name": "Workday Integration Architecture Guide",
+        "description": "Workday EIB, Studio, Core Connector, REST/SOAP APIs, Workday Extend, middleware (MuleSoft/Boomi/Workato) patterns, integration catalogue template",
+        "format": "word",
+        "icon": "🔀",
+        "pillar": "3_migration",
+        "pillar_label": "Pillar 3: Migration & AI Adoption",
+    },
+    # ── NetSuite Special Focus Documents ─────────────────────────────────────
+    "netsuite_implementation_blueprint": {
+        "name": "NetSuite SuiteSuccess Implementation Blueprint",
+        "description": "NetSuite multi-subsidiary setup, COA segments, SuiteSuccess methodology, item master, Order Management, ARM revenue recognition, SuiteScript customisation",
+        "format": "word",
+        "icon": "💼",
+        "pillar": "3_migration",
+        "pillar_label": "Pillar 3: Migration & AI Adoption",
+    },
+    "netsuite_ai_analytics_guide": {
+        "name": "NetSuite Analytics Warehouse & AI Guide",
+        "description": "NetSuite Analytics Warehouse (NSAW), SuiteAnalytics, AI-powered dashboards, saved searches automation, demand planning with AI, Brainware integration",
+        "format": "word",
+        "icon": "🤖",
+        "pillar": "3_migration",
+        "pillar_label": "Pillar 3: Migration & AI Adoption",
+    },
+    # ── Manufacturing ERP Special Focus Documents ─────────────────────────────
+    "manufacturing_erp_blueprint": {
+        "name": "Manufacturing ERP Implementation Blueprint",
+        "description": "Best-practice manufacturing ERP design for Infor CloudSuite/IFS Cloud/Epicor Kinetic: BOM/routing, MRP/APS, shop floor, quality, costing, WIP accounting",
+        "format": "word",
+        "icon": "⚙️",
+        "pillar": "3_migration",
+        "pillar_label": "Pillar 3: Migration & AI Adoption",
+    },
+    "ifs_cloud_eam_blueprint": {
+        "name": "IFS Cloud EAM & Asset Management Blueprint",
+        "description": "IFS Cloud Enterprise Asset Management: object hierarchy, preventive maintenance, work orders, condition monitoring, spare parts, integration with Finance",
+        "format": "word",
+        "icon": "🏭",
+        "pillar": "3_migration",
+        "pillar_label": "Pillar 3: Migration & AI Adoption",
+    },
+    # ── Security Architecture & ERP Setup Guides ─────────────────────────────
+    "erp_security_architecture": {
+        "name": "ERP Security Architecture Development Document",
+        "description": "Full ERP security architecture: identity & access management, network security zones, data encryption, API security, audit logging, threat model, Zero Trust principles, SOX/GDPR/PCAOB compliance controls, penetration test scope, incident response",
+        "format": "word",
+        "icon": "🛡️",
+        "pillar": "3_migration",
+        "pillar_label": "Pillar 3: Migration & AI Adoption",
+    },
+    "sap_setup_guide": {
+        "name": "SAP S/4HANA System Setup & Configuration Guide",
+        "description": "Step-by-step SAP S/4HANA initial setup: system landscape (DEV/QAS/PRD), client strategy, transport management, Fiori launchpad setup, basis configuration, number ranges, fiscal year variants, posting periods, company code setup",
+        "format": "word",
+        "icon": "⚙️",
+        "pillar": "3_migration",
+        "pillar_label": "Pillar 3: Migration & AI Adoption",
+    },
+    "oracle_fusion_setup_guide": {
+        "name": "Oracle Fusion Cloud Setup & Configuration Guide",
+        "description": "Step-by-step Oracle Fusion Cloud initial setup: environment provisioning, enterprise structure, legal entities, business units, reference data sets, profile options, security console, ESS jobs, common lookup configuration",
+        "format": "word",
+        "icon": "⚙️",
+        "pillar": "3_migration",
+        "pillar_label": "Pillar 3: Migration & AI Adoption",
+    },
+    "workday_setup_guide": {
+        "name": "Workday Tenant Setup & Configuration Guide",
+        "description": "Step-by-step Workday tenant setup: implementation tenant provisioning, Foundation Data Model (FDM), business process configuration, domain security setup, tenant move checklist, production cutover, post-migration validation steps",
+        "format": "word",
+        "icon": "⚙️",
+        "pillar": "3_migration",
+        "pillar_label": "Pillar 3: Migration & AI Adoption",
+    },
+    "netsuite_setup_guide": {
+        "name": "NetSuite Initial Setup & Configuration Guide",
+        "description": "Step-by-step NetSuite account setup: account provisioning, subsidiary hierarchy, CoA setup, roles & permissions, SuiteSuccess activation, country localisation, tax configuration, payment methods, email templates, sandbox management",
+        "format": "word",
+        "icon": "⚙️",
+        "pillar": "3_migration",
+        "pillar_label": "Pillar 3: Migration & AI Adoption",
+    },
+    "d365_setup_guide": {
+        "name": "D365 Finance & Operations Initial Setup Guide",
+        "description": "Step-by-step D365 F&O initial setup: LCS project setup, environment topology, AOT customisation lifecycle, number sequences, legal entities, fiscal calendars, chart of accounts, Fiori/Azure AD configuration, Power Platform environment linking",
+        "format": "word",
+        "icon": "⚙️",
+        "pillar": "3_migration",
+        "pillar_label": "Pillar 3: Migration & AI Adoption",
+    },
+    "manufacturing_erp_setup_guide": {
+        "name": "Manufacturing ERP Setup & Configuration Guide",
+        "description": "Step-by-step manufacturing ERP setup for Infor/IFS/Epicor: installation architecture, company/site structure, item master configuration, BOM/routing setup, MRP parameters, shop calendar, work centre setup, inventory parameters, costing method selection",
+        "format": "word",
+        "icon": "⚙️",
         "pillar": "3_migration",
         "pillar_label": "Pillar 3: Migration & AI Adoption",
     },
@@ -1208,6 +1415,22 @@ def _get_ai_content(doc_type: str, business: str, erp_system: str, modules: list
         return generate_d365_ai_adoption(business, erp_system, modules, company, company_size, industry)
     elif doc_type == "d365_finance_blueprint":
         return generate_d365_finance_blueprint(business, erp_system, modules, company, company_size, industry)
+    # ── Vendor-Specific ERP Blueprints (SAP/Oracle/Workday/NetSuite/Mfg) ─────
+    elif doc_type in (
+        "sap_s4hana_finance_blueprint", "sap_rise_migration_guide",
+        "sap_ai_companion_guide", "sap_grc_security_blueprint",
+        "sap_scm_supply_chain_blueprint", "sap_ecc_s4hana_assessment",
+        "oracle_fusion_finance_blueprint", "oracle_fusion_ai_guide",
+        "oracle_ebs_migration_guide", "oracle_scm_blueprint",
+        "workday_financials_blueprint", "workday_hcm_blueprint",
+        "workday_ai_skills_guide", "workday_integration_design",
+        "netsuite_implementation_blueprint", "netsuite_ai_analytics_guide",
+        "manufacturing_erp_blueprint", "ifs_cloud_eam_blueprint",
+        "erp_security_architecture",
+        "sap_setup_guide", "oracle_fusion_setup_guide", "workday_setup_guide",
+        "netsuite_setup_guide", "d365_setup_guide", "manufacturing_erp_setup_guide",
+    ):
+        return generate_vendor_erp_blueprint(doc_type, business, erp_system, modules, company, company_size, industry)
     # ── ERP Intelligence (Pillar 5) ───────────────────────────────────────────
     elif doc_type == "module_setup_config":
         return generate_module_setup_config(business, erp_system, modules, company, company_size, industry)
@@ -1399,6 +1622,57 @@ def _build_file(doc_type: str, content: dict, erp_system: str, company: str,
         return create_generic_document(content, "D365_AI_Adoption_Plan", erp_system, company, project)
     elif doc_type == "d365_finance_blueprint":
         return create_generic_document(content, "D365_Finance_Blueprint", erp_system, company, project)
+    # ── Vendor-Specific ERP Blueprints ────────────────────────────────────────
+    elif doc_type == "sap_s4hana_finance_blueprint":
+        return create_generic_document(content, "SAP_S4HANA_Finance_Blueprint", erp_system, company, project)
+    elif doc_type == "sap_rise_migration_guide":
+        return create_generic_document(content, "SAP_RISE_Migration_Guide", erp_system, company, project)
+    elif doc_type == "sap_ai_companion_guide":
+        return create_generic_document(content, "SAP_Joule_AI_Companion_Guide", erp_system, company, project)
+    elif doc_type == "sap_grc_security_blueprint":
+        return create_generic_document(content, "SAP_GRC_Security_Blueprint", erp_system, company, project)
+    elif doc_type == "sap_scm_supply_chain_blueprint":
+        return create_generic_document(content, "SAP_Supply_Chain_Blueprint", erp_system, company, project)
+    elif doc_type == "sap_ecc_s4hana_assessment":
+        return create_generic_document(content, "SAP_ECC_S4HANA_Assessment", erp_system, company, project)
+    elif doc_type == "oracle_fusion_finance_blueprint":
+        return create_generic_document(content, "Oracle_Fusion_Finance_Blueprint", erp_system, company, project)
+    elif doc_type == "oracle_fusion_ai_guide":
+        return create_generic_document(content, "Oracle_Fusion_AI_Guide", erp_system, company, project)
+    elif doc_type == "oracle_ebs_migration_guide":
+        return create_generic_document(content, "Oracle_EBS_Migration_Guide", erp_system, company, project)
+    elif doc_type == "oracle_scm_blueprint":
+        return create_generic_document(content, "Oracle_Fusion_SCM_Blueprint", erp_system, company, project)
+    elif doc_type == "workday_financials_blueprint":
+        return create_generic_document(content, "Workday_Financials_Blueprint", erp_system, company, project)
+    elif doc_type == "workday_hcm_blueprint":
+        return create_generic_document(content, "Workday_HCM_Payroll_Blueprint", erp_system, company, project)
+    elif doc_type == "workday_ai_skills_guide":
+        return create_generic_document(content, "Workday_AI_Skills_Cloud_Guide", erp_system, company, project)
+    elif doc_type == "workday_integration_design":
+        return create_generic_document(content, "Workday_Integration_Architecture_Guide", erp_system, company, project)
+    elif doc_type == "netsuite_implementation_blueprint":
+        return create_generic_document(content, "NetSuite_SuiteSuccess_Blueprint", erp_system, company, project)
+    elif doc_type == "netsuite_ai_analytics_guide":
+        return create_generic_document(content, "NetSuite_Analytics_AI_Guide", erp_system, company, project)
+    elif doc_type == "manufacturing_erp_blueprint":
+        return create_generic_document(content, "Manufacturing_ERP_Blueprint", erp_system, company, project)
+    elif doc_type == "ifs_cloud_eam_blueprint":
+        return create_generic_document(content, "IFS_Cloud_EAM_Blueprint", erp_system, company, project)
+    elif doc_type == "erp_security_architecture":
+        return create_generic_document(content, "ERP_Security_Architecture", erp_system, company, project)
+    elif doc_type == "sap_setup_guide":
+        return create_generic_document(content, "SAP_S4HANA_Setup_Configuration_Guide", erp_system, company, project)
+    elif doc_type == "oracle_fusion_setup_guide":
+        return create_generic_document(content, "Oracle_Fusion_Setup_Configuration_Guide", erp_system, company, project)
+    elif doc_type == "workday_setup_guide":
+        return create_generic_document(content, "Workday_Tenant_Setup_Guide", erp_system, company, project)
+    elif doc_type == "netsuite_setup_guide":
+        return create_generic_document(content, "NetSuite_Setup_Configuration_Guide", erp_system, company, project)
+    elif doc_type == "d365_setup_guide":
+        return create_generic_document(content, "D365_FO_Setup_Configuration_Guide", erp_system, company, project)
+    elif doc_type == "manufacturing_erp_setup_guide":
+        return create_generic_document(content, "Manufacturing_ERP_Setup_Guide", erp_system, company, project)
     elif doc_type == "module_setup_config":
         return create_generic_document(content, "Module_Setup_Config_Guide", erp_system, company, project)
     elif doc_type == "monetisation_playbook":

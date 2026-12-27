@@ -170,6 +170,202 @@ def intelligence():
                            support_links=support_links)
 
 
+@app.route("/access")
+def access():
+    """ERP Security Access Reports — SOD, user access review, PAM, compliance evidence."""
+    return render_template("access.html", erp_systems=ERP_SYSTEMS)
+
+
+@app.route("/api/access/report", methods=["POST"])
+def access_report():
+    """
+    Generate an ERP security access report using Claude AI + ERP Data Caucus security corpus.
+    POST body: { report_type, erp_system, company_name, company_size, ... }
+    """
+    data         = request.get_json() or {}
+    report_type  = data.get("report_type", "").strip()
+    erp_system   = data.get("erp_system", "").strip()
+    company_name = data.get("company_name", "Your Organisation").strip()
+    company_size = data.get("company_size", "Mid-Market (500 - 5000 employees)").strip()
+
+    if not report_type:
+        return jsonify({"error": "report_type is required"}), 400
+    if not erp_system:
+        return jsonify({"error": "erp_system is required"}), 400
+
+    _REPORT_PROMPTS = {
+        "sod": (
+            "You are a Principal ERP Security Architect. Generate a comprehensive Segregation of Duties (SOD) "
+            "analysis report for {erp} at {company} ({size}). Scope: {scope}. "
+            "Cover: (1) Platform-specific SOD ruleset overview (name the actual rule names, transaction codes "
+            "or domain/permission names specific to {erp}); (2) Top 10 critical SOD conflict rules with "
+            "specific role/transaction details; (3) How to run the SOD analysis natively in {erp} "
+            "(exact menu path, transaction code, or report name); (4) Remediation approach for detected "
+            "conflicts (role split, compensating control, mitigating control); (5) Evidence required for "
+            "SOX CC6.1 audit. Format as a professional audit report. 400-500 words."
+        ),
+        "access_review": (
+            "You are a Principal ERP Security Architect. Generate a {review_type} user access review programme "
+            "for {erp} at {company} ({size}). Compliance standard: {compliance}. "
+            "Cover: (1) Review scope and objectives; (2) Platform-specific access certification procedure "
+            "(exact steps in {erp} — reports to run, fields to export, approval workflow); (3) Joiner/Mover/"
+            "Leaver procedure with 24-hour revocation SLA; (4) Access review evidence requirements for the "
+            "compliance standard; (5) Responsible parties (IT, HR, Business Owner, Security); "
+            "(6) Recommended review frequency and schedule. 400-500 words."
+        ),
+        "privileged_access": (
+            "You are a Principal ERP Security Architect. Generate a privileged access management (PAM) "
+            "{pam_type} for {erp} at {company} ({size}). "
+            "Cover the specific PAM mechanism for {erp}: SAP → EAM Firefighter (GRAC_EAM) with session "
+            "logging and 24-hour review; D365 → Azure PIM JIT activation with approval workflow; "
+            "Workday → Named-only Tenant Admin with separate admin accounts; Oracle → IDCS time-limited "
+            "admin role activation; NetSuite → Administrator role with 2FA + IP restriction. "
+            "Include: setup steps, monitoring procedure, session logging, SOX CC6.1 evidence extraction, "
+            "quarterly review process. 400-500 words."
+        ),
+        "compliance_evidence": (
+            "You are a Principal ERP Security Architect. Generate a {compliance_report} compliance evidence "
+            "pack for {erp} at {company} ({size}) for audit period: {audit_period}. "
+            "For each control, specify: (a) the exact evidence item; (b) how to extract it from {erp} "
+            "(report name, transaction code, menu path, API); (c) format required (screenshot, export, log); "
+            "(d) frequency of collection; (e) responsible party. Be precise and platform-specific. "
+            "If compliance_report is 'full_pack', cover SOX CC6.1, CC8.1, GDPR, and ISO 27001 A.9. "
+            "400-600 words."
+        ),
+    }
+
+    prompt_template = _REPORT_PROMPTS.get(report_type)
+    if not prompt_template:
+        return jsonify({"error": f"Unknown report_type: {report_type}"}), 400
+
+    prompt = prompt_template.format(
+        erp=erp_system,
+        company=company_name,
+        size=company_size,
+        scope=data.get("scope", "full SOD ruleset"),
+        review_type=data.get("review_type", "quarterly access certification"),
+        compliance=data.get("compliance", "SOX CC6.1"),
+        pam_type=data.get("pam_type", "full PAM programme"),
+        compliance_report=data.get("compliance_report", "SOX CC6.1"),
+        audit_period=data.get("audit_period", "current fiscal year"),
+    )
+
+    try:
+        from tools.ai_generator import _call_claude
+        report_text = _call_claude(
+            f"You are an ERP security architect generating precise, actionable security access reports "
+            f"for {erp_system}. Your output must be a professional, structured report — no markdown "
+            f"headers, no bullets, plain prose paragraphs with clear section breaks.",
+            prompt,
+            max_tokens=2048,
+        )
+        if isinstance(report_text, dict) and "error" in report_text:
+            return jsonify({"error": report_text["error"]}), 500
+        return jsonify({"report": report_text if isinstance(report_text, str) else str(report_text)})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/access/corpus-search", methods=["POST"])
+def access_corpus_search():
+    """
+    Search the ERP security corpus (Qdrant erp-knowledge collection) for security intelligence.
+    POST body: { query, platform, category }
+    """
+    data     = request.get_json() or {}
+    query    = data.get("query", "").strip()
+    platform = data.get("platform", "").strip()
+    category = data.get("category", "").strip()
+
+    if not query:
+        return jsonify({"error": "query is required"}), 400
+
+    try:
+        from tools.erp_rag import rag_search
+        vendor_filter = platform if platform else None
+        results = rag_search(query, vendor=vendor_filter, top_k=8)
+        if category:
+            results = [r for r in results if category.lower() in (r.get("category") or "").lower()
+                       or category.lower() in " ".join(r.get("tags") or []).lower()]
+        return jsonify({"results": results[:6]})
+    except Exception as e:
+        return jsonify({"error": f"Corpus search unavailable: {str(e)} — run corpus seeder first"}), 500
+
+
+@app.route("/erp-ai-agents")
+def erp_ai_agents():
+    """ERP AI Agents Hub — all ERP platforms' AI agents, powered by Data Caucus."""
+    return render_template("erp_ai_agents.html", erp_systems=ERP_SYSTEMS)
+
+
+@app.route("/api/erp-ai-agents/search", methods=["POST"])
+def erp_ai_agents_search():
+    """
+    Search the ERP Data Caucus for AI agent knowledge across all platforms.
+    POST body: { query, vendor, top_k }
+    """
+    data   = request.get_json() or {}
+    query  = data.get("query", "").strip()
+    vendor = data.get("vendor", "").strip()
+    top_k  = min(int(data.get("top_k", 6)), 10)
+
+    if not query:
+        return jsonify({"error": "query is required"}), 400
+
+    try:
+        from tools.erp_rag import rag_search
+        results = rag_search(query, vendor=vendor or None, top_k=top_k)
+        return jsonify({"results": results})
+    except Exception as e:
+        return jsonify({"error": f"Data Caucus search unavailable: {str(e)}"}), 500
+
+
+@app.route("/api/email/document", methods=["POST"])
+def email_document():
+    """
+    Email a generated document or access report to a recipient.
+    POST body: { to_email, subject, body_html, company_name, erp_system, report_type, report_content }
+    """
+    data         = request.get_json() or {}
+    to_email     = data.get("to_email", "").strip()
+    subject      = data.get("subject", "").strip()
+    body_html    = data.get("body_html", "").strip()
+    report_type  = data.get("report_type", "").strip()
+    report_content = data.get("report_content", "").strip()
+    company_name = data.get("company_name", "Your Organisation").strip()
+    erp_system   = data.get("erp_system", "").strip()
+
+    if not to_email:
+        return jsonify({"error": "to_email is required"}), 400
+
+    try:
+        from tools.email_delivery import send_documents, send_access_report, is_configured
+        if not is_configured():
+            return jsonify({"error": "RESEND_API_KEY not configured — add it to .env to enable email delivery"}), 400
+
+        if report_type and report_content:
+            result = send_access_report(
+                to_email=to_email,
+                company_name=company_name,
+                erp_system=erp_system,
+                report_type=report_type,
+                report_content=report_content,
+            )
+        else:
+            result = send_documents(
+                to_email=to_email,
+                subject=subject or f"ERP Report — {company_name}",
+                body_html=body_html or f"<p>Report for {company_name}</p>",
+            )
+
+        if result["success"]:
+            return jsonify({"success": True, "id": result["id"]})
+        return jsonify({"success": False, "error": result["error"]}), 500
+
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
 @app.route("/migration")
 def migration():
     """ERP-to-ERP Migration document generator."""
@@ -943,6 +1139,116 @@ def intelligence_integrations_all():
         })
     except Exception as e:
         return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/corpus/status")
+def corpus_status():
+    """ERP Knowledge Corpus — stats (disk chunks + Qdrant vectors)."""
+    try:
+        from tools.erp_corpus.chunk import corpus_stats
+        from tools.erp_qdrant import collection_count
+        disk = corpus_stats()
+        return jsonify({"disk_chunks": disk, "qdrant_vectors": collection_count()})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/corpus/search", methods=["POST"])
+def corpus_search():
+    """ERP Knowledge RAG search — returns top-K relevant chunks for a query."""
+    data = request.get_json() or {}
+    query   = (data.get("query") or "").strip()
+    vendor  = data.get("vendor")
+    module  = data.get("module")
+    top_k   = int(data.get("top_k") or 8)
+    if not query:
+        return jsonify({"error": "query is required"}), 400
+    try:
+        from tools.erp_embedder import embed
+        from tools.erp_qdrant import search as qdrant_search
+        vec = embed(query)
+        hits = qdrant_search(vec, top_k=top_k, vendor=vendor, module=module)
+        return jsonify({"results": hits, "count": len(hits)})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/corpus/build", methods=["POST"])
+def corpus_build():
+    """Trigger corpus build (OOB convert + reindex). Long-running — runs in thread."""
+    import threading
+    def _run():
+        try:
+            from tools.erp_corpus.oob_converter import convert_all
+            convert_all()
+            from tools.erp_corpus_builder import _reindex
+            _reindex()
+        except Exception:
+            pass
+    t = threading.Thread(target=_run, daemon=True)
+    t.start()
+    return jsonify({"status": "building", "message": "OOB conversion + Qdrant reindex started in background"})
+
+
+# ── Audit Intelligence Corpus API ─────────────────────────────────────────────
+
+@app.route("/api/audit/status")
+def audit_status():
+    """ERP Audit Intelligence Corpus — stats."""
+    try:
+        from tools.audit_corpus.audit_chunk import audit_stats
+        from tools.audit_corpus.audit_qdrant import collection_count
+        disk = audit_stats()
+        return jsonify({"disk_chunks": disk, "qdrant_vectors": collection_count()})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/audit/search", methods=["POST"])
+def audit_search():
+    """
+    ERP Audit Intelligence search.
+    Body: { query, erp_vendor?, region?, audit_firm?, regulator?, category?, top_k? }
+    Answers: "KPMG FRC grade 2024?", "SAP implementations EMEA 2025?", etc.
+    """
+    data = request.get_json() or {}
+    query = (data.get("query") or "").strip()
+    if not query:
+        return jsonify({"error": "query is required"}), 400
+    try:
+        from tools.audit_corpus.audit_rag import audit_search_api
+        results = audit_search_api(
+            query=query,
+            filters={
+                "erp_vendor":  data.get("erp_vendor"),
+                "region":      data.get("region"),
+                "audit_firm":  data.get("audit_firm"),
+                "regulator":   data.get("regulator"),
+                "category":    data.get("category"),
+            },
+            top_k=int(data.get("top_k") or 10),
+        )
+        return jsonify({"results": results, "count": len(results)})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/audit/build", methods=["POST"])
+def audit_build():
+    """Seed the Audit Intelligence Corpus (runs in background thread)."""
+    import threading
+    source = (request.get_json() or {}).get("source", "seed-all")
+    def _run():
+        try:
+            from tools.audit_corpus.audit_builder import _load_seeders, _reindex
+            for seeder in _load_seeders(source):
+                seeder.seed_sync(delay=0.3)
+            _reindex()
+        except Exception:
+            pass
+    threading.Thread(target=_run, daemon=True).start()
+    return jsonify({"status": "building", "source": source,
+                    "message": f"Audit Intelligence seeding ({source}) started in background"})
 
 
 @app.route("/api/configure-key", methods=["POST"])

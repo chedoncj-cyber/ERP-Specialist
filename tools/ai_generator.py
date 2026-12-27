@@ -18,6 +18,14 @@ except ImportError:
         def build_web_knowledge_prompt_addition(erp_system: str, modules: list) -> str:
             return ""
 
+# ── ERP RAG — lazy import, gracefully disabled if Qdrant not installed ───────
+def _get_rag_context(erp_system: str, modules: list, doc_type: str, topic: str = "") -> str:
+    try:
+        from tools.erp_rag import rag_context_for_generation
+        return rag_context_for_generation(erp_system, modules, doc_type, topic=topic)
+    except Exception:
+        return ""
+
 # ── ERP Data Caucus v4 — lazy import to avoid circular deps ──────────────────
 def _get_oob_context(erp_system: str, modules: list, industry: str = "") -> str:
     try:
@@ -181,7 +189,9 @@ def load_doc_structure(doc_type: str) -> str:
 def build_system_prompt(erp_system: str, modules: list, company_size: str,
                         fetch_web: bool = True,
                         industry: str = "",
-                        company_name: str = "Client") -> str:
+                        company_name: str = "Client",
+                        doc_type: str = "",
+                        topic: str = "") -> str:
     erp_knowledge = load_knowledge(erp_system)
     # Split general knowledge from OOB section so we can budget tokens separately
     oob_marker = "## OUT-OF-BOX (OOB) STANDARD CONFIGURATION"
@@ -219,6 +229,12 @@ CAUCUS v4 — STRUCTURED OOB KNOWLEDGE (use this first)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 {oob_structured}
 """
+
+    # ── ERP RAG — vector-retrieved corpus knowledge ──────────────────────────
+    rag_context = _get_rag_context(erp_system, modules, doc_type or "frd", topic=topic)
+    rag_block = ""
+    if rag_context:
+        rag_block = f"\n{rag_context}\n"
 
     # ── Case studies — real transformation evidence ───────────────────────────
     case_studies_text = _get_case_studies_text(erp_system, industry)
@@ -291,6 +307,7 @@ DOCUMENT WRITING STANDARDS:
 {web_knowledge}
 {oob_caucus_block}
 {cs_block}
+{rag_block}
 """
 
 
@@ -4095,6 +4112,486 @@ Include at least 20 risks in the register, 10 threat categories, 15 vulnerabilit
 
     return _extract_json(_call_claude(
         build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name),
+        prompt,
+        max_tokens=8192,
+    ))
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Vendor-Specific ERP Blueprint Generators
+# SAP, Oracle Fusion, Workday, NetSuite, Manufacturing ERPs
+# ─────────────────────────────────────────────────────────────────────────────
+
+_VENDOR_BLUEPRINT_SPECS = {
+    "sap_s4hana_finance_blueprint": {
+        "title": "SAP S/4HANA Finance Solution Blueprint",
+        "persona": "Senior SAP S/4HANA Finance Architect with 10+ years of full-cycle SAP FI/CO/ML implementations",
+        "erp_platform": "SAP S/4HANA",
+        "scope": "SAP S/4HANA Finance: Universal Journal (ACDOCA), Parallel Ledgers (IFRS/GAAP/Group), Document Splitting, AP/AR Fiori workflows, Payment Programme F110, New Asset Accounting, Controlling (CC hierarchy/Internal Orders/Product Costing/CO-PA), Group Reporting, Financial Close, Embedded Analytics, SAP Fiori apps.",
+        "sections": ["executive_summary", "s4hana_architecture", "universal_journal_design",
+                     "fi_module_configuration", "co_module_configuration", "parallel_ledgers",
+                     "fiori_app_catalogue", "integration_landscape", "migration_strategy",
+                     "go_live_cutover", "governance_audit_compliance"],
+    },
+    "sap_rise_migration_guide": {
+        "title": "SAP RISE with S/4HANA Migration Guide",
+        "persona": "SAP RISE Migration Specialist with expertise in greenfield, brownfield, and selective data transition projects",
+        "erp_platform": "SAP RISE with S/4HANA",
+        "scope": "SAP RISE migration: strategy selection (greenfield/brownfield/bluefield), SAP Readiness Check interpretation, SUM tool phases, clean core strategy, ABAP Cloud, BTP extensibility, LTMC migration cockpit, BTP Integration Suite replacing legacy enhancements, RISE PCE vs HEC contract, 6-18 month roadmap, SAP ActiveAttention hypercare.",
+        "sections": ["executive_summary", "migration_strategy_selection", "readiness_assessment",
+                     "clean_core_analysis", "sum_tool_phases", "btp_extensibility",
+                     "data_migration_plan", "integration_migration", "rise_contract_model",
+                     "implementation_roadmap", "hypercare_plan"],
+    },
+    "sap_ai_companion_guide": {
+        "title": "SAP Joule AI Companion & BTP Integration Guide",
+        "persona": "SAP AI & BTP Solution Architect specialising in Joule deployment and AI-powered ERP automation",
+        "erp_platform": "SAP S/4HANA / BTP",
+        "scope": "SAP Joule activation, BTP AI Services (Document Information Extraction, Business Entity Recognition), embedded AI in Finance (cash flow forecasting, intelligent dunning, payment prediction), SAP Analytics Cloud AI (smart insights, predictive planning), Generative AI use cases (config assistance, test generation), SAP AI Core + AI Launchpad, responsible AI governance.",
+        "sections": ["executive_summary", "joule_activation_guide", "btp_ai_services_catalogue",
+                     "embedded_ai_finance", "embedded_ai_scm", "sac_ai_features",
+                     "genai_use_cases", "governance_framework", "adoption_roadmap"],
+    },
+    "sap_grc_security_blueprint": {
+        "title": "SAP GRC & Security Architecture Blueprint",
+        "persona": "SAP GRC Lead Consultant with Big-4 audit background and expertise in SAP Access Control, SoD, and Fiori security",
+        "erp_platform": "SAP S/4HANA / GRC",
+        "scope": "SAP GRC Access Control: role design, SoD ruleset, risk analysis, remediation; Fiori authorisation (OData services, catalogue/group, business role model); EAM firefighter IDs; S/4HANA security migration (PFCG); SAP Security Audit Log; SOX/GDPR data privacy authorisations; Cloud Identity Services (IAS/IPS).",
+        "sections": ["executive_summary", "security_architecture", "role_design_methodology",
+                     "sod_ruleset_design", "fiori_authorisation", "iam_provisioning",
+                     "grc_access_control_config", "audit_compliance", "testing_strategy"],
+    },
+    "sap_scm_supply_chain_blueprint": {
+        "title": "SAP S/4HANA Supply Chain & Operations Blueprint",
+        "persona": "SAP SCM Solution Architect with full-lifecycle MM/SD/PP/EWM/TM implementation expertise",
+        "erp_platform": "SAP S/4HANA",
+        "scope": "SAP S/4HANA SCM: MM (procurement org, purchasing info records, GR/GI, inventory), SD (sales org/division/channel, pricing, billing, credit management), PP (MRP/MRP Live, demand management, capacity planning), EWM (warehouse structure, transfer orders), TM (freight orders, carrier selection), IBP (demand sensing, S&OP), master data (material/vendor/BOM/routing).",
+        "sections": ["executive_summary", "supply_chain_architecture", "mm_design",
+                     "sd_design", "pp_mrp_design", "ewm_design", "tm_design",
+                     "ibp_integration", "finance_integration", "master_data_strategy", "go_live_plan"],
+    },
+    "sap_ecc_s4hana_assessment": {
+        "title": "SAP ECC to S/4HANA Readiness Assessment Report",
+        "persona": "SAP ECC-to-S/4HANA Transition Specialist with deep expertise in simplification catalogue and custom code analysis",
+        "erp_platform": "SAP ECC to S/4HANA",
+        "scope": "SAP ECC assessment: Readiness Check 2.0 findings, simplification item categories (mandatory/optional), custom code impact (ABAP usage statistics, SE84, ATC), deprecated transactions/Fiori replacements, add-on compatibility, SAP HANA sizing, migration effort matrix (L/M/H), risk register, 3-phase roadmap (Assess/Prepare/Convert).",
+        "sections": ["executive_summary", "readiness_check_findings", "custom_code_analysis",
+                     "simplification_items", "data_volume_assessment", "infrastructure_sizing",
+                     "effort_estimate", "risk_register", "recommended_roadmap"],
+    },
+    "oracle_fusion_finance_blueprint": {
+        "title": "Oracle Fusion Cloud Finance Architecture Blueprint",
+        "persona": "Oracle Fusion Finance Lead with Big-4 delivery experience across EMEA Oracle Cloud implementations",
+        "erp_platform": "Oracle Fusion Cloud",
+        "scope": "Oracle Fusion Financials: COA segment design (Company/Cost Centre/Account/Intercompany), Subledger Accounting (SLA) journal line rules/account derivation/mapping sets, GL ledger set/secondary ledgers, AP (supplier setup/approval workflows/payment methods/Netting), AR (AutoInvoice/receipt methods/aging), Fixed Assets books, Cash Management bank reconciliation, OTBI/FAW reporting, FBDI migration.",
+        "sections": ["executive_summary", "coa_design", "sla_configuration",
+                     "gl_ledger_design", "ap_ar_configuration", "fa_design",
+                     "cash_management", "reporting_strategy", "fbdi_migration",
+                     "go_live_checklist", "support_model"],
+    },
+    "oracle_fusion_ai_guide": {
+        "title": "Oracle Fusion AI & Digital Assistant Integration Guide",
+        "persona": "Oracle AI Applications Specialist with expertise in ODA, Oracle Analytics Cloud, and embedded AI features",
+        "erp_platform": "Oracle Fusion Cloud",
+        "scope": "Oracle Digital Assistant (ODA) Finance bots (invoice status/payment queries/GL enquiries), AI-powered AP automation (intelligent invoice matching, touchless processing), Oracle AI Apps (AI-powered collections, smart reconciliation), Oracle Analytics Cloud Augmented Analytics, Fusion Data Intelligence (FDI) pipeline, Oracle AI Agent Generative AI, OCI AI Services (Document Understanding/Language), responsible AI governance.",
+        "sections": ["executive_summary", "oda_finance_bots", "ai_ap_automation",
+                     "oracle_ai_apps", "oac_analytics", "fdi_pipeline",
+                     "genai_use_cases", "governance", "adoption_roadmap"],
+    },
+    "oracle_ebs_migration_guide": {
+        "title": "Oracle EBS to Fusion Cloud Migration Guide",
+        "persona": "Oracle EBS-to-Cloud Migration Specialist with multi-country Oracle R12 to Fusion transition experience",
+        "erp_platform": "Oracle EBS to Fusion Cloud",
+        "scope": "Oracle EBS to Fusion migration: strategy selection (lift-and-shift/reimplementation/coexistence), EBS R12 assessment (customisations/integrations/data volumes), AIM methodology adaptation for Cloud, ODI/FBDI extractors (COA mapping/supplier/customer conversion), coexistence period management, SOA Suite/OSB to OIC migration, OAF/Forms customisation rationalisation, cutover plan.",
+        "sections": ["executive_summary", "strategy_selection", "ebs_assessment",
+                     "aim_methodology", "data_migration_plan", "integration_migration",
+                     "customisation_strategy", "testing_approach", "cutover_plan", "risk_register"],
+    },
+    "oracle_scm_blueprint": {
+        "title": "Oracle Fusion SCM & Procurement Architecture Blueprint",
+        "persona": "Oracle Fusion SCM Lead Consultant with expertise in Procurement, Inventory, Order Management, and Planning",
+        "erp_platform": "Oracle Fusion Cloud",
+        "scope": "Oracle Fusion SCM: Procurement (supplier qualification/purchasing org/approval hierarchies/catalogs), Inventory Management (org hierarchy/sub-inventories/cycle count/min-max), Order Management (order types/ATP/shipping), Fusion Manufacturing (work orders/resources/routings), Fusion WMS (pick/pack/ship/carrier), Supply Chain Planning (demand management/supply planning/constraint-based), Finance integration (PO accruals/GR-IR).",
+        "sections": ["executive_summary", "procurement_design", "inventory_design",
+                     "order_management", "manufacturing", "warehouse_management",
+                     "supply_chain_planning", "cost_management", "financials_integration", "go_live_plan"],
+    },
+    "workday_financials_blueprint": {
+        "title": "Workday Financials Architecture & Configuration Blueprint",
+        "persona": "Workday Financials Lead Architect with certified deployment experience across Banking, Professional Services, and Healthcare",
+        "erp_platform": "Workday Financial Management",
+        "scope": "Workday Financial Management: tenant foundation (domains/security groups/business process framework), worktag architecture (Companies/Cost Centres/Regions/Spend Categories), AP (supplier invoices/payment election/payment runs/3-way match/ACH/BACS), AR (customer invoices/payment application/aging), Revenue Recognition (ASC 606/IFRS 15/performance obligations), Prism Analytics reporting, Adaptive Planning integration, iLoad migration.",
+        "sections": ["executive_summary", "tenant_foundation", "worktag_architecture",
+                     "ap_ar_design", "expense_management", "revenue_recognition",
+                     "financial_reporting", "adaptive_planning", "migration_strategy",
+                     "go_live_checklist", "support_model"],
+    },
+    "workday_hcm_blueprint": {
+        "title": "Workday HCM & Payroll Architecture Blueprint",
+        "persona": "Workday HCM Principal Consultant with global HRIS and payroll transformation experience",
+        "erp_platform": "Workday HCM",
+        "scope": "Workday HCM: Supervisory Organisation design (management hierarchy/matrix reporting/cost centre alignment), Job Architecture (Profiles/Families/Classifications/Grade Profiles), Staffing Models (position management vs headcount), Compensation (grades/salary plans/merit/bonus/equity), Payroll UK/US (pay groups/earning/deduction codes/tax/off-cycle), Recruiting (job requisitions/pipelines/offer letters), Talent (performance reviews/goals/succession/9-box), security roles, iLoad migration.",
+        "sections": ["executive_summary", "org_design", "job_architecture",
+                     "compensation_design", "payroll_configuration", "recruiting_talent",
+                     "learning_design", "security_model", "integrations", "migration_strategy", "go_live_plan"],
+    },
+    "workday_ai_skills_guide": {
+        "title": "Workday AI, Skills Cloud & Extend Integration Guide",
+        "persona": "Workday Innovation Specialist focused on AI features, People Analytics, and Workday Extend serverless apps",
+        "erp_platform": "Workday HCM",
+        "scope": "Workday AI: Skills Cloud (ontology-based inference/skills matching/gap analysis), AI-powered talent matching (ML recommendations for opportunities/mentors/learning), Workday Extend (serverless app framework/custom objects/calculated fields), People Analytics (Prism Analytics/attrition prediction/DEI dashboards), Intelligent Automation (RPA integration/mass actions), Generative AI (Workday Illuminate/AI Gateway/NLP for HR case management).",
+        "sections": ["executive_summary", "skills_cloud_design", "ai_talent_matching",
+                     "workday_extend_apps", "people_analytics", "intelligent_automation",
+                     "genai_use_cases", "data_governance", "adoption_roadmap", "roi_framework"],
+    },
+    "workday_integration_design": {
+        "title": "Workday Integration Architecture & Design Guide",
+        "persona": "Workday Integration Architect with certified expertise in Workday Studio, EIB, Core Connector, and REST APIs",
+        "erp_platform": "Workday",
+        "scope": "Workday integrations: EIB inbound/outbound, Core Connectors, Document Transformation, Workday Studio; REST API v1/v2 (OAuth 2.0, OpenAPI spec); SOAP/WWS web services catalogue; middleware patterns (MuleSoft/Dell Boomi/Workato/Azure Integration Services); canonical integration catalogue (Payroll ADP/Ceridian, Benefits 834/820, HRIS); error handling (fault types/retry/dead letter); monitoring dashboard.",
+        "sections": ["executive_summary", "integration_tools_catalogue", "rest_api_design",
+                     "middleware_patterns", "integration_catalogue", "error_handling",
+                     "security_design", "monitoring_operations", "testing_strategy", "support_model"],
+    },
+    "netsuite_implementation_blueprint": {
+        "title": "NetSuite SuiteSuccess Implementation Blueprint",
+        "persona": "NetSuite Solution Architect with multi-subsidiary SuiteSuccess delivery experience",
+        "erp_platform": "Oracle NetSuite",
+        "scope": "NetSuite SuiteSuccess: OneWorld multi-subsidiary/multi-currency setup, COA segments (classes/departments/locations), SuiteSuccess methodology (Fit-to-Standard workshops/4-phase Discover-Prove-Activate-Optimise), Order Management, Advanced Revenue Management (ARM/ASC 606/IFRS 15), SuiteScript 2.x (Suitelet/UserEvent/Scheduled), SuiteFlow workflow automation, SuiteAnalytics Connect (ODBC/JDBC), CSV migration templates, REST Record API integrations.",
+        "sections": ["executive_summary", "subsidiary_coa_design", "suitesuccess_methodology",
+                     "order_management_arm", "customisation_strategy", "analytics_reporting",
+                     "migration_plan", "integration_design", "go_live_checklist", "support_model"],
+    },
+    "netsuite_ai_analytics_guide": {
+        "title": "NetSuite Analytics Warehouse & AI-Powered Reporting Guide",
+        "persona": "NetSuite Analytics Specialist with deep expertise in NSAW, SuiteAnalytics, and demand planning AI features",
+        "erp_platform": "Oracle NetSuite",
+        "scope": "NetSuite Analytics Warehouse (NSAW): Autonomous Data Warehouse (ADW) pipeline, 3000+ pre-built KPIs, Oracle Analytics Cloud integration, SuiteAnalytics saved searches/matrix reports/financial reports, AI-powered demand planning (Demand Sensing/statistical forecasting), Brainware intelligent document capture for AP automation, custom fields in NSAW, row-level security, role-based dashboards.",
+        "sections": ["executive_summary", "nsaw_architecture", "analytics_catalogue",
+                     "oac_integration", "ai_demand_planning", "ap_automation",
+                     "custom_reporting", "governance", "adoption_roadmap"],
+    },
+    "manufacturing_erp_blueprint": {
+        "title": "Manufacturing ERP Implementation Blueprint",
+        "persona": "Manufacturing ERP Principal Consultant with delivery experience across Infor CloudSuite Industrial, IFS Cloud, and Epicor Kinetic",
+        "erp_platform": "Manufacturing ERP (Infor/IFS/Epicor)",
+        "scope": "Manufacturing ERP: selection decision matrix (Infor CSI vs IFS Cloud vs Epicor Kinetic vs Sage X3), multi-level BOM design/revision control/ECO, Routing & Work Centres (standard times/capacity/efficiency), MRP Live/demand-driven MRP/constraint-based scheduling/APS, Shop Floor (job orders/WIP tracking/barcode/OEE), Quality (inspection plans/CAPA/ISO 9001), Product Costing (standard/actual/overhead absorption/variance), inventory (bin/lot/serial/ABC), WIP accounting.",
+        "sections": ["executive_summary", "erp_selection_summary", "bom_routing_design",
+                     "mrp_planning", "shop_floor_management", "quality_management",
+                     "product_costing", "inventory_supply_chain", "finance_integration",
+                     "go_live_cutover", "support_model"],
+    },
+    "ifs_cloud_eam_blueprint": {
+        "title": "IFS Cloud Enterprise Asset Management Blueprint",
+        "persona": "IFS Cloud EAM Principal Consultant with capital-intensive industry experience in Oil & Gas, Defence, and Utilities",
+        "erp_platform": "IFS Cloud",
+        "scope": "IFS Cloud EAM: object hierarchy (Functional Location/Equipment/Component), asset lifecycle (commissioning/transfer/modification/decommissioning), PM programmes (time/meter/event triggers), corrective maintenance (work order types/priority matrix/scheduling), condition monitoring (measurement points/IoT integration), spare parts (storeroom/criticality/min-max), Permit to Work (isolation management/lockout-tagout), IFS Planning & Scheduling Optimisation (PSO) AI-driven scheduling, Aurena BI dashboards.",
+        "sections": ["executive_summary", "asset_hierarchy_design", "pm_programme_design",
+                     "work_order_management", "condition_monitoring", "spare_parts",
+                     "reliability_strategy", "pso_scheduling", "finance_integration",
+                     "reporting_kpis", "go_live_plan"],
+    },
+    # ── Security Architecture Document ───────────────────────────────────────
+    "erp_security_architecture": {
+        "title": "ERP Security Architecture Development Document",
+        "persona": "Principal ERP Security Architect with Big-4 advisory background covering Zero Trust, IAM, SOD configuration, development/config/deployment security, SOX ITGC, PCAOB, and cloud ERP security across SAP S/4HANA, Oracle Fusion, D365 F&O, Workday, NetSuite, and Manufacturing ERPs",
+        "erp_platform": "All ERP Platforms",
+        "scope": """COMPREHENSIVE ERP Security Architecture covering platform-specific security setup for ALL major ERPs:
+
+PART A — FOUNDATION: Zero Trust & Universal Controls
+- Zero Trust Architecture: never trust/always verify applied to ERP, conditional access policies, continuous authentication, micro-segmentation per ERP module
+- Identity & Access Management (IAM): SSO federation (Azure AD/Okta/PingIdentity) per platform, MFA enforcement, PAM (CyberArk/BeyondTrust) for ERP admin, joiner-mover-leaver automation
+- Universal SOD Framework: 150+ SOD conflict rules across P2P/O2C/R2R/HR processes, compensating controls matrix, quarterly access review programme
+- Network Security: cloud ERP hosting zones, WAF, TLS 1.3, VPN/ExpressRoute, API gateway (Azure APIM/MuleSoft), ingress/egress rules
+
+PART B — SAP S/4HANA SECURITY (Platform-Specific)
+- SAP Role Design: PFCG single/composite/derived role methodology, naming convention (Z_FI_AP_CLERK), transport of roles via CTS
+- SAP SOD Configuration: GRC Access Control 12.0 ruleset setup (530+ rules), risk levels (Critical/High/Medium), business function mapping, SoD analysis (GRAC_BATCH_RISK_ANALYSIS)
+- SAP Development Security: developer keys (SU53), debug/replace protection, SE16N display-only controls, production client change protection (SCC4 — no changes allowed in PRD), CCTS change and transport system
+- SAP Configuration Security: SPRO/IMG access restriction, customising request mandatory for all Customising changes, system change option (SE06), mandant-specific vs cross-mandant settings
+- SAP Deployment Security: Transport Management System (TMS) — quality gate approvals, pre-import checks, system landscape directory (SLD), transport route definition (consolidation/delivery), SE01/SE09/SE10 transport log audit
+- SAP Fiori Security: OData service authorisation (SICF), business role to launchpad tile mapping, S_SERVICE auth object, HTTPS-only access, SAP Web Dispatcher hardening
+- SAP Basis Hardening: RFC gateway security (gw/reg_no_conn_info), UCON unified connectivity, SAP* and DDIC password management, SM19 security audit log, SM20 audit analysis
+- SAP Emergency Access: EAM firefighter IDs (GRAC_EAM), session logging, automatic session termination, firefighter log review workflow
+
+PART C — ORACLE FUSION CLOUD SECURITY (Platform-Specific)
+- Oracle Security Console: role hierarchy design (data roles vs function roles), role provisioning rules, automatic role assignment conditions
+- Oracle SOD Configuration: Advanced Access Controls (AAC) — SOD rule sets for ERP, risk analysis on-demand and continuous monitoring, remediation workflow
+- Oracle Development Security: sandbox environment promotion controls — Sandbox > Test > Production promotion gates, task list security for setup tasks, ADF customisation security (Oracle JDeveloper controlled deployment)
+- Oracle Configuration Security: Manage Implementation Project access control, setup and maintenance task access by job role, audit trail on configuration changes (FND_AUDIT_TRAIL), profile option change logging
+- Oracle Deployment Security: ESS job submission controls, patch application through Oracle Cloud Console (no direct DB access), PaaS extension security (Oracle Integration Cloud/VBCS deployment approvals)
+- Oracle Data Security: data access set (DAS) restricting ledger/business unit visibility, row-level security via data roles, field-level encryption for PII (Oracle Database Vault equivalent in cloud)
+- Oracle API Security: Oracle IDCS OAuth tokens for REST API access, API rate limiting, Oracle Integration Cloud (OIC) connection security, audit of API calls via Oracle Audit Vault
+
+PART D — MICROSOFT D365 FINANCE & OPERATIONS SECURITY (Platform-Specific)
+- D365 Security Architecture: Azure Active Directory integration, security roles (Duty > Privilege > Permission), data entity security, row-level security via extensible data security (XDS)
+- D365 SOD Configuration: Microsoft Dynamics Security Segregation of Duties framework — SOD rule sets, conflict detection on role assignment, exception workflow with justification
+- D365 Development Security: Azure DevOps pipeline controls — mandatory code review (pull request), branch protection on main/release, automated security scanning (SonarQube/Checkmarx) in CI/CD pipeline
+- D365 Configuration Security: Lifecycle Services (LCS) user roles (Project Owner/Environment Manager/Business Analyst), environment-specific access (Sandbox vs Production), RSAT test automation accounts, configuration manager role for Customisations
+- D365 Deployment Security: LCS Deployable Package deployment — mandatory approval gate before production apply, change request linked to deployment, post-deployment smoke test requirement, rollback procedure
+- D365 Power Platform Security: Power Platform environment isolation (Production/UAT/Dev), DLP policies for connector usage, Dataverse security roles, Azure AD Conditional Access for Power Apps
+- D365 Azure AD Hardening: Conditional Access policies (MFA required, compliant device, location-based), Privileged Identity Management (PIM) for D365 System Administrator role, Azure AD access reviews
+
+PART E — WORKDAY SECURITY (Platform-Specific)
+- Workday Security Architecture: security groups (role-based/user-based/intersection/organisation-based), domain security policies, business process security policies, security audit reports
+- Workday SOD Configuration: Workday SOD rules — conflicting security group combinations (e.g., Create Supplier + Approve Payment), intersection security groups as compensating control, quarterly SOD review via Workday report
+- Workday Development Security: Workday Extend app deployment — sandbox testing required before production activation, Extend app review/approval process, ISU (Integration System User) scoped permissions
+- Workday Configuration Security: tenant setup task access controlled by security group, business process step security (who can initiate/approve/deny each step), audit of configuration changes via Workday Audit Logs
+- Workday Deployment Security: tenant move process (Sandbox > Production) — Workday-controlled, no direct database access possible; production tenant activation requires Workday project sign-off; post-activation security audit
+- Workday Integration Security: Integration System Users (ISU) — dedicated accounts per integration, scoped to minimum necessary domains; OAuth client registration per integration; API client security log monitoring
+
+PART F — NETSUITE SECURITY (Platform-Specific)
+- NetSuite Security Architecture: role-based access (Standard/Custom roles), two-factor authentication (2FA) enforcement, IP address restriction per role, login audit trail
+- NetSuite SOD Configuration: custom roles preventing conflicting permissions (e.g., Enter Vendor Bills + Approve Vendor Bills), permission level matrix (Full/Edit/View/None) per module, quarterly access certification
+- NetSuite Development Security: SuiteScript deployment controls — script deployment from development account to production via SuiteBundler, code review required, script status (Released/Not Deployed/Testing), restricted access to SuiteScript editor in production
+- NetSuite Configuration Security: administrator role restricted to named users, setup/admin permissions not in operational roles, global permission audit report, country-specific permission restrictions
+- NetSuite Deployment Security: SuiteBundle installation approval, version control for SuiteScript files, SDF (SuiteCloud Development Framework) change sets with approval workflow
+
+PART G — MANUFACTURING ERP SECURITY (Infor/IFS/Epicor)
+- Infor CloudSuite/LN Security: Infor OS (Operating Service) security — IFS and Ming.le role-based access, Infor ION security for integration flows, Landmark security for CSI
+- IFS Cloud Security: IFS Cloud IAM — permission sets, company-based data isolation, IFS Aurena permission groups, mobile device security for field engineers
+- Epicor Kinetic Security: company-level and site-level security, menu security (hide/show functionality), Group security model, BPM (Business Process Management) security for custom logic
+- Manufacturing SOD: P2P SOD (Create PO / Approve PO / Receive Goods / Post Invoice), production SOD (Create Work Order / Close Work Order / Post Costs), inventory SOD (Create Transfer / Approve Transfer / Post)
+
+PART H — COMPLIANCE FRAMEWORK (All Platforms)
+- SOX ITGC Controls: CC1 (Control Environment), CC2 (Communication), CC6 (Logical Access), CC7 (System Operations), CC8 (Change Management), CC9 (Risk Mitigation) — platform-specific evidence per ERP
+- PCAOB Requirements: IT General Controls evidence for ERP audit: access provisioning/deprovisioning records, privileged access logs, change management tickets, security patch logs
+- GDPR Controls: data subject access request (DSAR) fulfilment per ERP, right to erasure procedures, data processing register entries, cross-border data transfer controls per platform
+- ISO 27001 Annex A: A.9 (Access Control), A.12 (Operations Security), A.14 (System Development), A.16 (Incident Management) mapped to each ERP platform's native controls
+
+PART I — SECURITY TESTING (All Platforms)
+- ERP Security Testing Programme: test types (vulnerability assessment, penetration test, SOD review, configuration review, code security review), frequency per platform, testing tools
+- SAP Security Testing: SAP-specific penetration tests — RFC vulnerability scan (rsec/ssf_library_path), ABAP injection test, SAP Web Dispatcher bypass test, Fiori CSRF token validation, SAP Note gap analysis, SE16N direct table access test, SM49/SM69 OS command injection check
+- Oracle Fusion Security Testing: Oracle Cloud security configuration review — Security Console misconfiguration check, privilege escalation via data role stacking, OTBI report data leakage test, REST API authentication bypass, audit trail completeness verification
+- D365 Security Testing: LCS deployment security test, D365 XDS (Extensible Data Security) bypass test, Power Platform DLP policy validation, Azure AD PIM activation log review, RSAT test account privilege check, AOT customisation code security review
+- Workday Security Testing: domain security policy gap analysis, business process security override test, ISU (Integration System User) over-privilege scan, Workday Extend app security review, API OAuth token scope validation, audit report completeness check
+- NetSuite Security Testing: role permission matrix review (Full vs Edit vs View), SuiteScript code review for injection vulnerabilities, administrator access audit, IP restriction enforcement test, 2FA bypass attempt, SuiteBundler package integrity check
+- Manufacturing ERP Security Testing: Infor/IFS/Epicor — user administration audit, batch job account review, integration account privilege test, production vs development access separation test
+- SOD Testing: automated SOD conflict detection run across all users, conflicting role identification report, compensating control effectiveness test, firefighter/emergency access usage audit
+- Code Security Review: ABAP code scan (SAP Code Vulnerability Analyser — CVA), Oracle VBCS/ADF extension code review, D365 X++ code security review (SonarQube), NetSuite SuiteScript ESLint security rules, Workday Extend custom code review
+- Configuration Security Review: hardening checklist per platform (SAP BASIS, Oracle Cloud Console, D365 LCS, Workday tenant, NetSuite setup), benchmark against CIS Controls / vendor hardening guides
+- UAT Security Testing: security test scripts embedded in UAT — negative testing (access denied checks), privilege escalation scenarios, data isolation between business units/subsidiaries
+- Post Go-Live Security Audit: 30/60/90 day post go-live security review — user access review, privileged account audit, SOD conflict remediation status, security log review, open vulnerability remediation tracking
+
+PART J — VULNERABILITY MANAGEMENT & INCIDENT RESPONSE
+- Patch Management Cadence: SAP Security Notes (monthly SAP Tuesday), Oracle CPU (quarterly January/April/July/October), Microsoft Patch Tuesday (monthly), Workday weekly auto-patching, NetSuite release (quarterly), Epicor/IFS/Infor release schedule
+- SIEM Integration: Microsoft Sentinel connectors for SAP (Microsoft Sentinel for SAP), Oracle Fusion Audit API, D365 Activity Log to Sentinel, Workday Audit API feed; alert rules for failed logins/bulk export/privilege escalation
+- Incident Response Playbooks: data breach (ERP record exfiltration), ransomware (ERP system encryption), insider threat (privileged user abuse), supply chain (ISV/partner access abuse), account compromise""",
+        "sections": [
+            "executive_summary",
+            "zero_trust_architecture",
+            "universal_iam_design",
+            "universal_sod_framework",
+            "sap_security_setup",
+            "sap_sod_configuration",
+            "sap_dev_config_deployment_security",
+            "oracle_fusion_security_setup",
+            "oracle_sod_configuration",
+            "oracle_dev_config_deployment_security",
+            "d365_security_setup",
+            "d365_sod_configuration",
+            "d365_dev_config_deployment_security",
+            "workday_security_setup",
+            "workday_sod_configuration",
+            "workday_dev_config_deployment_security",
+            "netsuite_security_setup",
+            "netsuite_sod_configuration",
+            "manufacturing_erp_security",
+            "network_api_security",
+            "audit_logging_siem",
+            "sox_itgc_controls",
+            "pcaob_gdpr_iso27001",
+            "erp_security_testing_programme",
+            "sod_testing",
+            "code_security_review",
+            "uat_security_testing",
+            "post_golive_security_audit",
+            "vulnerability_management_patch",
+            "incident_response_playbooks",
+            "security_roadmap",
+        ],
+    },
+    # ── ERP Setup & Configuration Guides ─────────────────────────────────────
+    "sap_setup_guide": {
+        "title": "SAP S/4HANA System Setup & Configuration Guide",
+        "persona": "SAP Basis & Functional Lead with hands-on S/4HANA installation and initial configuration experience",
+        "erp_platform": "SAP S/4HANA",
+        "scope": """SAP S/4HANA initial setup step-by-step:
+- System Landscape: DEV/QAS/PRD/SBX sizing, SAP Basis architecture, HANA DB sizing, kernel versions
+- Client Strategy: client 000/001/100+ purpose, client copy (SCCL/SCC8/SCC9), client-specific settings
+- Transport Management System (TMS): domain controller, transport routes (consolidation/delivery), import queues, change requests (Workbench/Customising)
+- SAP Fiori Launchpad: SICF activation, OData service configuration, business role assignment, tile group setup
+- Number Ranges: define ranges for all FI posting (FB50/F-02), CO objects, MM documents, SD/PP orders
+- Fiscal Year Variant: define fiscal year (K4 calendar/V3 shortened), posting period variants (MMRV), period opening/closing
+- Chart of Accounts: operational COA (CAUS/INT/CAAP), country-specific COA, group COA assignment to company codes
+- Company Code Configuration: OBY6 global settings, currency settings, fiscal year assignment, posting period variant
+- Posting Periods: OB52 period opening workflow, automatic posting (GR/IR/depreciation), closing cockpit (CLOCOC)
+- Authorisation: SU24 check indicators, profile generator (PFCG), role transport, SU10 mass user maintenance
+- Background Jobs: SM36 job scheduling (MR11/F.13/FAGLGVTR), job monitoring, SM37 log management
+- System Monitoring: SM50/SM66 work processes, SM21 system log, DB02 database analysis, early watch""",
+        "sections": ["executive_summary", "system_landscape_design", "client_strategy",
+                     "tms_configuration", "fiori_setup", "number_ranges", "fiscal_year_config",
+                     "chart_of_accounts_setup", "company_code_configuration", "posting_periods",
+                     "authorisation_setup", "background_jobs", "monitoring_operations", "go_live_checklist"],
+    },
+    "oracle_fusion_setup_guide": {
+        "title": "Oracle Fusion Cloud Initial Setup & Configuration Guide",
+        "persona": "Oracle Fusion Cloud Implementation Specialist with deep expertise in enterprise structure setup and profile option configuration",
+        "erp_platform": "Oracle Fusion Cloud",
+        "scope": """Oracle Fusion Cloud initial setup step-by-step:
+- Environment Provisioning: Oracle Cloud Console, pod creation, environment types (Test/Stage/Production), SSO configuration with Identity Cloud Service (IDCS)
+- Enterprise Structure: Reference Data Sets, enterprise, legal entity hierarchy, business unit hierarchy, division, department
+- Ledger Setup: primary ledger, accounting calendar, currency, chart of accounts, subledger accounting method assignment
+- Profile Options: Manage Implementation Project, task list assignment, feature choices (Simplified/Responsive UI), language packs
+- Security Console: roles (data/function), role hierarchy, data access set assignment, user provisioning, LDAP sync
+- Reference Data: currencies, exchange rates, locations, HR locations, inventory organisations
+- Workflow Notifications: BPM Worklist, approval hierarchy setup (position/supervisory), notification templates
+- Enterprise Scheduler Service (ESS): job scheduling, process monitor, error log management
+- Common Lookups: application lookup codes, territory codes, payment terms, UOM
+- Sandbox Management: sandbox creation for configuration testing, promoting to mainline
+- Production Cutover: environment clone approach, final data load sequence, go-live validation checklist""",
+        "sections": ["executive_summary", "environment_provisioning", "enterprise_structure",
+                     "ledger_setup", "profile_options_config", "security_console_setup",
+                     "reference_data", "workflow_configuration", "ess_job_scheduling",
+                     "sandbox_management", "go_live_checklist"],
+    },
+    "workday_setup_guide": {
+        "title": "Workday Tenant Setup & Initial Configuration Guide",
+        "persona": "Workday Delivery Director with extensive tenant provisioning and Foundation Data Model (FDM) configuration experience",
+        "erp_platform": "Workday",
+        "scope": """Workday tenant initial setup step-by-step:
+- Tenant Provisioning: implementation tenant request, tenant naming convention, Workday Community access, project workspace setup
+- Foundation Data Model (FDM): company hierarchy, cost centres, regions, custom organisations, worktag strategy
+- Security Setup: security group types (role/user-based/intersection), domain security policies, business process security policies, tenant administration
+- Business Process Framework: business process configuration, approval chain setup, action/to-do steps, notification configuration
+- Integration System Users: system accounts for integrations, ISU security, OAuth clients, API connections
+- Reference Data: location hierarchy, job profile library, compensation grade setup, benefit plan configuration
+- Prism Analytics: data sources, calculated fields, dashboards, sharing permissions
+- Testing Environment: sandbox tenant management, tenant move checklist, data refresh scheduling
+- Production Cutover: mock cutover runs, data freeze checklist, production activation, Day-1 support model
+- Post-Go-Live Configuration: feedback loop for business process changes, security audit, end-user access review""",
+        "sections": ["executive_summary", "tenant_provisioning", "fdm_configuration",
+                     "security_setup", "business_process_framework", "integration_system_users",
+                     "reference_data", "prism_analytics", "sandbox_management",
+                     "production_cutover", "post_golive_config"],
+    },
+    "netsuite_setup_guide": {
+        "title": "NetSuite Account Setup & Initial Configuration Guide",
+        "persona": "NetSuite Senior Consultant with multi-industry account setup experience including OneWorld and SuiteSuccess deployments",
+        "erp_platform": "Oracle NetSuite",
+        "scope": """NetSuite initial account setup step-by-step:
+- Account Provisioning: NetSuite account types (Production/Sandbox/Release Preview), account activation, company information, regional settings
+- Subsidiary Hierarchy: OneWorld subsidiary tree, base currency per subsidiary, intercompany preferences, elimination subsidiaries
+- Chart of Accounts: account type taxonomy, segments (Class/Department/Location), account hierarchy, opening balance accounts
+- Roles & Permissions: standard role cloning, custom roles, permission levels (Full/Edit/View/None), restricted access by subsidiary
+- SuiteSuccess Activation: SuiteSuccess industry edition activation, pre-built processes, role templates, dashboard setup
+- Country Localisation: tax codes per country, country-specific forms, currency exchange rate setup, local bank formats
+- Payment Methods: payment methods per subsidiary, bank accounts, ACH/BACS setup, payment processing integration
+- Email Templates: transactional email templates (invoices/POs/statements), PDF layouts, BCC routing
+- Saved Search Library: baseline saved searches for finance (AR aging/AP aging/balance sheet/P&L), scheduling and distribution
+- Sandbox Management: account refresh, development vs UAT sandbox, pre-go-live freeze
+- Go-Live Checklist: opening balances, historical data import, final access review, production sign-off""",
+        "sections": ["executive_summary", "account_provisioning", "subsidiary_hierarchy",
+                     "chart_of_accounts", "roles_permissions", "suiteSuccess_activation",
+                     "localisation", "payment_methods", "email_pdf_templates",
+                     "saved_searches", "sandbox_management", "go_live_checklist"],
+    },
+    "d365_setup_guide": {
+        "title": "D365 Finance & Operations Initial Setup & Configuration Guide",
+        "persona": "D365 F&O Solution Architect with full-lifecycle LCS deployment and initial configuration experience",
+        "erp_platform": "Microsoft Dynamics 365 Finance & Operations",
+        "scope": """D365 F&O initial setup step-by-step:
+- LCS Project Setup: Lifecycle Services project creation, methodology selection (Agile/Waterfall), environment topology (sandbox/production)
+- Environment Provisioning: Azure subscription, cloud-hosted vs Microsoft-managed, DEV/UAT/PROD topology, B2 vs D13 sizing
+- Azure AD Configuration: D365 F&O app registration, user import, security roles mapping, MFA enforcement
+- Number Sequences: define all number sequences (ledger journal/vendor invoice/customer invoice/PO/SO), sharing across legal entities
+- Legal Entity Creation: company code, address book, VAT registration, fiscal calendar, default GL configuration
+- Fiscal Calendar & Periods: fiscal year definition, period names, on-hold status, year-end close configuration
+- Chart of Accounts: account structures, main account categories, financial dimensions, dimension sets, dimension focus
+- Shared Data: shared number sequences, payment terms, delivery terms, units of measure — legal entity sharing
+- Power Platform: Power Platform environment linking, Dataverse integration, D365 Customer Engagement coexistence
+- Customisation Transport: solution packages, ISV solutions, AOT customisation migration, automated deployment pipeline
+- Regression Testing: RSAT setup (Task Recorder), test libraries, automated test execution on deployments""",
+        "sections": ["executive_summary", "lcs_project_setup", "environment_provisioning",
+                     "azure_ad_config", "number_sequences", "legal_entity_setup",
+                     "fiscal_calendar", "chart_of_accounts", "shared_data_config",
+                     "power_platform_linking", "customisation_transport", "regression_testing", "go_live_checklist"],
+    },
+    "manufacturing_erp_setup_guide": {
+        "title": "Manufacturing ERP Setup & Initial Configuration Guide",
+        "persona": "Manufacturing ERP Implementation Lead covering Infor CloudSuite Industrial, IFS Cloud, and Epicor Kinetic initial setup",
+        "erp_platform": "Manufacturing ERP (Infor/IFS/Epicor)",
+        "scope": """Manufacturing ERP initial setup step-by-step:
+- Installation & Architecture: on-premise vs cloud hosting, database sizing (SQL Server/Oracle), application server tier, client deployment
+- Company/Site Structure: multi-company setup, site/warehouse structure, profit centre hierarchy, intercompany configuration
+- Item Master Configuration: item types (manufactured/purchased/phantom), item categories, unit of measure groups, costing method selection
+- BOM Setup: multi-level BOM creation, BOM header vs component fields, revision control, ECO workflow configuration
+- Routing & Work Centres: work centre types (machine/labour), standard operation times, efficiency factors, production calendar
+- MRP Parameters: planning horizon, safety stock strategy, re-order point vs MRP signal, lot size rules, pegging options
+- Shop Calendar: production calendar definition, shift patterns, holidays, overtime rules, capacity availability
+- Inventory Parameters: location types, costing method (standard/FIFO/LIFO/average), lot/serial tracking setup, cycle count groups
+- Costing Setup: cost categories, overhead rates, burden application rules, standard cost roll-up procedure
+- Quality Management: inspection types, AQL sampling plans, non-conformance workflow, disposition codes
+- Financial Integration: cost accounts mapping (WIP/variance/overhead), period close sequence, cost reconciliation reports""",
+        "sections": ["executive_summary", "installation_architecture", "company_site_structure",
+                     "item_master_setup", "bom_setup", "routing_work_centres",
+                     "mrp_parameters", "shop_calendar", "inventory_parameters",
+                     "costing_setup", "quality_management", "financial_integration", "go_live_checklist"],
+    },
+}
+
+
+def generate_vendor_erp_blueprint(doc_type: str, business_process: str, erp_system: str,
+                                   modules: list, company_name: str, company_size: str,
+                                   industry: str) -> dict:
+    """Generic vendor-specific ERP blueprint generator dispatching on doc_type."""
+    spec = _VENDOR_BLUEPRINT_SPECS.get(doc_type)
+    if not spec:
+        return {"error": f"Unknown vendor blueprint type: {doc_type}"}
+
+    sections_list = ", ".join(spec["sections"])
+    prompt = f"""Generate a comprehensive {spec['title']} for:
+
+COMPANY: {company_name}
+INDUSTRY: {industry}
+COMPANY SIZE: {company_size}
+ERP SYSTEM: {erp_system}
+MODULES IN SCOPE: {', '.join(modules)}
+CONTEXT: {business_process}
+
+This document is produced by a {spec['persona']}. It covers:
+{spec['scope']}
+
+Return as a detailed structured JSON document covering these sections: {sections_list}
+
+Each section must contain:
+- Rich implementation-ready content (not generic descriptions)
+- Specific configuration steps, naming conventions, and best practices
+- Key design decisions and rationale
+- Risk and mitigation notes where relevant
+- Integration touchpoints with other modules/systems
+
+Format:
+{{
+  "document_title": "{spec['title']}",
+  "erp_platform": "{spec['erp_platform']}",
+  "company_name": "{company_name}",
+  "industry": "{industry}",
+  "authored_by": "{spec['persona']}",
+  "sections": {{
+    "section_key": "rich content for each section..."
+  }},
+  "implementation_summary": "...",
+  "key_risks": ["...", "..."],
+  "next_steps": ["...", "..."]
+}}
+
+Include specific vendor terminology, transaction codes (where applicable), configuration object names,
+and industry-standard best practices. Return only valid JSON."""
+
+    return _extract_json(_call_claude(
+        build_system_prompt(erp_system, modules, company_size, industry=industry,
+                            company_name=company_name, doc_type=doc_type),
         prompt,
         max_tokens=8192,
     ))

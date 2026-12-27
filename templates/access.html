@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ERP Security Access Reports | ERP Specialist</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="manifest" href="/static/manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Access page styles ───────────────────────────────── */
+    .acc-tabs {
+      display: flex;
+      gap: 4px;
+      background: #F1F5F9;
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .acc-tab {
+      flex: 1;
+      min-width: 130px;
+      padding: 10px 14px;
+      border: none;
+      background: transparent;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #64748B;
+      transition: all .18s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+    .acc-tab:hover { background: #fff; color: #1E293B; }
+    .acc-tab.active { background: #fff; color: #0F766E; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+    .acc-panel { display: none; }
+    .acc-panel.active { display: block; }
+
+    .acc-card {
+      background: #fff;
+      border: 1px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 22px 26px;
+      margin-bottom: 20px;
+    }
+    .acc-card h3 { font-size: 15px; font-weight: 700; color: #1E293B; margin: 0 0 4px; }
+    .acc-card p  { font-size: 13px; color: #64748B; margin: 0 0 18px; }
+
+    .acc-form-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      align-items: flex-end;
+    }
+    .acc-form-row select,
+    .acc-form-row input {
+      flex: 1;
+      min-width: 180px;
+      padding: 10px 14px;
+      border: 1.5px solid #E2E8F0;
+      border-radius: 8px;
+      font-size: 13px;
+      color: #1E293B;
+      background: #F8FAFC;
+      outline: none;
+      font-family: inherit;
+      transition: border-color .18s;
+    }
+    .acc-form-row select:focus,
+    .acc-form-row input:focus { border-color: #0F766E; background: #fff; }
+
+    .acc-btn {
+      padding: 11px 26px;
+      border: none;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: opacity .15s;
+    }
+    .acc-btn:hover { opacity: .88; }
+    .acc-btn-primary { background: linear-gradient(135deg,#0F766E,#14B8A6); color: #fff; }
+    .acc-btn-sec     { background: #F1F5F9; color: #374151; }
+
+    .acc-result-box {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 10px;
+      padding: 20px 24px;
+      margin-top: 16px;
+      font-size: 13px;
+      color: #1E293B;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      max-height: 540px;
+      overflow-y: auto;
+      display: none;
+    }
+    .acc-loading {
+      text-align: center;
+      padding: 48px;
+      display: none;
+    }
+    .acc-loading-icon { font-size: 36px; margin-bottom: 12px; animation: spin 2s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Platform grid */
+    .platform-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .platform-chip {
+      border: 2px solid #E2E8F0;
+      border-radius: 10px;
+      padding: 10px 8px;
+      text-align: center;
+      cursor: pointer;
+      transition: all .18s;
+      font-size: 12px;
+      font-weight: 600;
+      color: #374151;
+      user-select: none;
+    }
+    .platform-chip:hover { border-color: #0F766E; background: #F0FDFA; }
+    .platform-chip.selected { border-color: #0F766E; background: #CCFBF1; color: #0F766E; }
+    .platform-chip .chip-icon { font-size: 20px; margin-bottom: 5px; }
+
+    /* Report type cards */
+    .report-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .report-card {
+      border: 2px solid #E2E8F0;
+      border-radius: 11px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all .18s;
+    }
+    .report-card:hover { border-color: #0F766E; background: #F0FDFA; }
+    .report-card.selected { border-color: #0F766E; background: #CCFBF1; }
+    .report-card .rc-icon { font-size: 22px; margin-bottom: 6px; }
+    .report-card .rc-name { font-size: 13px; font-weight: 700; color: #1E293B; }
+    .report-card .rc-desc { font-size: 11px; color: #64748B; margin-top: 3px; line-height: 1.4; }
+
+    /* SOD table styles */
+    .sod-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 12px; }
+    .sod-table th { background: #0F766E; color: #fff; padding: 10px 14px; text-align: left; }
+    .sod-table td { padding: 9px 14px; border-bottom: 1px solid #E2E8F0; }
+    .sod-table tr:last-child td { border-bottom: none; }
+    .sod-table tr:nth-child(even) td { background: #F8FAFC; }
+    .severity-critical { color: #DC2626; font-weight: 700; }
+    .severity-high     { color: #D97706; font-weight: 700; }
+    .severity-medium   { color: #0369A1; font-weight: 600; }
+
+    /* Status badge */
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 10px; border-radius: 100px; font-size: 11px; font-weight: 700;
+    }
+    .sb-pass { background: #DCFCE7; color: #166534; }
+    .sb-warn { background: #FEF9C3; color: #854D0E; }
+    .sb-fail { background: #FEE2E2; color: #991B1B; }
+
+    /* Section label */
+    .section-lbl {
+      font-size: 11px; font-weight: 700; color: #374151;
+      text-transform: uppercase; letter-spacing: .7px;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Sidebar ── -->
+<aside class="sidebar">
+  <a href="/" style="text-decoration:none;" title="Back to home">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🔐</div>
+      <div class="logo-text">
+        <span class="logo-main">ERP Access</span>
+        <span class="logo-sub">Security Reports</span>
+      </div>
+    </div>
+  </a>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">ERP PLATFORMS</div>
+    <div class="erp-list">
+      {% for name, info in erp_systems.items() %}
+      <div class="erp-sidebar-item">
+        <span class="erp-sidebar-icon">
+          {% if info.get('logo') %}<img src="{{ info['logo'] }}" alt="{{ name }}" style="width:16px;height:16px;border-radius:3px;object-fit:cover;vertical-align:middle;" />{% else %}{{ info.get('icon','🔵') }}{% endif %}
+        </span>
+        <div class="erp-sidebar-info">
+          <span class="erp-sidebar-name">{{ name }}</span>
+          <span class="erp-sidebar-cat">{{ info.get('category','') }}</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div style="padding:12px 6px 4px;">
+      <div style="font-size:10px;font-weight:700;color:rgba(255,255,255,.35);letter-spacing:1.2px;text-transform:uppercase;margin-bottom:8px">TOOLS</div>
+      <div style="display:flex;flex-direction:column;gap:7px">
+        <a href="/app" style="text-decoration:none;width:100%;background:linear-gradient(135deg,#1A56DB,#3B82F6);color:#fff;border:none;padding:10px 14px;border-radius:9px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:7px;justify-content:center">
+          📄 Document Generator
+        </a>
+        <a href="/intelligence" style="text-decoration:none;width:100%;background:linear-gradient(135deg,#7C3AED,#8B5CF6);color:#fff;border:none;padding:10px 14px;border-radius:9px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:7px;justify-content:center">
+          🔍 Intelligence Hub
+        </a>
+        <a href="/access" style="text-decoration:none;width:100%;background:linear-gradient(135deg,#0F766E,#14B8A6);color:#fff;border:none;padding:10px 14px;border-radius:9px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:7px;justify-content:center">
+          🔐 Access
+        </a>
+        <a href="/erp-ai-agents" style="text-decoration:none;width:100%;background:linear-gradient(135deg,#1E3A5F,#2563EB);color:#fff;border:none;padding:10px 14px;border-radius:9px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:7px;justify-content:center">
+          🤖 ERP AI Agents
+        </a>
+        <a href="/migration" style="text-decoration:none;width:100%;background:linear-gradient(135deg,#B45309,#F59E0B);color:#fff;border:none;padding:10px 14px;border-radius:9px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:7px;justify-content:center">
+          🔀 ERP Migration
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="sidebar-footer-info">ERP Security Access Reports<br>All 10 ERP Platforms</div>
+    <div class="sidebar-footer-powered">Powered by Claude AI</div>
+  </div>
+</aside>
+
+<!-- ── Main ── -->
+<main class="main-content">
+
+  <!-- Header -->
+  <header class="page-header">
+    <div class="header-left">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+        <a href="/app" style="font-size:12px;color:#64748B;text-decoration:none;font-weight:600;" onmouseover="this.style.color='#0F766E'" onmouseout="this.style.color='#64748B'">← Document Generator</a>
+        <span style="color:#CBD5E1;font-size:12px;">/</span>
+        <span style="font-size:12px;color:#374151;font-weight:600;">Access</span>
+      </div>
+      <h1 class="page-title">ERP Security Access Reports</h1>
+      <p class="page-subtitle">SOD analysis, user access reviews, privileged access audits, and compliance evidence for all ERP platforms</p>
+    </div>
+    <div class="header-right">
+      <div class="header-badges">
+        <span class="badge" style="background:rgba(15,118,110,.1);color:#0F766E;border:1px solid rgba(15,118,110,.2);">🔐 SOD Analysis</span>
+        <span class="badge" style="background:rgba(220,38,38,.1);color:#DC2626;border:1px solid rgba(220,38,38,.2);">👤 Access Review</span>
+        <span class="badge" style="background:rgba(124,58,237,.1);color:#7C3AED;border:1px solid rgba(124,58,237,.2);">📋 SOX / GDPR</span>
+        <span class="badge" style="background:rgba(5,150,105,.12);color:#059669;border:1px solid rgba(5,150,105,.25);">⚡ All 10 ERPs</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Tabs -->
+  <div class="acc-tabs">
+    <button class="acc-tab active" onclick="switchAccTab('sod')"        id="tab-sod">🔀 SOD Analysis</button>
+    <button class="acc-tab"        onclick="switchAccTab('access')"     id="tab-access">👤 User Access Review</button>
+    <button class="acc-tab"        onclick="switchAccTab('priv')"       id="tab-priv">🔑 Privileged Access</button>
+    <button class="acc-tab"        onclick="switchAccTab('compliance')" id="tab-compliance">📋 Compliance Evidence</button>
+    <button class="acc-tab"        onclick="switchAccTab('corpus')"     id="tab-corpus">🧠 Security Corpus</button>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════
+       TAB 1 — SOD ANALYSIS
+  ══════════════════════════════════════════════════════════════════════════ -->
+  <div class="acc-panel active" id="panel-sod">
+    <div class="acc-card">
+      <h3>🔀 Segregation of Duties (SOD) Analysis</h3>
+      <p>Generate a platform-specific SOD conflict report covering critical rule sets, transaction code conflicts, and remediation recommendations.</p>
+
+      <div class="section-lbl">Select ERP Platform</div>
+      <div class="platform-grid" id="sod-platform-grid">
+        {% for name, info in erp_systems.items() %}
+        <div class="platform-chip" data-erp="{{ name }}" onclick="selectPlatform(this,'sod')">
+          <div class="chip-icon">
+            {% if info.get('logo') %}
+            <img src="{{ info['logo'] }}" alt="{{ name }}" style="width:28px;height:28px;border-radius:5px;object-fit:cover;" />
+            {% else %}{{ info.get('icon','🔵') }}{% endif %}
+          </div>
+          {{ name }}
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="acc-form-row">
+        <div style="flex:2;min-width:200px;">
+          <label style="font-size:11px;font-weight:600;color:#374151;text-transform:uppercase;letter-spacing:.6px;display:block;margin-bottom:5px;">Company Name</label>
+          <input type="text" id="sod-company" placeholder="e.g. Acme Manufacturing Ltd" />
+        </div>
+        <div style="flex:1;min-width:160px;">
+          <label style="font-size:11px;font-weight:600;color:#374151;text-transform:uppercase;letter-spacing:.6px;display:block;margin-bottom:5px;">Company Size</label>
+          <select id="sod-size">
+            <option value="SMB (50 - 500 employees)">SMB (50–500)</option>
+            <option value="Mid-Market (500 - 5000 employees)" selected>Mid-Market (500–5,000)</option>
+            <option value="Enterprise (5000+ employees)">Enterprise (5,000+)</option>
+          </select>
+        </div>
+        <div style="flex:1;min-width:160px;">
+          <label style="font-size:11px;font-weight:600;color:#374151;text-transform:uppercase;letter-spacing:.6px;display:block;margin-bottom:5px;">Scope</label>
+          <select id="sod-scope">
+            <option value="full">Full SOD ruleset</option>
+            <option value="p2p">Procure-to-Pay only</option>
+            <option value="o2c">Order-to-Cash only</option>
+            <option value="rtap">Record-to-Report only</option>
+            <option value="hcm">HR / Payroll only</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="acc-btn acc-btn-primary" onclick="runSODReport()">🔀 Generate SOD Report</button>
+        <button class="acc-btn acc-btn-sec" onclick="showSODReference()">📋 View Platform SOD Rules Reference</button>
+      </div>
+
+      <div class="acc-loading" id="sod-loading">
+        <div class="acc-loading-icon">🔀</div>
+        <div style="font-size:15px;font-weight:600;color:#374151;">Analysing SOD configuration…</div>
+        <div style="font-size:12px;color:#94A3B8;margin-top:6px;">Applying platform-specific ruleset from ERP Data Caucus</div>
+      </div>
+      <div class="acc-result-box" id="sod-result"></div>
+    </div>
+
+    <!-- SOD Quick Reference Table -->
+    <div class="acc-card" id="sod-ref-card" style="display:none;">
+      <h3>📋 Platform SOD Rules — Quick Reference</h3>
+      <p>Key SOD conflict rules from the ERP Security Architecture standard. Use this to validate role designs before go-live.</p>
+      <div id="sod-ref-content"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════
+       TAB 2 — USER ACCESS REVIEW
+  ══════════════════════════════════════════════════════════════════════════ -->
+  <div class="acc-panel" id="panel-access">
+    <div class="acc-card">
+      <h3>👤 User Access Review</h3>
+      <p>Generate a user access certification programme — quarterly review templates, joiner/mover/leaver procedures, and access revocation SLAs for your ERP platform.</p>
+
+      <div class="section-lbl">Select ERP Platform</div>
+      <div class="platform-grid" id="access-platform-grid">
+        {% for name, info in erp_systems.items() %}
+        <div class="platform-chip" data-erp="{{ name }}" onclick="selectPlatform(this,'access')">
+          <div class="chip-icon">
+            {% if info.get('logo') %}
+            <img src="{{ info['logo'] }}" alt="{{ name }}" style="width:28px;height:28px;border-radius:5px;object-fit:cover;" />
+            {% else %}{{ info.get('icon','🔵') }}{% endif %}
+          </div>
+          {{ name }}
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="acc-form-row">
+        <div style="flex:2;min-width:200px;">
+          <label style="font-size:11px;font-weight:600;color:#374151;text-transform:uppercase;letter-spacing:.6px;display:block;margin-bottom:5px;">Company Name</label>
+          <input type="text" id="access-company" placeholder="e.g. Acme Manufacturing Ltd" />
+        </div>
+        <div style="flex:1;min-width:160px;">
+          <label style="font-size:11px;font-weight:600;color:#374151;text-transform:uppercase;letter-spacing:.6px;display:block;margin-bottom:5px;">Review Type</label>
+          <select id="access-review-type">
+            <option value="quarterly">Quarterly Access Certification</option>
+            <option value="jml">Joiner / Mover / Leaver Procedure</option>
+            <option value="privileged">Privileged User Review</option>
+            <option value="annual">Annual Full Access Review</option>
+          </select>
+        </div>
+        <div style="flex:1;min-width:140px;">
+          <label style="font-size:11px;font-weight:600;color:#374151;text-transform:uppercase;letter-spacing:.6px;display:block;margin-bottom:5px;">Compliance</label>
+          <select id="access-compliance">
+            <option value="sox">SOX (CC6.1)</option>
+            <option value="gdpr">GDPR</option>
+            <option value="iso27001">ISO 27001</option>
+            <option value="all">All Standards</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="acc-btn acc-btn-primary" onclick="runAccessReview()">👤 Generate Access Review</button>
+
+      <div class="acc-loading" id="access-loading">
+        <div class="acc-loading-icon">👤</div>
+        <div style="font-size:15px;font-weight:600;color:#374151;">Building access review programme…</div>
+        <div style="font-size:12px;color:#94A3B8;margin-top:6px;">Tailoring procedures to your ERP platform</div>
+      </div>
+      <div class="acc-result-box" id="access-result"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════
+       TAB 3 — PRIVILEGED ACCESS
+  ══════════════════════════════════════════════════════════════════════════ -->
+  <div class="acc-panel" id="panel-priv">
+    <div class="acc-card">
+      <h3>🔑 Privileged Access Management (PAM) Audit</h3>
+      <p>Generate a privileged access audit programme: EAM firefighter (SAP), PIM activation (D365), Tenant Admin (Workday), Administrator restrictions (NetSuite) — platform-specific PAM controls and evidence requirements.</p>
+
+      <div class="section-lbl">Select ERP Platform</div>
+      <div class="platform-grid" id="priv-platform-grid">
+        {% for name, info in erp_systems.items() %}
+        <div class="platform-chip" data-erp="{{ name }}" onclick="selectPlatform(this,'priv')">
+          <div class="chip-icon">
+            {% if info.get('logo') %}
+            <img src="{{ info['logo'] }}" alt="{{ name }}" style="width:28px;height:28px;border-radius:5px;object-fit:cover;" />
+            {% else %}{{ info.get('icon','🔵') }}{% endif %}
+          </div>
+          {{ name }}
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="acc-form-row">
+        <div style="flex:2;min-width:200px;">
+          <label style="font-size:11px;font-weight:600;color:#374151;text-transform:uppercase;letter-spacing:.6px;display:block;margin-bottom:5px;">Company Name</label>
+          <input type="text" id="priv-company" placeholder="e.g. Acme Manufacturing Ltd" />
+        </div>
+        <div style="flex:1;min-width:160px;">
+          <label style="font-size:11px;font-weight:600;color:#374151;text-transform:uppercase;letter-spacing:.6px;display:block;margin-bottom:5px;">PAM Report Type</label>
+          <select id="priv-type">
+            <option value="setup">PAM Setup Guide</option>
+            <option value="audit">PAM Audit Checklist</option>
+            <option value="evidence">SOX Evidence Pack (CC6.1)</option>
+            <option value="full">Full PAM Programme</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="acc-btn acc-btn-primary" onclick="runPrivReport()">🔑 Generate PAM Report</button>
+
+      <div class="acc-loading" id="priv-loading">
+        <div class="acc-loading-icon">🔑</div>
+        <div style="font-size:15px;font-weight:600;color:#374151;">Building privileged access programme…</div>
+        <div style="font-size:12px;color:#94A3B8;margin-top:6px;">Applying platform-specific PAM controls from ERP Data Caucus</div>
+      </div>
+      <div class="acc-result-box" id="priv-result"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════
+       TAB 4 — COMPLIANCE EVIDENCE
+  ══════════════════════════════════════════════════════════════════════════ -->
+  <div class="acc-panel" id="panel-compliance">
+    <div class="acc-card">
+      <h3>📋 Compliance Evidence Pack</h3>
+      <p>Generate platform-specific compliance evidence packs for SOX ITGC (CC6.1/CC8.1/CC7.1/CC9.2), PCAOB IT controls, GDPR ERP controls, and ISO 27001 Annex A mapping.</p>
+
+      <div class="section-lbl">Select Report Type</div>
+      <div class="report-grid" id="comp-report-grid">
+        <div class="report-card" data-report="sox_cc6" onclick="selectReport(this,'compliance')">
+          <div class="rc-icon">📊</div>
+          <div class="rc-name">SOX CC6.1 — Logical Access</div>
+          <div class="rc-desc">User provisioning, access review, SOD evidence for external audit</div>
+        </div>
+        <div class="report-card" data-report="sox_cc8" onclick="selectReport(this,'compliance')">
+          <div class="rc-icon">🔄</div>
+          <div class="rc-name">SOX CC8.1 — Change Management</div>
+          <div class="rc-desc">Transport logs, deployment approvals, emergency change evidence</div>
+        </div>
+        <div class="report-card" data-report="pcaob" onclick="selectReport(this,'compliance')">
+          <div class="rc-icon">🏛️</div>
+          <div class="rc-name">PCAOB IT Controls</div>
+          <div class="rc-desc">IT general controls evidence requirements for public company audits</div>
+        </div>
+        <div class="report-card" data-report="gdpr" onclick="selectReport(this,'compliance')">
+          <div class="rc-icon">🇪🇺</div>
+          <div class="rc-name">GDPR ERP Controls</div>
+          <div class="rc-desc">Right of access/erasure, data minimisation, transfer controls per platform</div>
+        </div>
+        <div class="report-card" data-report="iso27001" onclick="selectReport(this,'compliance')">
+          <div class="rc-icon">📋</div>
+          <div class="rc-name">ISO 27001 Annex A</div>
+          <div class="rc-desc">Control mapping A.9/A.12/A.14/A.16 for ERP certification audit</div>
+        </div>
+        <div class="report-card" data-report="full_pack" onclick="selectReport(this,'compliance')">
+          <div class="rc-icon">📦</div>
+          <div class="rc-name">Full Compliance Pack</div>
+          <div class="rc-desc">SOX + PCAOB + GDPR + ISO 27001 — complete evidence bundle</div>
+        </div>
+      </div>
+
+      <div class="section-lbl">Select ERP Platform</div>
+      <div class="platform-grid" id="comp-platform-grid">
+        {% for name, info in erp_systems.items() %}
+        <div class="platform-chip" data-erp="{{ name }}" onclick="selectPlatform(this,'comp')">
+          <div class="chip-icon">
+            {% if info.get('logo') %}
+            <img src="{{ info['logo'] }}" alt="{{ name }}" style="width:28px;height:28px;border-radius:5px;object-fit:cover;" />
+            {% else %}{{ info.get('icon','🔵') }}{% endif %}
+          </div>
+          {{ name }}
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="acc-form-row">
+        <div style="flex:2;min-width:200px;">
+          <label style="font-size:11px;font-weight:600;color:#374151;text-transform:uppercase;letter-spacing:.6px;display:block;margin-bottom:5px;">Company Name</label>
+          <input type="text" id="comp-company" placeholder="e.g. Acme Manufacturing Ltd" />
+        </div>
+        <div style="flex:1;min-width:160px;">
+          <label style="font-size:11px;font-weight:600;color:#374151;text-transform:uppercase;letter-spacing:.6px;display:block;margin-bottom:5px;">Audit Period</label>
+          <input type="text" id="comp-period" placeholder="e.g. FY2026 Q1 (Jan–Mar)" />
+        </div>
+      </div>
+
+      <button class="acc-btn acc-btn-primary" onclick="runComplianceReport()">📋 Generate Evidence Pack</button>
+
+      <div class="acc-loading" id="comp-loading">
+        <div class="acc-loading-icon">📋</div>
+        <div style="font-size:15px;font-weight:600;color:#374151;">Compiling compliance evidence…</div>
+        <div style="font-size:12px;color:#94A3B8;margin-top:6px;">Drawing from ERP Security Architecture standard</div>
+      </div>
+      <div class="acc-result-box" id="comp-result"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════
+       TAB 5 — SECURITY CORPUS
+  ══════════════════════════════════════════════════════════════════════════ -->
+  <div class="acc-panel" id="panel-corpus">
+    <div class="acc-card">
+      <h3>🧠 ERP Security Corpus Search</h3>
+      <p>Query the ERP Data Caucus security knowledge base directly — 49 security corpus entries covering Zero Trust, SOD, IAM, development security, testing, and compliance for all 10 ERP platforms.</p>
+
+      <div class="acc-form-row">
+        <input type="text" id="corpus-query" placeholder="e.g. SAP GRC SOD rules, Oracle AAC configuration, D365 PIM setup, Workday ISU security…" style="flex:4;" onkeydown="if(event.key==='Enter')runCorpusSearch()" />
+        <select id="corpus-platform" style="flex:1;min-width:160px;">
+          <option value="">All Platforms</option>
+          {% for name in erp_systems %}
+          <option value="{{ name }}">{{ name }}</option>
+          {% endfor %}
+        </select>
+        <select id="corpus-category" style="flex:1;min-width:140px;">
+          <option value="">All Categories</option>
+          <option value="sod">SOD Configuration</option>
+          <option value="iam">IAM / SSO</option>
+          <option value="development">Development Security</option>
+          <option value="deployment">Deployment Security</option>
+          <option value="testing">Security Testing</option>
+          <option value="compliance">Compliance</option>
+          <option value="incident">Incident Response</option>
+        </select>
+        <button class="acc-btn acc-btn-primary" onclick="runCorpusSearch()" style="flex:0 0 auto;">🔍 Search</button>
+      </div>
+
+      <!-- Quick queries -->
+      <div style="margin-bottom:14px;">
+        <div class="section-lbl">Quick Queries</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="acc-btn acc-btn-sec" style="padding:7px 14px;font-size:12px;" onclick="quickCorpus('SAP GRC AC SOD ruleset configuration transaction codes')">SAP GRC SOD</button>
+          <button class="acc-btn acc-btn-sec" style="padding:7px 14px;font-size:12px;" onclick="quickCorpus('Oracle Fusion AAC segregation of duties AP role conflicts')">Oracle AAC SOD</button>
+          <button class="acc-btn acc-btn-sec" style="padding:7px 14px;font-size:12px;" onclick="quickCorpus('D365 F&O XDS Extensible Data Security SOD')">D365 XDS SOD</button>
+          <button class="acc-btn acc-btn-sec" style="padding:7px 14px;font-size:12px;" onclick="quickCorpus('Workday domain security intersection groups SOD')">Workday SOD</button>
+          <button class="acc-btn acc-btn-sec" style="padding:7px 14px;font-size:12px;" onclick="quickCorpus('SAP EAM firefighter Emergency Access Management session logging')">SAP EAM Firefighter</button>
+          <button class="acc-btn acc-btn-sec" style="padding:7px 14px;font-size:12px;" onclick="quickCorpus('SOX CC6.1 logical access ERP evidence external audit')">SOX CC6.1 Evidence</button>
+          <button class="acc-btn acc-btn-sec" style="padding:7px 14px;font-size:12px;" onclick="quickCorpus('SAP STMS transport management system security CTS')">SAP Transport Security</button>
+          <button class="acc-btn acc-btn-sec" style="padding:7px 14px;font-size:12px;" onclick="quickCorpus('ERP UAT security test scripts negative testing access denied')">UAT Security Tests</button>
+        </div>
+      </div>
+
+      <div class="acc-loading" id="corpus-loading">
+        <div class="acc-loading-icon">🧠</div>
+        <div style="font-size:15px;font-weight:600;color:#374151;">Querying ERP Data Caucus…</div>
+        <div style="font-size:12px;color:#94A3B8;margin-top:6px;">Searching 49 security corpus entries across all platforms</div>
+      </div>
+      <div id="corpus-results" style="display:none;"></div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ── Tab switcher ──────────────────────────────────────────────────────────────
+function switchAccTab(name) {
+  document.querySelectorAll('.acc-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.acc-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  document.getElementById('panel-' + name).classList.add('active');
+}
+
+// ── Platform selector ─────────────────────────────────────────────────────────
+const _selectedPlatform = {};
+function selectPlatform(el, group) {
+  el.closest('.platform-grid').querySelectorAll('.platform-chip').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  _selectedPlatform[group] = el.dataset.erp;
+}
+
+// ── Report card selector ──────────────────────────────────────────────────────
+const _selectedReport = {};
+function selectReport(el, group) {
+  el.closest('.report-grid').querySelectorAll('.report-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  _selectedReport[group] = el.dataset.report;
+}
+
+// ── Generic API call helper ───────────────────────────────────────────────────
+async function callAccessAPI(payload, loadingId, resultId) {
+  const loadEl  = document.getElementById(loadingId);
+  const resEl   = document.getElementById(resultId);
+  loadEl.style.display  = 'block';
+  resEl.style.display   = 'none';
+
+  try {
+    const r = await fetch('/api/access/report', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const d = await r.json();
+    loadEl.style.display = 'none';
+    resEl.style.display  = 'block';
+    if (d.error) {
+      resEl.style.background = '#FEF2F2';
+      resEl.style.borderColor = '#FCA5A5';
+      resEl.textContent = '⚠️ ' + d.error;
+    } else {
+      resEl.style.background = '#F8FAFC';
+      resEl.style.borderColor = '#E2E8F0';
+      resEl.textContent = typeof d.report === 'string' ? d.report : JSON.stringify(d.report, null, 2);
+    }
+  } catch (e) {
+    loadEl.style.display = 'none';
+    resEl.style.display  = 'block';
+    resEl.textContent = '⚠️ Network error — ' + e.message;
+  }
+}
+
+// ── SOD Report ────────────────────────────────────────────────────────────────
+function runSODReport() {
+  const erp = _selectedPlatform['sod'];
+  if (!erp) { alert('Please select an ERP platform first.'); return; }
+  callAccessAPI({
+    report_type: 'sod',
+    erp_system: erp,
+    company_name: document.getElementById('sod-company').value || 'Your Organisation',
+    company_size: document.getElementById('sod-size').value,
+    scope: document.getElementById('sod-scope').value,
+  }, 'sod-loading', 'sod-result');
+}
+
+function showSODReference() {
+  const card = document.getElementById('sod-ref-card');
+  const content = document.getElementById('sod-ref-content');
+  card.style.display = card.style.display === 'none' ? 'block' : 'none';
+  if (card.style.display === 'none') return;
+
+  content.innerHTML = `
+    <table class="sod-table">
+      <thead><tr><th>Platform</th><th>Rule Ref</th><th>Conflict</th><th>Severity</th></tr></thead>
+      <tbody>
+        <tr><td>SAP S/4HANA</td><td>SAP-SOD-P2P-001</td><td>Create Vendor (FK01) + Approve Vendor + Release Payment (F110)</td><td class="severity-critical">Critical</td></tr>
+        <tr><td>SAP S/4HANA</td><td>SAP-SOD-P2P-002</td><td>Post AP Invoice (FB60) + Release Payment (F110)</td><td class="severity-critical">Critical</td></tr>
+        <tr><td>SAP S/4HANA</td><td>SAP-SOD-GL-001</td><td>Post GL Journal + Approve GL Journal</td><td class="severity-high">High</td></tr>
+        <tr><td>Oracle Fusion</td><td>ORA-SOD-AP-001</td><td>AP Specialist + Cash Manager (Supplier Invoice Approval)</td><td class="severity-critical">Critical</td></tr>
+        <tr><td>Oracle Fusion</td><td>ORA-SOD-AP-002</td><td>Supplier Manager + AP Invoice Entry</td><td class="severity-critical">Critical</td></tr>
+        <tr><td>D365 F&amp;O</td><td>D365-SOD-AP-001</td><td>PaymJournalPost + VendInvoiceCreate</td><td class="severity-critical">Critical</td></tr>
+        <tr><td>D365 F&amp;O</td><td>D365-SOD-PO-001</td><td>PO Creation + PO Approval (Release Policy)</td><td class="severity-high">High</td></tr>
+        <tr><td>Workday</td><td>WD-SOD-AP-001</td><td>AP Specialist + AP Supervisor (Supplier Invoice Approval domain)</td><td class="severity-critical">Critical</td></tr>
+        <tr><td>Workday</td><td>WD-SOD-PAY-001</td><td>Payroll Specialist + Payroll Manager (Payroll Processing domain)</td><td class="severity-critical">Critical</td></tr>
+        <tr><td>NetSuite</td><td>NS-SOD-AP-001</td><td>Enter Vendor Bills Full + Approve Vendor Bills Full/Edit</td><td class="severity-critical">Critical</td></tr>
+        <tr><td>NetSuite</td><td>NS-SOD-AR-001</td><td>Create Customer Edit + Receive Payment Full</td><td class="severity-high">High</td></tr>
+        <tr><td>Epicor Kinetic</td><td>EPIC-SOD-P2P-001</td><td>Purchase Agent + Purchase Authorisation + Receiver (overlapping groups)</td><td class="severity-critical">Critical</td></tr>
+        <tr><td>IFS Cloud</td><td>IFS-SOD-AP-001</td><td>Supplier Master Maintenance + AP Invoice Entry + Payment Authorisation</td><td class="severity-critical">Critical</td></tr>
+      </tbody>
+    </table>`;
+}
+
+// ── User Access Review ────────────────────────────────────────────────────────
+function runAccessReview() {
+  const erp = _selectedPlatform['access'];
+  if (!erp) { alert('Please select an ERP platform first.'); return; }
+  callAccessAPI({
+    report_type: 'access_review',
+    erp_system: erp,
+    company_name: document.getElementById('access-company').value || 'Your Organisation',
+    review_type: document.getElementById('access-review-type').value,
+    compliance: document.getElementById('access-compliance').value,
+  }, 'access-loading', 'access-result');
+}
+
+// ── Privileged Access ─────────────────────────────────────────────────────────
+function runPrivReport() {
+  const erp = _selectedPlatform['priv'];
+  if (!erp) { alert('Please select an ERP platform first.'); return; }
+  callAccessAPI({
+    report_type: 'privileged_access',
+    erp_system: erp,
+    company_name: document.getElementById('priv-company').value || 'Your Organisation',
+    pam_type: document.getElementById('priv-type').value,
+  }, 'priv-loading', 'priv-result');
+}
+
+// ── Compliance Evidence ───────────────────────────────────────────────────────
+function runComplianceReport() {
+  const erp    = _selectedPlatform['comp'];
+  const report = _selectedReport['compliance'];
+  if (!erp)    { alert('Please select an ERP platform first.'); return; }
+  if (!report) { alert('Please select a report type first.'); return; }
+  callAccessAPI({
+    report_type: 'compliance_evidence',
+    erp_system: erp,
+    company_name: document.getElementById('comp-company').value || 'Your Organisation',
+    compliance_report: report,
+    audit_period: document.getElementById('comp-period').value || 'Current fiscal year',
+  }, 'comp-loading', 'comp-result');
+}
+
+// ── Security Corpus Search ────────────────────────────────────────────────────
+function quickCorpus(q) {
+  document.getElementById('corpus-query').value = q;
+  runCorpusSearch();
+}
+
+async function runCorpusSearch() {
+  const query    = document.getElementById('corpus-query').value.trim();
+  const platform = document.getElementById('corpus-platform').value;
+  const category = document.getElementById('corpus-category').value;
+  if (!query) { alert('Enter a search query.'); return; }
+
+  const loadEl = document.getElementById('corpus-loading');
+  const resEl  = document.getElementById('corpus-results');
+  loadEl.style.display = 'block';
+  resEl.style.display  = 'none';
+
+  try {
+    const r = await fetch('/api/access/corpus-search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query, platform, category }),
+    });
+    const d = await r.json();
+    loadEl.style.display = 'none';
+    resEl.style.display  = 'block';
+
+    if (d.error || !d.results || d.results.length === 0) {
+      resEl.innerHTML = `<div style="text-align:center;padding:40px;color:#94A3B8;">
+        <div style="font-size:36px;margin-bottom:12px;">🔍</div>
+        <div style="font-size:14px;font-weight:600;">${d.error || 'No results found — try a different query'}</div>
+        <div style="font-size:12px;margin-top:6px;">Try: "SAP GRC SOD" • "Oracle AAC" • "SOX CC6" • "Workday ISU"</div>
+      </div>`;
+      return;
+    }
+
+    resEl.innerHTML = d.results.map(item => `
+      <div class="acc-card" style="margin-bottom:12px;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap;">
+          <span style="font-size:12px;font-weight:700;background:#0F766E;color:#fff;padding:3px 10px;border-radius:6px;">${item.vendor || 'All Platforms'}</span>
+          <span style="font-size:11px;color:#64748B;font-weight:600;">${item.rule_ref || ''}</span>
+          <span style="font-size:11px;color:#94A3B8;">${item.module || item.category || ''}</span>
+        </div>
+        <h3 style="font-size:14px;margin:0 0 8px;">${item.title}</h3>
+        <p style="font-size:13px;color:#374151;line-height:1.65;margin:0;">${item.text}</p>
+      </div>`).join('');
+  } catch (e) {
+    loadEl.style.display = 'none';
+    resEl.style.display  = 'block';
+    resEl.innerHTML = `<div style="color:#DC2626;padding:16px;">⚠️ Error: ${e.message}</div>`;
+  }
+}
+</script>
+
+</body>
+</html>
