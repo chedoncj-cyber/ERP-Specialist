@@ -313,7 +313,13 @@ DOCUMENT WRITING STANDARDS:
 
 def _call_claude(system_text: str, user_prompt: str, max_tokens: int) -> str:
     """Call Claude with streaming, prompt caching, and adaptive thinking."""
-    client = anthropic.Anthropic(api_key=os.environ.get("ANTHROPIC_API_KEY"))
+    api_key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+    if not api_key:
+        raise ValueError(
+            "authentication_error: ANTHROPIC_API_KEY not configured — "
+            "set a valid key to enable AI document generation"
+        )
+    client = anthropic.Anthropic(api_key=api_key)
     model = os.environ.get("CLAUDE_MODEL", "claude-opus-4-8")
 
     with client.messages.stream(

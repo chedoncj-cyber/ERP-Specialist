@@ -1109,10 +1109,18 @@ document.addEventListener('DOMContentLoaded', () => {
 // Update background videos when dark mode changes
 function updateBgVideos() {
   const dark = document.body.classList.contains('dark-mode');
-  const bgD  = document.getElementById('bg-dark');
-  const bgL  = document.getElementById('bg-light');
-  if (bgD) bgD.style.opacity = dark ? '0.22' : '0';
-  if (bgL) bgL.style.opacity = dark ? '0'    : '0.10';
+  // Legacy fullscreen videos (z-index -2, behind floating layer)
+  const bgD = document.getElementById('bg-dark');
+  const bgL = document.getElementById('bg-light');
+  if (bgD) bgD.style.opacity = dark ? '0.28' : '0';
+  if (bgL) bgL.style.opacity = dark ? '0'    : '0.45';
+  // Floating foreground video + overlay — this is what's actually visible
+  const floatVid = document.getElementById('bg-floating-video');
+  const overlay  = document.getElementById('bg-floating-overlay');
+  if (floatVid) floatVid.style.opacity = dark ? '0.38' : '0.20';
+  if (overlay)  overlay.style.background = dark
+    ? 'rgba(10,15,30,0.72)'
+    : 'rgba(240,248,255,0.55)';
 }
 
 // ─── 6. DARK MODE ────────────────────────────────────────────

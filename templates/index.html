@@ -17,10 +17,10 @@
 
 <!-- ── Background Video ── -->
 <div style="position:fixed;top:0;left:0;width:100%;height:100%;z-index:-1;overflow:hidden;pointer-events:none;">
-  <video autoplay muted loop playsinline style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;opacity:0.3;">
+  <video id="bg-floating-video" autoplay muted loop playsinline style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;opacity:0.20;transition:opacity .6s ease;">
     <source src="/static/videos/bg-document-generator.mp4" type="video/mp4">
   </video>
-  <div style="position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(10,15,30,0.65);"></div>
+  <div id="bg-floating-overlay" style="position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(240,248,255,0.55);transition:background .6s ease;"></div>
 </div>
 
 <!-- ═══ SIDEBAR ════════════════════════════════════════════════════════════════ -->
@@ -1028,7 +1028,7 @@
 <video id="bg-dark" class="bg-video" autoplay muted loop playsinline style="opacity:0">
   <source src="/static/videos/underground.mp4" type="video/mp4">
 </video>
-<video id="bg-light" class="bg-video" autoplay muted loop playsinline style="opacity:0.1">
+<video id="bg-light" class="bg-video" autoplay muted loop playsinline style="opacity:0.45">
   <source src="/static/videos/topdown.mp4" type="video/mp4">
 </video>
 

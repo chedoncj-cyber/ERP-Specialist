@@ -1359,12 +1359,19 @@ def build_migration_docs_async(job_id: str, inputs: dict):
 
 
 def _is_auth_error(err_str: str) -> bool:
+    s = err_str.lower()
     return (
         "401" in err_str
-        or "authentication_error" in err_str
-        or "invalid x-api-key" in err_str
-        or "invalid_api_key" in err_str
-        or "Could not resolve authentication" in err_str
+        or "authentication_error" in s
+        or "invalid x-api-key" in s
+        or "invalid_api_key" in s
+        or "could not resolve authentication" in s
+        or "not configured" in s
+        or ("api_key" in s and "must be set" in s)
+        or ("api_key" in s and "not set" in s)
+        or ("api_key" in s and "required" in s)
+        or "no api key" in s
+        or "api key" in s and "missing" in s
     )
 
 
@@ -1860,20 +1867,25 @@ def _generate_one(
                     company, company_size, industry, frd_content
                 )
             except Exception as ai_err:
-                if _is_auth_error(str(ai_err)):
-                    use_template_flag.set()
-                    with _jobs_lock:
-                        _jobs[job_id]["errors"].append(
-                            "⚠️ API key invalid — switching to Template Mode. "
-                            "Documents will be generated as professional templates. "
-                            "Enter a valid Anthropic API key to generate AI-personalised content."
-                        )
-                    content = _get_template_content(
-                        doc_type, business, erp_system, modules,
-                        company, company_size, industry, frd_content
+                use_template_flag.set()
+                err_str = str(ai_err)
+                if _is_auth_error(err_str):
+                    msg = (
+                        "⚠️ API key invalid — switching to Template Mode. "
+                        "Documents will be generated as professional templates. "
+                        "Enter a valid Anthropic API key to generate AI-personalised content."
                     )
                 else:
-                    raise
+                    msg = (
+                        f"⚠️ AI generation failed ({type(ai_err).__name__}: {err_str[:120]}) "
+                        "— switching to Template Mode for all remaining documents."
+                    )
+                with _jobs_lock:
+                    _jobs[job_id]["errors"].append(msg)
+                content = _get_template_content(
+                    doc_type, business, erp_system, modules,
+                    company, company_size, industry, frd_content
+                )
 
         filename = _build_file(doc_type, content, erp_system, company, project, modules)
         if not filename:
