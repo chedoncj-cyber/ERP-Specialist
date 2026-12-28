@@ -37,37 +37,37 @@ from tools.provider_health import (
 # SAP → Mistral (EU/German), D365 → Azure OpenAI (Microsoft-native), etc.
 
 ERP_SYNTHESIS_MAP: dict[str, list[str]] = {
-    # SAP — EU/German → Mistral first
-    "SAP S/4HANA":                                           ["mistral", "cohere", "gemini", "groq", "cerebras", "llm7", "openrouter"],
-    # Microsoft Dynamics 365 — Microsoft-native → Azure OpenAI first
-    "Microsoft Dynamics 365 F&O":                            ["azure_openai", "mistral", "cohere", "gemini", "groq", "cerebras", "llm7"],
-    "Microsoft Dynamics 365 Business Central":               ["azure_openai", "mistral", "cohere", "gemini", "groq", "cerebras", "llm7"],
-    "Microsoft Dynamics 365 CRM (Customer Engagement)":      ["azure_openai", "mistral", "cohere", "gemini", "groq", "cerebras", "llm7"],
-    "Microsoft Dynamics 365 Contact Centre (CCaaS)":         ["azure_openai", "mistral", "cohere", "gemini", "groq", "cerebras", "llm7"],
-    # Oracle — Google partnership → Gemini first
-    "Oracle Fusion Cloud ERP":                               ["gemini", "cohere", "mistral", "groq", "cerebras", "llm7", "openrouter"],
-    "Oracle NetSuite":                                       ["gemini", "groq", "cerebras", "cohere", "mistral", "llm7", "openrouter"],
-    # Workday — SaaS HR/Finance leader → Cerebras (speed) first
-    "Workday":                                               ["cerebras", "groq", "gemini", "cohere", "mistral", "llm7", "openrouter"],
+    # SAP — EU/German → Mistral first, then reliable fallbacks
+    "SAP S/4HANA":                                           ["mistral", "openrouter", "perplexity", "cohere", "gemini", "groq", "cerebras", "llm7"],
+    # Microsoft Dynamics 365 — Azure OpenAI first (Microsoft-native), then OpenRouter/Perplexity
+    "Microsoft Dynamics 365 F&O":                            ["azure_openai", "openrouter", "perplexity", "mistral", "cohere", "gemini", "groq", "cerebras", "llm7"],
+    "Microsoft Dynamics 365 Business Central":               ["azure_openai", "openrouter", "perplexity", "mistral", "cohere", "gemini", "groq", "cerebras", "llm7"],
+    "Microsoft Dynamics 365 CRM (Customer Engagement)":      ["azure_openai", "openrouter", "perplexity", "mistral", "cohere", "gemini", "groq", "cerebras", "llm7"],
+    "Microsoft Dynamics 365 Contact Centre (CCaaS)":         ["azure_openai", "openrouter", "perplexity", "mistral", "cohere", "gemini", "groq", "cerebras", "llm7"],
+    # Oracle — Gemini first, then OpenRouter/Perplexity
+    "Oracle Fusion Cloud ERP":                               ["gemini", "openrouter", "perplexity", "cohere", "mistral", "groq", "cerebras", "llm7"],
+    "Oracle NetSuite":                                       ["gemini", "openrouter", "perplexity", "groq", "cerebras", "cohere", "mistral", "llm7"],
+    # Workday — Cerebras (speed) first, then OpenRouter
+    "Workday":                                               ["cerebras", "openrouter", "perplexity", "groq", "gemini", "cohere", "mistral", "llm7"],
     # IFS — Nordic/EU → Mistral first
-    "IFS Cloud":                                             ["mistral", "cohere", "groq", "cerebras", "gemini", "llm7", "openrouter"],
+    "IFS Cloud":                                             ["mistral", "openrouter", "perplexity", "cohere", "groq", "cerebras", "gemini", "llm7"],
     # Sage — Cohere RAG strength for SME docs
-    "Sage Intacct / Sage X3":                                ["cohere", "mistral", "groq", "cerebras", "gemini", "llm7", "openrouter"],
+    "Sage Intacct / Sage X3":                                ["cohere", "openrouter", "perplexity", "mistral", "groq", "cerebras", "gemini", "llm7"],
     # Epicor — Manufacturing focus → Groq (fast) first
-    "Epicor ERP":                                            ["groq", "cerebras", "cohere", "mistral", "gemini", "llm7", "openrouter"],
+    "Epicor ERP":                                            ["groq", "openrouter", "perplexity", "cerebras", "cohere", "mistral", "gemini", "llm7"],
     # Infor — Google Cloud partnership → Gemini first
-    "Infor CloudSuite":                                      ["gemini", "cohere", "mistral", "groq", "cerebras", "llm7", "openrouter"],
+    "Infor CloudSuite":                                      ["gemini", "openrouter", "perplexity", "cohere", "mistral", "groq", "cerebras", "llm7"],
     # Recommended additions
-    "Unit4 ERP":                                             ["mistral", "cohere", "groq", "cerebras", "gemini", "llm7", "openrouter"],
-    "Acumatica":                                             ["groq", "cerebras", "cohere", "mistral", "gemini", "llm7", "openrouter"],
-    "SYSPRO":                                                ["cohere", "groq", "cerebras", "mistral", "gemini", "llm7", "openrouter"],
-    "Odoo":                                                  ["groq", "cerebras", "cohere", "mistral", "gemini", "llm7", "openrouter"],
-    "Deltek Vantagepoint":                                   ["cohere", "mistral", "groq", "cerebras", "gemini", "llm7", "openrouter"],
-    "Netsmart myAvatar / Netsmart CareLogic":                ["groq", "cerebras", "cohere", "mistral", "gemini", "llm7", "openrouter"],
+    "Unit4 ERP":                                             ["mistral", "openrouter", "perplexity", "cohere", "groq", "cerebras", "gemini", "llm7"],
+    "Acumatica":                                             ["groq", "openrouter", "perplexity", "cerebras", "cohere", "mistral", "gemini", "llm7"],
+    "SYSPRO":                                                ["cohere", "openrouter", "perplexity", "groq", "cerebras", "mistral", "gemini", "llm7"],
+    "Odoo":                                                  ["groq", "openrouter", "perplexity", "cerebras", "cohere", "mistral", "gemini", "llm7"],
+    "Deltek Vantagepoint":                                   ["cohere", "openrouter", "perplexity", "mistral", "groq", "cerebras", "gemini", "llm7"],
+    "Netsmart myAvatar / Netsmart CareLogic":                ["groq", "openrouter", "perplexity", "cerebras", "cohere", "mistral", "gemini", "llm7"],
 }
 
-# Default chain for unknown ERPs
-_DEFAULT_CHAIN = ["mistral", "cohere", "gemini", "groq", "cerebras", "llm7", "openrouter"]
+# Default chain for unknown ERPs — openrouter + perplexity early as reliable always-available fallbacks
+_DEFAULT_CHAIN = ["openrouter", "perplexity", "mistral", "cohere", "gemini", "groq", "cerebras", "llm7"]
 
 # ── In-memory cache ───────────────────────────────────────────────────────────
 _CAUCUS_CACHE: dict[str, dict] = {}
