@@ -257,6 +257,91 @@ def _add_info_box(doc: Document, title: str, content: str, color: str = "light_b
     doc.add_paragraph()
 
 
+def _is_nav_path(text: str) -> bool:
+    """Return True when text looks like a system navigation path (e.g. 'Module > Sub > Page')."""
+    if " > " not in text:
+        return False
+    segs = [s.strip() for s in text.split(" > ")]
+    # At least 2 segments, no segment blank, total text short enough to be a path
+    return (
+        len(segs) >= 2
+        and all(segs)
+        and len(text) < 350
+        and not text.rstrip().endswith(".")
+    )
+
+
+def _screenshot_placeholder(doc: Document, context: str = ""):
+    """Add a bordered screenshot placeholder box below a navigation path."""
+    tbl = doc.add_table(1, 1)
+    tbl.style = "Table Grid"
+    cell = tbl.rows[0].cells[0]
+
+    # Light steel-blue background
+    tcPr = cell._tc.get_or_add_tcPr()
+    shd = OxmlElement("w:shd")
+    shd.set(qn("w:val"), "clear")
+    shd.set(qn("w:color"), "auto")
+    shd.set(qn("w:fill"), "EBF3FB")
+    tcPr.append(shd)
+
+    # Minimum row height so the box has visible presence
+    trPr = cell._tc.getparent().get_or_add_trPr()
+    trH = OxmlElement("w:trHeight")
+    trH.set(qn("w:val"), "1440")   # 1 inch in twentieths-of-a-point
+    trH.set(qn("w:hRule"), "atLeast")
+    trPr.append(trH)
+
+    p1 = cell.paragraphs[0]
+    p1.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p1.paragraph_format.space_before = Pt(16)
+    icon = p1.add_run("\U0001f4f8  ")
+    icon.font.size = Pt(16)
+    cap_text = f"Screenshot — {context}" if context else "Screenshot"
+    cap = p1.add_run(cap_text)
+    cap.font.bold = True
+    cap.font.size = Pt(9)
+    cap.font.color.rgb = COLORS["dark_blue"]
+
+    p2 = cell.add_paragraph()
+    p2.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p2.paragraph_format.space_after = Pt(16)
+    note = p2.add_run("[ Navigate to this location, capture the screen and paste here ]")
+    note.font.size = Pt(8)
+    note.font.italic = True
+    note.font.color.rgb = COLORS["grey"]
+
+    doc.add_paragraph().paragraph_format.space_after = Pt(4)
+
+
+def _nav_path(doc: Document, text: str):
+    """Render a system navigation path in bold breadcrumb style + screenshot placeholder."""
+    segments = [s.strip() for s in text.split(" > ")]
+
+    p = doc.add_paragraph()
+    p.paragraph_format.space_before = Pt(10)
+    p.paragraph_format.space_after = Pt(2)
+    p.paragraph_format.left_indent = Inches(0.25)
+
+    lbl = p.add_run("\U0001f4cd  Navigate:  ")
+    lbl.font.bold = True
+    lbl.font.size = Pt(10)
+    lbl.font.color.rgb = COLORS["dark_blue"]
+
+    for i, seg in enumerate(segments):
+        r = p.add_run(seg)
+        r.font.bold = True
+        r.font.size = Pt(10)
+        r.font.color.rgb = COLORS["dark_blue"]
+        if i < len(segments) - 1:
+            arr = p.add_run("  ›  ")
+            arr.font.bold = False
+            arr.font.size = Pt(11)
+            arr.font.color.rgb = COLORS["grey"]
+
+    _screenshot_placeholder(doc, segments[-1] if segments else "")
+
+
 def _req_table(doc: Document, requirements: list):
     """Add a requirements table."""
     if not requirements:
@@ -783,7 +868,10 @@ def create_training_manual(content: dict, erp_system: str, company_name: str,
             if steps:
                 _h3(doc, "Step-by-Step Instructions")
                 for step in steps:
-                    _bullet(doc, step)
+                    if isinstance(step, str) and _is_nav_path(step):
+                        _nav_path(doc, step)
+                    else:
+                        _bullet(doc, str(step))
 
             tips = sec.get("tips_and_notes", [])
             if tips:
@@ -1074,11 +1162,16 @@ def create_migration_document(content: dict, doc_type: str, from_erp: str, to_er
 
     def render_value(val, depth=0):
         if isinstance(val, str):
-            _body(doc, val)
+            if _is_nav_path(val):
+                _nav_path(doc, val)
+            else:
+                _body(doc, val)
         elif isinstance(val, list):
             for item in val:
                 if isinstance(item, dict):
                     render_dict(item, depth + 1)
+                elif isinstance(item, str) and _is_nav_path(item):
+                    _nav_path(doc, item)
                 else:
                     _bullet(doc, str(item), depth)
         elif isinstance(val, dict):
@@ -1138,11 +1231,16 @@ def create_generic_document(content: dict, doc_type: str, erp_system: str,
 
     def render_value(val, depth=0):
         if isinstance(val, str):
-            _body(doc, val)
+            if _is_nav_path(val):
+                _nav_path(doc, val)
+            else:
+                _body(doc, val)
         elif isinstance(val, list):
             for item in val:
                 if isinstance(item, dict):
                     render_dict(item, depth + 1)
+                elif isinstance(item, str) and _is_nav_path(item):
+                    _nav_path(doc, item)
                 else:
                     _bullet(doc, str(item), depth)
         elif isinstance(val, dict):
