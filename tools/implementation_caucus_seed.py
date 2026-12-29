@@ -78,11 +78,11 @@ _SI_GLOBAL = (
     "automation suites, and 'bring-your-own-template' RICEFW catalogues."
 )
 _SI_BY_VENDOR = {
-    "sap": "SAP VARs/SIs: Accenture (myConcerto), Deloitte (Kinetic Enterprise), Capgemini, IBM, Infosys Cobalt, TCS. RISE with SAP engagements co-delivered with partners.",
-    "dynamics": "Microsoft partners: Avanade, HSO, Hitachi Solutions, Sikich, RSM, Columbus, To-Increase, DXC — ship ISV accelerators on AppSource and industry cloud templates.",
+    "sap": "SAP VARs/SIs: Accenture (myConcerto), Deloitte (Kinetic Enterprise), KPMG (Powered Enterprise), Capgemini, IBM, Infosys Cobalt, TCS. RISE with SAP engagements co-delivered with partners.",
+    "dynamics": "Microsoft partners: Avanade, HSO, Hitachi Solutions, KPMG, Sikich, RSM, Columbus, To-Increase, DXC — ship ISV accelerators on AppSource and industry cloud templates.",
     "oracle": "Oracle partners: Accenture, Deloitte, KPMG, Infosys, Inoapps, Jade Global, Evosys — deliver via Oracle True Cloud Method with pre-built CEMLIs and reports.",
     "netsuite": "NetSuite Solution Providers & SDN partners deliver SuiteSuccess editions plus SuiteApps (e.g. Celigo, FarApp, Boomi connectors).",
-    "workday": "Workday partners: Deloitte, Kainos, Alight, Collaborative Solutions (Cognizant), PwC — deliver via Workday Launch/Deployment with pre-built integrations.",
+    "workday": "Workday partners: Deloitte, KPMG, Kainos, Alight, Collaborative Solutions (Cognizant), PwC — deliver via Workday Launch/Deployment with pre-built integrations.",
     "infor": "Infor partners (Channel/Alliance) deliver 2-tier and last-mile industry CloudSuites with ION-based integrations.",
     "epicor": "Epicor partners deliver vertical manufacturing/distribution templates and EDI/MES integrations.",
     "acumatica": "Acumatica VARs deliver construction and distribution editions with ISV marketplace add-ons.",
