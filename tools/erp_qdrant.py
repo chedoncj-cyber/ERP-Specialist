@@ -6,6 +6,7 @@ Uses embedded Qdrant (no server required) stored in .qdrant/erp/.
 
 from __future__ import annotations
 import os
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -26,14 +27,25 @@ else:
 COLLECTION = "erp-knowledge"
 
 _client: QdrantClient | None = None
+_client_lock = threading.Lock()
 
 
 def get_client() -> QdrantClient:
+    """Return the process-wide embedded Qdrant client (thread-safe singleton).
+
+    Embedded Qdrant locks its storage folder, so only ONE client object may open
+    a given path per process. Flask runs threaded, so concurrent requests could
+    otherwise each construct a client and the second would fail with
+    "Storage folder ... is already accessed by another instance of Qdrant client".
+    Double-checked locking guarantees exactly one client is ever created.
+    """
     global _client
     if _client is None:
-        Path(QDRANT_PATH).mkdir(parents=True, exist_ok=True)
-        _client = QdrantClient(path=QDRANT_PATH)
-        _ensure_collection(_client)
+        with _client_lock:
+            if _client is None:
+                Path(QDRANT_PATH).mkdir(parents=True, exist_ok=True)
+                _client = QdrantClient(path=QDRANT_PATH)
+                _ensure_collection(_client)
     return _client
 
 

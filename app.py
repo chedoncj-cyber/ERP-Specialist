@@ -1201,16 +1201,17 @@ def intelligence_snippets(erp_name: str):
         snippets = load_stored_snippets(erp_name, max_snippets=50)
 
         if not snippets:
-            # Trigger a background single-ERP refresh so next call has data
-            import threading
-            t = threading.Thread(target=refresh_erp, args=(erp_name,), daemon=True,
-                                 name=f"snippet-refresh-{erp_name[:20]}")
-            t.start()
-
-            # Return live GDELT results immediately (no API key required)
+            # Fetch live GDELT results FIRST (free, no key) — do this before the
+            # background refresh so the two don't collide on GDELT's 1-req/5s limit.
             from tools.caucus_refresh import _search_gdelt_with_url
-            query = f"{erp_name} ERP implementation AI features Copilot automation 2026"
-            gdelt = _search_gdelt_with_url(query)[:20]
+            gdelt = _search_gdelt_with_url(erp_name)[:20]
+
+            # Then kick off a full background refresh so the next call has
+            # richer, persisted data from all configured providers.
+            import threading
+            threading.Thread(target=refresh_erp, args=(erp_name,), daemon=True,
+                             name=f"snippet-refresh-{erp_name[:20]}").start()
+
             if gdelt:
                 return jsonify({
                     "erp_system": erp_name,

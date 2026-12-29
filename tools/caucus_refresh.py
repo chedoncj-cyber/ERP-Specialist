@@ -180,16 +180,43 @@ def _search_exa_with_url(query: str) -> list[dict]:
         return []
 
 
-def _search_gdelt_with_url(query: str) -> list[dict]:
-    """GDELT article search — always active, no key."""
+def _gdelt_query(raw: str) -> str:
+    """Build a GDELT-valid query from an ERP name / raw phrase.
+
+    GDELT ANDs every term, so a long natural-language string matches nothing.
+    Slashes and punctuation also break parsing. We keep the ERP core terms and
+    OR a few topical keywords so there is always something to match.
+    """
+    # Strip punctuation (notably the "/" in "S/4HANA") and collapse to words.
+    core = re.sub(r"[^a-zA-Z0-9 ]+", " ", raw)
+    words = [w for w in core.split() if len(w) > 1][:4]
+    core_q = " ".join(words) if words else "ERP software"
+    return f'{core_q} (ERP OR software OR AI OR cloud OR update)'
+
+
+def _search_gdelt_with_url(query: str, _retried: bool = False) -> list[dict]:
+    """GDELT article search — free, no key. Handles GDELT's 1-req/5s rate limit
+    (returns plain-text 429) and over-constrained queries gracefully."""
     try:
-        encoded = requests.utils.quote(query)
-        url = f"https://api.gdeltproject.org/api/v2/doc/doc?query={encoded}&mode=artlist&maxrecords=5&format=json"
-        resp = requests.get(url, timeout=12)
-        articles = resp.json().get("articles", [])
+        encoded = requests.utils.quote(_gdelt_query(query))
+        url = (
+            "https://api.gdeltproject.org/api/v2/doc/doc?"
+            f"query={encoded}&mode=artlist&maxrecords=15&format=json&sort=datedesc"
+        )
+        resp = requests.get(url, timeout=15, headers={"User-Agent": "Mozilla/5.0 (ERP-Specialist)"})
+
+        # GDELT throttles to 1 request / 5s and replies with a plain-text 429.
+        ctype = resp.headers.get("content-type", "")
+        if resp.status_code == 429 or "application/json" not in ctype:
+            if not _retried:
+                time.sleep(5.5)
+                return _search_gdelt_with_url(query, _retried=True)
+            return []
+
+        articles = resp.json().get("articles", []) or []
         return [
             {
-                "snippet": (a.get("title", "") + " — " + a.get("seendescription", ""))[:500],
+                "snippet": (a.get("title", "") + " — " + a.get("seendescription", "")).strip(" —")[:500],
                 "url": a.get("url", ""),
                 "title": a.get("title", ""),
                 "source": "gdelt",
