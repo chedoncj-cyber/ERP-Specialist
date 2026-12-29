@@ -567,9 +567,37 @@ connectors. Cover BOTH:
     # Raised budget: the FRD has many fully-populated sections (15-20 requirements
     # plus reporting, integration, migration, NFR, etc.) and was truncating at 8192,
     # leaving later sections empty.
-    return _extract_json(_call_claude(
+    result = _extract_json(_call_claude(
         build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name), prompt, max_tokens=16000
     ))
+    return _backfill_sections(
+        result, "frd", business_process, erp_system, modules,
+        company_name, company_size, industry,
+    )
+
+
+def _backfill_sections(result: dict, doc_type: str, business_process: str,
+                       erp_system: str, modules: list, company_name: str,
+                       company_size: str, industry: str) -> dict:
+    """Guarantee every section has content: fill any empty/missing section in the
+    AI result from the template fallback. AI content is always preferred; only
+    genuinely empty sections are backfilled. Works for every ERP."""
+    try:
+        from tools.template_generator import generate_template
+        tmpl = generate_template(doc_type, business_process, erp_system, modules,
+                                 company_name, company_size, industry)
+    except Exception:
+        return result
+    if not isinstance(result, dict):
+        return result
+    secs = result.setdefault("sections", {})
+    tmpl_secs = tmpl.get("sections", {}) if isinstance(tmpl, dict) else {}
+    for key, val in tmpl_secs.items():
+        cur = secs.get(key)
+        is_empty = cur is None or (isinstance(cur, (list, dict, str)) and len(cur) == 0)
+        if is_empty:
+            secs[key] = val
+    return result
 
 
 def generate_fdd(business_process: str, erp_system: str, modules: list,
@@ -722,9 +750,13 @@ Generate a complete FDD as structured JSON with these exact keys:
 Return only valid JSON with specific {erp_system} configuration terminology and realistic design decisions."""
 
     # Raised budget to match the FDD's many design sections and avoid truncation.
-    return _extract_json(_call_claude(
+    result = _extract_json(_call_claude(
         build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name), prompt, max_tokens=16000
     ))
+    return _backfill_sections(
+        result, "fdd", business_process, erp_system, modules,
+        company_name, company_size, industry,
+    )
 
 
 def generate_solution_blueprint(business_process: str, erp_system: str, modules: list,
@@ -849,10 +881,14 @@ Requirements:
 
     # Blueprint is the largest document (17 sections, embedded process flows),
     # so give it ample output budget to avoid mid-JSON truncation.
-    return _extract_json(_call_claude(
+    result = _extract_json(_call_claude(
         build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name),
         prompt, max_tokens=20000
     ))
+    return _backfill_sections(
+        result, "solution_blueprint", business_process, erp_system, modules,
+        company_name, company_size, industry,
+    )
 
 
 def generate_training_manual(business_process: str, erp_system: str, modules: list,
