@@ -190,6 +190,13 @@ try:
 except Exception as _e:
     print(f"  [caucus] solution knowledge seed skipped: {_e}")
 
+try:
+    from tools.implementation_caucus_seed import seed_all as _seed_impl_knowledge
+    _impl = _seed_impl_knowledge()
+    print(f"  [caucus] Seeded OOB implementation knowledge for {len(_impl)} ERPs")
+except Exception as _e:
+    print(f"  [caucus] implementation knowledge seed skipped: {_e}")
+
 # Validate and auto-generate any missing ERP logos at startup
 try:
     from tools.logo_generator import validate_and_fix_logos

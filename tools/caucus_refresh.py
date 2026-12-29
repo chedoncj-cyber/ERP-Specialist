@@ -466,13 +466,20 @@ def load_stored_snippets(erp_system: str, max_snippets: int = 10) -> list[dict]:
     reliable baseline even before any live refresh has run.
     Returns list of {snippet, url, title, source} dicts.
     """
-    # Durable solution-blueprint knowledge (survives daily refresh) comes first.
+    # Durable seeded knowledge (survives daily refresh) comes first:
+    # solution-blueprint structure + OOB implementation knowledge (vendor OOB
+    # transformations, reseller/SI delivery patterns, all-industry profiles).
     seed: list[dict] = []
     try:
         from tools.solution_blueprint_seed import load_solution_knowledge
-        seed = load_solution_knowledge(erp_system)
+        seed += load_solution_knowledge(erp_system)
     except Exception:
-        seed = []
+        pass
+    try:
+        from tools.implementation_caucus_seed import load_implementation_knowledge
+        seed += load_implementation_knowledge(erp_system)
+    except Exception:
+        pass
 
     live: list[dict] = []
     slug = _erp_slug(erp_system)
