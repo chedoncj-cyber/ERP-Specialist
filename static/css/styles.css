@@ -346,7 +346,7 @@ body {
   border: 1px solid rgba(26,86,219,.3);
 }
 
-.erp-card-modules { color: rgba(255,255,255,.45); font-size: 10px; }
+.erp-card-modules { color: #EF4444; font-size: 10px; }
 .erp-card-method  { font-size: 9px; color: rgba(255,255,255,.3); font-style: italic; }
 
 /* ─── MODULE GRID ─────────────────────────────────────────── */
@@ -855,7 +855,7 @@ body.dark-mode .erp-card:hover { border-color: rgba(0,255,65,.45); box-shadow: 0
 body.dark-mode .erp-card.selected { background: linear-gradient(145deg, #061408 0%, #092010 60%, #040E06 100%); border-color: rgba(0,255,65,.5); }
 body.dark-mode .erp-card-name { color: #00FF41; text-shadow: 0 0 10px rgba(0,255,65,.55), 0 0 24px rgba(0,255,65,.2); }
 body.dark-mode .erp-card-cat  { background: rgba(0,255,65,.1); color: #00FF41; border-color: rgba(0,255,65,.2); }
-body.dark-mode .erp-card-modules { color: rgba(0,255,65,.35); }
+body.dark-mode .erp-card-modules { color: #EF4444; }
 body.dark-mode .erp-card-method  { color: rgba(0,255,65,.22); }
 body.dark-mode .module-card { background:var(--bg-card); border-color:var(--border); }
 body.dark-mode .doc-type-card { background:var(--bg-card); border-color:var(--border); }
