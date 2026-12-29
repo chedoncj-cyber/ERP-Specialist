@@ -82,8 +82,25 @@ def style_data_row(ws, row: int, num_cols: int, alt: bool = False):
         cell.border = thin_border()
 
 
-def add_title_row(ws, title: str, subtitle: str = "", num_cols: int = 10):
-    """Add a merged title row at the top of a worksheet."""
+def add_title_row(ws, title: str, subtitle="", num_cols: int = 10,
+                  erp_system: str = None, company_name: str = None):
+    """Add a merged title row at the top of a worksheet.
+
+    Supports two calling conventions:
+      * legacy:  add_title_row(ws, title, subtitle:str, num_cols:int)
+      * extended: add_title_row(ws, title, num_cols:int, category:str, erp_system, company_name)
+
+    In the extended form the `subtitle` slot holds an int (num_cols); the
+    category/erp/company are joined into the subtitle line. This keeps the RAID
+    Log, Risk Register, Access Control, SoD, SIT and Defect Log workbooks working.
+    """
+    if isinstance(subtitle, int):
+        real_num_cols = subtitle
+        category = num_cols if isinstance(num_cols, str) else ""
+        bits = [b for b in (category, erp_system, company_name) if b]
+        subtitle = "  |  ".join(bits)
+        num_cols = real_num_cols
+
     ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=num_cols)
     title_cell = ws.cell(row=1, column=1)
     title_cell.value = title
