@@ -481,20 +481,20 @@ const GENERIC_MODULES = [
 
 function loadModulesForErp(erpName) {
   const moduleGrid = document.getElementById('module-grid');
-  moduleGrid.innerHTML = '';
+  moduleGrid.innerHTML = '<div style="color:#6B7280;padding:16px;text-align:center;grid-column:1/-1;">Loading modules…</div>';
 
   const renderModules = (modules) => {
-    modules.forEach(mod => {
+    moduleGrid.innerHTML = '';
+    const list = modules.length ? modules : GENERIC_MODULES;
+    list.forEach(mod => {
       const card = document.createElement('div');
       card.className = 'module-card';
       card.dataset.module = mod;
-      card.innerHTML = `
-        <div class="module-checkbox">✓</div>
-        <span>${mod}</span>
-      `;
+      card.innerHTML = `<div class="module-checkbox">✓</div><span>${mod}</span>`;
       card.addEventListener('click', () => toggleModule(mod, card));
       moduleGrid.appendChild(card);
     });
+    updateModuleCount();
   };
 
   if (erpName === 'Other') {
@@ -503,7 +503,7 @@ function loadModulesForErp(erpName) {
   }
 
   fetch(`/api/modules/${encodeURIComponent(erpName)}`)
-    .then(r => r.json())
+    .then(r => { if (!r.ok) throw new Error(`${r.status}`); return r.json(); })
     .then(data => renderModules(data.modules || []))
     .catch(() => renderModules(GENERIC_MODULES));
 }
@@ -674,11 +674,14 @@ function getDocTypeName(key) {
 
 function updateFileList(files) {
   const grid = document.getElementById('files-grid');
-  grid.innerHTML = files.map(f => {
+  grid.innerHTML = files.map((f, i) => {
     const ext = f.filename.split('.').pop().toUpperCase();
     const icon = ext === 'DOCX' ? '📄' : '📊';
+    const pdfBtn = (ext === 'DOCX' && f.pdf_filename)
+      ? `<button class="btn-pdf" onclick="event.stopPropagation();downloadPdf('${f.pdf_filename}')">⬇ PDF</button>`
+      : '';
     return `
-      <div class="file-card">
+      <div class="file-card" onclick="selectDocPreview(${i})" style="cursor:pointer;">
         <div class="file-icon">${icon}</div>
         <div class="file-info">
           <div class="file-name" title="${f.filename}">${f.doc_name || f.filename}</div>
@@ -687,10 +690,85 @@ function updateFileList(files) {
             <span class="file-format-badge ${ext.toLowerCase()}">${ext}</span>
           </div>
         </div>
-        <button class="btn-download" onclick="downloadFile('${f.filename}')">⬇ Download</button>
+        <div style="display:flex;gap:6px;flex-shrink:0;">
+          <button class="btn-download" onclick="event.stopPropagation();downloadFile('${f.filename}')">⬇ DOCX</button>
+          ${pdfBtn}
+        </div>
       </div>
     `;
   }).join('');
+}
+
+function downloadPdf(filename) {
+  const a = document.createElement('a');
+  a.href = `/api/download-pdf/${encodeURIComponent(filename)}`;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+let _currentPreviewIndex = 0;
+
+function selectDocPreview(index) {
+  _currentPreviewIndex = index;
+  const sel = document.getElementById('preview-doc-select');
+  if (sel) sel.value = index;
+  loadDocPreview(index);
+}
+
+function populatePreviewSelect(files) {
+  const sel = document.getElementById('preview-doc-select');
+  if (!sel) return;
+  sel.innerHTML = files.map((f, i) =>
+    `<option value="${i}">${f.doc_name || f.filename}</option>`
+  ).join('');
+}
+
+async function loadDocPreview(index) {
+  if (!state.jobId) return;
+  _currentPreviewIndex = index;
+  const panel   = document.getElementById('doc-preview-panel');
+  const content = document.getElementById('doc-preview-content');
+  if (!panel || !content) return;
+  panel.style.display = 'block';
+  content.innerHTML = '<div style="text-align:center;padding:40px;color:#6B7280;">Loading preview...</div>';
+
+  const wordBtn = document.getElementById('preview-word-btn');
+  const pdfBtn  = document.getElementById('preview-pdf-btn');
+  if (wordBtn) wordBtn.style.display = 'none';
+  if (pdfBtn)  pdfBtn.style.display  = 'none';
+
+  try {
+    const res  = await fetch(`/api/preview/${state.jobId}/${index}`);
+    const data = await res.json();
+    if (data.html) {
+      content.innerHTML = data.html;
+      const f = state.generatedFiles[index];
+      if (f && wordBtn) {
+        wordBtn.style.display = 'inline-flex';
+        wordBtn.onclick = () => downloadFile(f.filename);
+      }
+      if (f && f.pdf_filename && pdfBtn) {
+        pdfBtn.style.display = 'inline-flex';
+        pdfBtn.onclick = () => downloadPdf(f.pdf_filename);
+      }
+    } else {
+      content.innerHTML = '<div style="color:#DC2626;padding:20px;">Preview unavailable — download the Word file to view this document.</div>';
+    }
+  } catch (e) {
+    content.innerHTML = '<div style="color:#DC2626;padding:20px;">Preview unavailable — download the Word file to view this document.</div>';
+  }
+}
+
+function downloadCurrentDocWord() {
+  const f = state.generatedFiles[_currentPreviewIndex];
+  if (f) downloadFile(f.filename);
+}
+
+function downloadCurrentDocPdf() {
+  const f = state.generatedFiles[_currentPreviewIndex];
+  if (f && f.pdf_filename) downloadPdf(f.pdf_filename);
 }
 
 function downloadFile(filename) {
@@ -724,6 +802,9 @@ function showGenerationError(message) {
 }
 
 function resetForm() {
+  _pollFailCount    = 0;
+  _pollSuccessCount = 0;
+
   // Reset state
   state.currentStep = 1;
   state.selectedErp = null;
@@ -753,6 +834,9 @@ function resetForm() {
   document.getElementById('selected-docs-count').textContent = '0 documents selected';
 
   document.getElementById('progress-section').style.display = 'none';
+  const previewPanel = document.getElementById('doc-preview-panel');
+  if (previewPanel) previewPanel.style.display = 'none';
+  _currentPreviewIndex = 0;
   document.getElementById('generate-btn').disabled = false;
   document.getElementById('generate-btn').innerHTML = '<span class="btn-icon">⚡</span> Generate All Documents';
   document.getElementById('generate-btn').style.background = '';
@@ -999,6 +1083,9 @@ function stopNeuralCanvas() {
 
 // ─── startGeneration ──────────────────────────────────────────
 async function startGeneration() {
+  _pollFailCount    = 0;
+  _pollSuccessCount = 0;
+
   const company  = document.getElementById('company-name').value.trim();
   const project  = document.getElementById('project-name').value.trim() || `${company} ${state.selectedErp} Implementation`;
   const size     = document.getElementById('company-size').value;
@@ -1133,14 +1220,33 @@ function toggleDarkMode() {
 }
 
 // ─── pollJobStatus ────────────────────────────────────────────
-let _pollFailCount = 0;
+let _pollFailCount   = 0;
+let _pollSuccessCount = 0;
+
+function retryConnection() {
+  if (!state.jobId) return;
+  _pollFailCount = 0;
+  const errLog = document.getElementById('error-log');
+  if (errLog) errLog.style.display = 'none';
+  document.getElementById('progress-task').textContent = 'Reconnecting...';
+  if (!state.pollInterval) {
+    state.pollInterval = setInterval(pollJobStatus, 3000);
+  }
+}
+
 async function pollJobStatus() {
   if (!state.jobId) return;
+
+  const controller = new AbortController();
+  const reqTimeout = setTimeout(() => controller.abort(), 20000);
+
   try {
-    const res = await fetch(`/api/status/${state.jobId}`);
-    if (!res.ok) throw new Error(`Status ${res.status}`);
+    const res = await fetch(`/api/status/${state.jobId}`, { signal: controller.signal });
+    clearTimeout(reqTimeout);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const job = await res.json();
     _pollFailCount = 0;
+    _pollSuccessCount++;
     const pct = job.percentage || 0;
 
     document.getElementById('progress-bar').style.width   = `${pct}%`;
@@ -1185,6 +1291,12 @@ async function pollJobStatus() {
         }
         if (job.files?.length > 1) document.getElementById('download-all-btn').style.display = 'inline-flex';
         document.getElementById('reset-btn').style.display = 'inline-flex';
+
+        // Populate preview select and auto-load first document
+        if (job.files?.length) {
+          populatePreviewSelect(job.files);
+          loadDocPreview(0);
+        }
       } else {
         document.getElementById('progress-task').textContent = '❌ Generation failed.';
         document.getElementById('generate-btn').disabled = false;
@@ -1192,12 +1304,35 @@ async function pollJobStatus() {
       }
     }
   } catch (err) {
+    clearTimeout(reqTimeout);
     _pollFailCount++;
-    console.error('Poll error:', err);
-    if (_pollFailCount >= 5) {
+    console.warn(`Poll error #${_pollFailCount}:`, err.message || err);
+
+    // Higher threshold before first success (server may still be warming up)
+    const threshold = _pollSuccessCount > 0 ? 10 : 20;
+
+    if (_pollFailCount >= threshold) {
       clearInterval(state.pollInterval); state.pollInterval = null;
       hideGenOverlay(); stopNeuralCanvas();
-      showGenerationError('Connection lost after multiple retries. Please refresh and try again.');
+      _showConnectionLostError();
     }
+  }
+}
+
+function _showConnectionLostError() {
+  const genBtn = document.getElementById('generate-btn');
+  if (genBtn) { genBtn.disabled = false; genBtn.innerHTML = '⚡ Generate All Documents'; }
+  const errLog  = document.getElementById('error-log');
+  const errList = document.getElementById('error-list');
+  if (errLog && errList) {
+    errLog.style.display = 'block';
+    errList.innerHTML = `
+      <div class="error-item" style="display:flex;flex-direction:column;gap:10px;">
+        <span>⚠️ Lost connection to the server after multiple retries. Your documents may still be generating in the background.</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button onclick="retryConnection()" style="padding:6px 14px;background:#2563EB;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:13px;">🔄 Retry Connection</button>
+          <button onclick="location.reload()" style="padding:6px 14px;background:#6B7280;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:13px;">↺ Refresh Page</button>
+        </div>
+      </div>`;
   }
 }

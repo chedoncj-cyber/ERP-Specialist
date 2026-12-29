@@ -4,6 +4,8 @@
   <rect x="106" y="22" width="72" height="72" rx="6" fill="#7FBA00"/>
   <rect x="22" y="106" width="72" height="72" rx="6" fill="#00A4EF"/>
   <rect x="106" y="106" width="72" height="72" rx="6" fill="#FFB900"/>
-  <!-- Phone icon in bottom-right square -->
-  <text x="142" y="162" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="38" fill="#ffffff" text-anchor="middle">📞</text>
+  <text x="58" y="68" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="30" fill="#ffffff" text-anchor="middle">D</text>
+  <text x="142" y="62" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="22" fill="#ffffff" text-anchor="middle">365</text>
+  <text x="58" y="156" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="22" fill="#ffffff" text-anchor="middle">Contact</text>
+  <text x="142" y="156" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="22" fill="#ffffff" text-anchor="middle">Centre</text>
 </svg>

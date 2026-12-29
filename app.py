@@ -14,7 +14,7 @@ import uuid
 import json
 from collections import defaultdict
 from pathlib import Path
-from flask import Flask, render_template, request, jsonify, send_file, abort, send_from_directory
+from flask import Flask, render_template, request, jsonify, send_file, abort, send_from_directory, Response
 from flask_cors import CORS
 from dotenv import load_dotenv
 
@@ -23,6 +23,7 @@ load_dotenv()
 from tools.document_builder import (
     ERP_SYSTEMS, DOCUMENT_TYPES, COMPANY_SIZES, INDUSTRIES,
     build_documents_async, build_migration_docs_async, get_job, create_job,
+    load_persisted_jobs,
 )
 from tools.solution_recommender import (
     rank_erp_systems, generate_solution_recommendation, generate_erp_comparison_matrix,
@@ -65,9 +66,35 @@ _BLOCKED_UA_RE = re.compile(
 )
 
 # ── In-memory rate limiter (per IP, 60 s window) ─────────────────────────────
+# IMPORTANT: Only abuse-prone endpoints are rate limited. Static assets and the
+# app's own read/polling endpoints are EXEMPT — a single page load legitimately
+# fires 20+ logo requests plus videos/CSS/JS, and document generation polls
+# /api/status every 3 s. Counting those against the limit caused /api/status to
+# return 429 mid-generation, which the browser surfaced as "Connection lost".
 _RATE_STORE: dict[str, list[float]] = defaultdict(list)
 _RATE_WINDOW = 60
-_RATE_LIMIT  = 40
+_RATE_LIMIT  = 90  # per IP per window, applied ONLY to non-exempt paths
+
+# Paths that must never be throttled (served in bursts during normal use).
+_RATE_EXEMPT_PREFIXES = (
+    "/static/",
+    "/api/status/",
+    "/api/health",
+    "/api/erp-logo/",
+    "/api/preview/",
+    "/api/download",
+    "/favicon",
+)
+
+# Trusted local clients bypass the limiter entirely (dev + same-host browser).
+_RATE_TRUSTED_IPS = {"127.0.0.1", "::1", "localhost"}
+
+
+def _is_rate_exempt(path: str, ip: str) -> bool:
+    """True when a request should bypass the rate limiter."""
+    if ip in _RATE_TRUSTED_IPS:
+        return True
+    return path.startswith(_RATE_EXEMPT_PREFIXES)
 
 # ── Security headers ──────────────────────────────────────────────────────────
 _SEC_HEADERS = {
@@ -117,11 +144,20 @@ def _security_filter():
     if _BLOCKED_UA_RE.search(ua):
         return jsonify({"error": "Forbidden"}), 403
 
-    ip  = request.remote_addr or "unknown"
+    ip = request.remote_addr or "unknown"
+
+    # Static assets + the app's own polling/read endpoints bypass the limiter.
+    # Only abuse-prone paths (generation, AI lookups, page loads from remote IPs)
+    # are counted, so normal use can never throttle /api/status mid-generation.
+    if _is_rate_exempt(path, ip):
+        return
+
     now = time.monotonic()
     _RATE_STORE[ip] = [t for t in _RATE_STORE[ip] if now - t < _RATE_WINDOW]
     if len(_RATE_STORE[ip]) >= _RATE_LIMIT:
-        return jsonify({"error": "Too Many Requests"}), 429
+        resp = jsonify({"error": "Too Many Requests"})
+        resp.headers["Retry-After"] = str(_RATE_WINDOW)
+        return resp, 429
     _RATE_STORE[ip].append(now)
 
 
@@ -132,8 +168,30 @@ def _add_security_headers(response):
     return response
 
 
-OUTPUT_DIR = Path(os.environ.get("OUTPUT_DIR", ".tmp"))
-OUTPUT_DIR.mkdir(exist_ok=True)
+# Windows local → Downloads/ERP_Documents; Azure/Linux → .tmp or env var
+_OUTPUT_DEFAULT = (
+    str(Path.home() / "Downloads" / "ERP_Documents")
+    if os.name == "nt" and not os.environ.get("OUTPUT_DIR")
+    else ".tmp"
+)
+OUTPUT_DIR = Path(os.environ.get("OUTPUT_DIR", _OUTPUT_DEFAULT))
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+# Load completed/failed jobs from disk so they survive server restarts
+load_persisted_jobs()
+
+# Validate and auto-generate any missing ERP logos at startup
+try:
+    from tools.logo_generator import validate_and_fix_logos
+    from pathlib import Path as _Path
+    _logo_warnings = validate_and_fix_logos(
+        ERP_SYSTEMS,
+        _Path(__file__).parent / "static" / "images" / "erp-logos"
+    )
+    for _w in _logo_warnings:
+        print(f"  [logos] {_w}")
+except Exception as _e:
+    print(f"  [logos] validator error: {_e}")
 
 
 # ─── Routes ───────────────────────────────────────────────────────────────────
@@ -144,6 +202,20 @@ def landing():
     return render_template("landing.html")
 
 
+def _asset_version() -> str:
+    """Return a cache-busting token based on the newest mtime of app.js/styles.css.
+    Guarantees browsers re-fetch JS/CSS after a deploy instead of running stale code."""
+    try:
+        base = Path(__file__).parent / "static"
+        mtimes = [
+            (base / "js" / "app.js").stat().st_mtime,
+            (base / "css" / "styles.css").stat().st_mtime,
+        ]
+        return str(int(max(mtimes)))
+    except Exception:
+        return str(int(time.time()))
+
+
 @app.route("/app")
 def index():
     """Main document generation app."""
@@ -151,7 +223,8 @@ def index():
                            erp_systems=ERP_SYSTEMS,
                            document_types=DOCUMENT_TYPES,
                            company_sizes=COMPANY_SIZES,
-                           industries=INDUSTRIES)
+                           industries=INDUSTRIES,
+                           asset_v=_asset_version())
 
 
 @app.route("/intelligence")
@@ -620,6 +693,125 @@ def download_all(job_id: str):
         as_attachment=True,
         download_name=zip_name,
     )
+
+
+def _content_to_html(value, depth=0) -> str:
+    """Recursively convert a content dict/list/str to HTML for in-page preview."""
+    if isinstance(value, str):
+        escaped = value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        return f'<p style="margin:0 0 10px;color:#374151;font-size:14px;line-height:1.7;">{escaped}</p>'
+    elif isinstance(value, list):
+        parts = []
+        for item in value:
+            if isinstance(item, dict):
+                parts.append(_content_to_html(item, depth))
+            elif isinstance(item, str):
+                escaped = item.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                parts.append(f'<li style="margin-bottom:4px;color:#374151;font-size:14px;">{escaped}</li>')
+            else:
+                parts.append(f'<li style="margin-bottom:4px;color:#374151;font-size:14px;">{item}</li>')
+        inner = "".join(parts)
+        # Wrap plain li items in a ul
+        if any(p.startswith("<li") for p in parts):
+            inner = f'<ul style="margin:0 0 12px;padding-left:20px;">{inner}</ul>'
+        return inner
+    elif isinstance(value, dict):
+        parts = []
+        for k, v in value.items():
+            label = k.replace("_", " ").title()
+            if depth == 0:
+                parts.append(
+                    f'<h2 style="color:#00467F;font-size:15px;font-weight:700;margin:20px 0 6px;">{label}</h2>'
+                )
+            elif depth == 1:
+                parts.append(
+                    f'<h3 style="color:#0070C0;font-size:13px;font-weight:700;margin:14px 0 4px;">{label}</h3>'
+                )
+            else:
+                parts.append(
+                    f'<strong style="font-size:13px;color:#374151;">{label}: </strong>'
+                )
+            parts.append(_content_to_html(v, depth + 1))
+        return "".join(parts)
+    return f'<p style="font-size:14px;color:#374151;">{value}</p>'
+
+
+@app.route("/api/preview/<job_id>/<int:file_index>")
+def preview_document(job_id: str, file_index: int):
+    """Return HTML preview of a generated document's content."""
+    job = get_job(job_id)
+    if not job:
+        return jsonify({"error": "Job not found"}), 404
+
+    files = job.get("files", [])
+    if file_index < 0 or file_index >= len(files):
+        return jsonify({"error": "File index out of range"}), 404
+
+    file_info = files[file_index]
+    filename = file_info.get("filename", "")
+    stem = filename.rsplit(".", 1)[0] if "." in filename else filename
+    content_path = OUTPUT_DIR / f"{stem}.content.json"
+
+    if not content_path.exists():
+        return jsonify({"error": "Preview not available for this document"}), 404
+
+    try:
+        with open(str(content_path), "r", encoding="utf-8") as fh:
+            content = json.load(fh)
+    except Exception as e:
+        return jsonify({"error": f"Failed to load content: {e}"}), 500
+
+    doc_name = file_info.get("doc_name", filename)
+    # Build HTML
+    title_html = (
+        f'<h1 style="color:#00467F;font-size:18px;font-weight:800;margin:0 0 16px;'
+        f'padding-bottom:12px;border-bottom:2px solid #EBF3FB;">{doc_name}</h1>'
+    )
+    body_html = _content_to_html(content)
+    return jsonify({"html": title_html + body_html, "doc_name": doc_name})
+
+
+@app.route("/api/download-pdf/<path:filename>")
+def download_pdf(filename: str):
+    """Download a generated PDF document."""
+    filepath = OUTPUT_DIR / Path(filename).name
+    if not filepath.exists():
+        abort(404)
+    if filepath.suffix.lower() != ".pdf":
+        abort(403)
+    return send_file(
+        str(filepath),
+        mimetype="application/pdf",
+        as_attachment=True,
+        download_name=filepath.name,
+    )
+
+
+@app.route("/api/erp-logo/<path:filename>")
+def serve_erp_logo(filename: str):
+    """Serve ERP logo, generating a placeholder if the static file is missing."""
+    safe_name = Path(filename).name  # prevent path traversal
+    if not safe_name.endswith('.svg'):
+        abort(404)
+
+    static_path = Path(__file__).parent / "static" / "images" / "erp-logos" / safe_name
+    if static_path.exists():
+        return send_file(str(static_path), mimetype="image/svg+xml")
+
+    # Generate placeholder from ERP metadata
+    erp_key = safe_name.replace('.svg', '')
+    for name, info in ERP_SYSTEMS.items():
+        if info.get('logo', '').endswith(safe_name):
+            from tools.logo_generator import generate_placeholder_svg
+            svg = generate_placeholder_svg(
+                name,
+                info.get('logo_abbr', erp_key[:3].upper()),
+                info.get('logo_color1', '#1A3C5A'),
+                info.get('logo_color2', '#003366')
+            )
+            return Response(svg, mimetype="image/svg+xml")
+
+    abort(404)
 
 
 @app.route("/api/recommend", methods=["POST"])

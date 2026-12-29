@@ -86,7 +86,16 @@ from tools.excel_generator import (
     create_defect_log_workbook,
 )
 
-OUTPUT_DIR = Path(os.environ.get("OUTPUT_DIR", ".tmp"))
+# Windows local → Downloads/ERP_Documents; Azure/Linux → .tmp or env var
+_OUTPUT_DEFAULT = (
+    str(Path.home() / "Downloads" / "ERP_Documents")
+    if os.name == "nt" and not os.environ.get("OUTPUT_DIR")
+    else ".tmp"
+)
+OUTPUT_DIR = Path(os.environ.get("OUTPUT_DIR", _OUTPUT_DEFAULT))
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+JOBS_DIR = OUTPUT_DIR / ".jobs"
+JOBS_DIR.mkdir(parents=True, exist_ok=True)
 
 # ─── ERP System Registry ──────────────────────────────────────────────────────
 
@@ -102,7 +111,10 @@ ERP_SYSTEMS = {
         ],
         "methodology": "SAP Activate",
         "icon": "🔵",
-        "logo": "/static/images/erp-logos/sap.svg",
+        "logo": "/api/erp-logo/sap.svg",
+        "logo_color1": "#1A3C5A",
+        "logo_color2": "#003366",
+        "logo_abbr": "SAP",
         "category": "Enterprise",
     },
     "Microsoft Dynamics 365 F&O": {
@@ -132,7 +144,10 @@ ERP_SYSTEMS = {
         ],
         "methodology": "Microsoft FastTrack",
         "icon": "🟦",
-        "logo": "/static/images/erp-logos/d365-fo.svg",
+        "logo": "/api/erp-logo/d365-fo.svg",
+        "logo_color1": "#F25022",
+        "logo_color2": "#00A4EF",
+        "logo_abbr": "F&O",
         "category": "Enterprise",
     },
     "Microsoft Dynamics 365 Business Central": {
@@ -156,7 +171,10 @@ ERP_SYSTEMS = {
         ],
         "methodology": "Microsoft FastTrack for Business Central",
         "icon": "🟦",
-        "logo": "/static/images/erp-logos/d365-bc.svg",
+        "logo": "/api/erp-logo/d365-bc.svg",
+        "logo_color1": "#F25022",
+        "logo_color2": "#00A4EF",
+        "logo_abbr": "BC",
         "category": "Mid-Market",
     },
     "Oracle Fusion Cloud ERP": {
@@ -171,7 +189,10 @@ ERP_SYSTEMS = {
         ],
         "methodology": "Oracle Cloud Lift / OUM",
         "icon": "🔴",
-        "logo": "/static/images/erp-logos/oracle-fusion.svg",
+        "logo": "/api/erp-logo/oracle-fusion.svg",
+        "logo_color1": "#C74634",
+        "logo_color2": "#8B2500",
+        "logo_abbr": "OFC",
         "category": "Enterprise",
     },
     "Workday": {
@@ -184,7 +205,10 @@ ERP_SYSTEMS = {
         ],
         "methodology": "Workday Deployment Methodology (WDM)",
         "icon": "🟡",
-        "logo": "/static/images/erp-logos/workday.svg",
+        "logo": "/api/erp-logo/workday.svg",
+        "logo_color1": "#0875E1",
+        "logo_color2": "#0556A8",
+        "logo_abbr": "WD",
         "category": "Enterprise",
     },
     "Oracle NetSuite": {
@@ -197,7 +221,10 @@ ERP_SYSTEMS = {
         ],
         "methodology": "SuiteSuccess",
         "icon": "🔴",
-        "logo": "/static/images/erp-logos/netsuite.svg",
+        "logo": "/api/erp-logo/netsuite.svg",
+        "logo_color1": "#E05A2B",
+        "logo_color2": "#C74634",
+        "logo_abbr": "NS",
         "category": "Mid-Market",
     },
     "Infor CloudSuite": {
@@ -211,7 +238,10 @@ ERP_SYSTEMS = {
         ],
         "methodology": "Infor Implementation Methodology (IIM)",
         "icon": "🟠",
-        "logo": "/static/images/erp-logos/infor.svg",
+        "logo": "/api/erp-logo/infor.svg",
+        "logo_color1": "#5C3D2E",
+        "logo_color2": "#3D2416",
+        "logo_abbr": "INF",
         "category": "Enterprise",
     },
     "Epicor ERP": {
@@ -225,7 +255,10 @@ ERP_SYSTEMS = {
         ],
         "methodology": "Epicor Signature",
         "icon": "🟤",
-        "logo": "/static/images/erp-logos/epicor.svg",
+        "logo": "/api/erp-logo/epicor.svg",
+        "logo_color1": "#1B3A5C",
+        "logo_color2": "#0D2238",
+        "logo_abbr": "EPI",
         "category": "Mid-Market",
     },
     "Sage Intacct / Sage X3": {
@@ -240,7 +273,10 @@ ERP_SYSTEMS = {
         ],
         "methodology": "Partner-Led / Sage X3 Methodology",
         "icon": "🟢",
-        "logo": "/static/images/erp-logos/sage.svg",
+        "logo": "/api/erp-logo/sage.svg",
+        "logo_color1": "#00B050",
+        "logo_color2": "#007A35",
+        "logo_abbr": "SAGE",
         "category": "Mid-Market",
     },
     "IFS Cloud": {
@@ -255,7 +291,10 @@ ERP_SYSTEMS = {
         ],
         "methodology": "IFS Accelerated Value Program (AVP)",
         "icon": "🔷",
-        "logo": "/static/images/erp-logos/ifs.svg",
+        "logo": "/api/erp-logo/ifs.svg",
+        "logo_color1": "#0071CE",
+        "logo_color2": "#005BA1",
+        "logo_abbr": "IFS",
         "category": "Enterprise",
     },
     "Microsoft Dynamics 365 CRM (Customer Engagement)": {
@@ -277,7 +316,10 @@ ERP_SYSTEMS = {
         ],
         "methodology": "Microsoft FastTrack for Dynamics 365",
         "icon": "🟦",
-        "logo": "/static/images/erp-logos/d365-crm.svg",
+        "logo": "/api/erp-logo/d365-crm.svg",
+        "logo_color1": "#F25022",
+        "logo_color2": "#00A4EF",
+        "logo_abbr": "CRM",
         "category": "CRM",
     },
     "Microsoft Dynamics 365 Contact Centre (CCaaS)": {
@@ -299,7 +341,10 @@ ERP_SYSTEMS = {
         ],
         "methodology": "Microsoft FastTrack for Dynamics 365",
         "icon": "📞",
-        "logo": "/static/images/erp-logos/d365-cc.svg",
+        "logo": "/api/erp-logo/d365-cc.svg",
+        "logo_color1": "#F25022",
+        "logo_color2": "#00A4EF",
+        "logo_abbr": "CC",
         "category": "CCaaS",
     },
     # ── Recommended additions ─────────────────────────────────────────────────
@@ -312,7 +357,10 @@ ERP_SYSTEMS = {
         ],
         "methodology": "Unit4 Implementation Methodology",
         "icon": "🟣",
-        "logo": "/static/images/erp-logos/unit4.svg",
+        "logo": "/api/erp-logo/unit4.svg",
+        "logo_color1": "#6B21A8",
+        "logo_color2": "#4C1680",
+        "logo_abbr": "U4",
         "category": "Mid-Market",
     },
     "Acumatica": {
@@ -325,7 +373,10 @@ ERP_SYSTEMS = {
         ],
         "methodology": "Acumatica Implementation Methodology",
         "icon": "🔵",
-        "logo": "/static/images/erp-logos/acumatica.svg",
+        "logo": "/api/erp-logo/acumatica.svg",
+        "logo_color1": "#0E76BD",
+        "logo_color2": "#095A91",
+        "logo_abbr": "ACU",
         "category": "Mid-Market",
     },
     "SYSPRO": {
@@ -338,7 +389,10 @@ ERP_SYSTEMS = {
         ],
         "methodology": "SYSPRO Partner-Led Methodology",
         "icon": "🟠",
-        "logo": "/static/images/erp-logos/syspro.svg",
+        "logo": "/api/erp-logo/syspro.svg",
+        "logo_color1": "#E8600A",
+        "logo_color2": "#B84800",
+        "logo_abbr": "SYS",
         "category": "Mid-Market",
     },
     "Odoo": {
@@ -350,7 +404,10 @@ ERP_SYSTEMS = {
         ],
         "methodology": "Odoo Partner-Led / Odoo Success Packs",
         "icon": "🟣",
-        "logo": "/static/images/erp-logos/odoo.svg",
+        "logo": "/api/erp-logo/odoo.svg",
+        "logo_color1": "#714B9A",
+        "logo_color2": "#52337A",
+        "logo_abbr": "OD",
         "category": "SME",
     },
     "Oracle JD Edwards EnterpriseOne": {
@@ -365,7 +422,10 @@ ERP_SYSTEMS = {
         ],
         "methodology": "Oracle JDE Implementation Methodology / Accelerate",
         "icon": "🔴",
-        "logo": "/static/images/erp-logos/jde.svg",
+        "logo": "/api/erp-logo/jde.svg",
+        "logo_color1": "#8B0000",
+        "logo_color2": "#C74634",
+        "logo_abbr": "JDE",
         "category": "Enterprise",
     },
     "Oracle PeopleSoft": {
@@ -380,7 +440,10 @@ ERP_SYSTEMS = {
         ],
         "methodology": "Oracle PeopleSoft Implementation Methodology / OUM",
         "icon": "🔴",
-        "logo": "/static/images/erp-logos/peoplesoft.svg",
+        "logo": "/api/erp-logo/peoplesoft.svg",
+        "logo_color1": "#C74634",
+        "logo_color2": "#8B2500",
+        "logo_abbr": "PS",
         "category": "Enterprise",
     },
     "SAP Business One": {
@@ -394,7 +457,10 @@ ERP_SYSTEMS = {
         ],
         "methodology": "SAP Business One ASAP / Partner-Led Methodology",
         "icon": "🔵",
-        "logo": "/static/images/erp-logos/sap-b1.svg",
+        "logo": "/api/erp-logo/sap-b1.svg",
+        "logo_color1": "#1A3C5A",
+        "logo_color2": "#003366",
+        "logo_abbr": "B1",
         "category": "SME",
     },
     "Microsoft Dynamics GP (Great Plains)": {
@@ -409,7 +475,10 @@ ERP_SYSTEMS = {
         ],
         "methodology": "Microsoft Dynamics GP Sure Step / Partner-Led",
         "icon": "🟦",
-        "logo": "/static/images/erp-logos/dynamics-gp.svg",
+        "logo": "/api/erp-logo/dynamics-gp.svg",
+        "logo_color1": "#F25022",
+        "logo_color2": "#00A4EF",
+        "logo_abbr": "GP",
         "category": "Mid-Market",
     },
     "Zoho ERP (Zoho Books / Zoho One)": {
@@ -423,7 +492,10 @@ ERP_SYSTEMS = {
         ],
         "methodology": "Zoho Partner-Led / Zoho Success Plan",
         "icon": "🔴",
-        "logo": "/static/images/erp-logos/zoho.svg",
+        "logo": "/api/erp-logo/zoho.svg",
+        "logo_color1": "#E8441A",
+        "logo_color2": "#C0320A",
+        "logo_abbr": "ZHO",
         "category": "SME",
     },
 }
@@ -1226,6 +1298,49 @@ _jobs: dict = {}
 _jobs_lock = threading.Lock()
 
 
+def _persist_job(job_id: str):
+    """Write job dict to JOBS_DIR/<job_id>.json. Never called while holding _jobs_lock."""
+    with _jobs_lock:
+        job = _jobs.get(job_id)
+    if not job or job.get("status") not in ("completed", "failed"):
+        return
+    try:
+        job_path = JOBS_DIR / f"{job_id}.json"
+        with open(str(job_path), "w", encoding="utf-8") as fh:
+            json.dump(job, fh)
+    except Exception:
+        pass  # persistence failure is non-fatal
+
+
+def _load_job_from_disk(job_id: str) -> dict:
+    """Load a completed/failed job from disk. Returns empty dict if not found."""
+    try:
+        job_path = JOBS_DIR / f"{job_id}.json"
+        if job_path.exists():
+            with open(str(job_path), "r", encoding="utf-8") as fh:
+                return json.load(fh)
+    except Exception:
+        pass
+    return {}
+
+
+def load_persisted_jobs():
+    """Scan JOBS_DIR and load all completed/failed jobs into _jobs (call at startup)."""
+    try:
+        for job_path in JOBS_DIR.glob("*.json"):
+            job_id = job_path.stem
+            try:
+                with open(str(job_path), "r", encoding="utf-8") as fh:
+                    job = json.load(fh)
+                if job.get("status") in ("completed", "failed"):
+                    with _jobs_lock:
+                        _jobs[job_id] = job
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+
 def create_job(job_id: str):
     with _jobs_lock:
         _jobs[job_id] = {
@@ -1249,7 +1364,11 @@ def update_job(job_id: str, **kwargs):
 
 def get_job(job_id: str) -> dict:
     with _jobs_lock:
-        return _jobs.get(job_id, {}).copy()
+        job = _jobs.get(job_id)
+        if job is not None:
+            return job.copy()
+    # Fallback: try disk
+    return _load_job_from_disk(job_id)
 
 
 def fail_job(job_id: str, error: str):
@@ -1258,6 +1377,7 @@ def fail_job(job_id: str, error: str):
             _jobs[job_id]["status"] = "failed"
             _jobs[job_id]["errors"].append(error)
             _jobs[job_id]["completed_at"] = datetime.now().isoformat()
+    _persist_job(job_id)  # disk write outside the lock
 
 
 def complete_job(job_id: str):
@@ -1266,6 +1386,7 @@ def complete_job(job_id: str):
             _jobs[job_id]["status"] = "completed"
             _jobs[job_id]["completed_at"] = datetime.now().isoformat()
             _jobs[job_id]["progress"] = _jobs[job_id]["total"]
+    _persist_job(job_id)  # disk write outside the lock
 
 
 # ─── Main Builder ─────────────────────────────────────────────────────────────
@@ -1315,14 +1436,35 @@ def _build_migration_documents(job_id: str, inputs: dict):
             filename = create_migration_document(
                 content, doc_type, from_erp, to_erp, modules, company, project_name,
             )
+            # Save content JSON for preview (Word only)
+            pdf_filename = None
+            is_word_doc = filename.lower().endswith(".docx")
+            if content and isinstance(content, dict) and is_word_doc:
+                try:
+                    stem = filename.rsplit(".", 1)[0]
+                    content_path = OUTPUT_DIR / f"{stem}.content.json"
+                    with open(str(content_path), "w", encoding="utf-8") as fh:
+                        json.dump(content, fh)
+                except Exception:
+                    pass
+                try:
+                    from tools.pdf_generator import create_pdf_document
+                    pdf_filename = create_pdf_document(
+                        content, doc_type, to_erp, company, project_name
+                    )
+                except Exception:
+                    pass
+            file_entry = {
+                "filename":  filename,
+                "doc_type":  doc_type,
+                "doc_name":  doc_name,
+                "format":    "docx",
+                "url":       f"/api/download/{filename}",
+            }
+            if pdf_filename:
+                file_entry["pdf_filename"] = pdf_filename
             with _jobs_lock:
-                _jobs[job_id]["files"].append({
-                    "filename":  filename,
-                    "doc_type":  doc_type,
-                    "doc_name":  doc_name,
-                    "format":    "docx",
-                    "url":       f"/api/download/{filename}",
-                })
+                _jobs[job_id]["files"].append(file_entry)
                 _jobs[job_id]["progress"] += 1
             return filename
         except Exception as e:
@@ -1891,6 +2033,26 @@ def _generate_one(
         if not filename:
             return None, None
 
+        # Save content JSON alongside the file for preview and PDF generation (Word only)
+        pdf_filename = None
+        is_word_doc = filename.lower().endswith(".docx")
+        if content and isinstance(content, dict) and is_word_doc:
+            try:
+                stem = filename.rsplit(".", 1)[0]
+                content_path = OUTPUT_DIR / f"{stem}.content.json"
+                with open(str(content_path), "w", encoding="utf-8") as fh:
+                    json.dump(content, fh)
+            except Exception:
+                pass
+            # Generate PDF alongside Word file
+            try:
+                from tools.pdf_generator import create_pdf_document
+                pdf_filename = create_pdf_document(
+                    content, doc_type, erp_system, company, project
+                )
+            except Exception:
+                pass
+
         is_template = use_template_flag.is_set() and doc_type not in _NO_AI_TYPES
         file_info = {
             "filename": filename,
@@ -1900,6 +2062,8 @@ def _generate_one(
             "icon": doc_info.get("icon", "📄"),
             "size": _get_file_size(filename),
         }
+        if pdf_filename:
+            file_info["pdf_filename"] = pdf_filename
         return file_info, (content if doc_type == "frd" else None)
 
     except Exception as e:
@@ -1963,24 +2127,43 @@ def _build_documents(job_id: str, inputs: dict):
                 ): dt
                 for dt in parallel_types
             }
-            for future in as_completed(futures):
-                try:
-                    future.result()
-                except Exception as e:
-                    doc_type = futures[future]
-                    doc_name = DOCUMENT_TYPES.get(doc_type, {}).get("name", doc_type)
-                    with _jobs_lock:
-                        _jobs[job_id]["errors"].append(f"Error generating {doc_name}: {e}")
+            try:
+                for future in as_completed(futures, timeout=360):
+                    try:
+                        future.result()
+                    except Exception as e:
+                        doc_type = futures[future]
+                        doc_name = DOCUMENT_TYPES.get(doc_type, {}).get("name", doc_type)
+                        with _jobs_lock:
+                            _jobs[job_id]["errors"].append(f"Error generating {doc_name}: {e}")
+            except TimeoutError:
+                pending = [
+                    DOCUMENT_TYPES.get(futures[f], {}).get("name", futures[f])
+                    for f in futures if not f.done()
+                ]
+                with _jobs_lock:
+                    _jobs[job_id]["errors"].append(
+                        f"Generation timed out. These documents did not complete: {', '.join(pending)}"
+                    )
 
     # ── Finish ──────────────────────────────────────────────────────────────────
+    # Read state WITHOUT holding lock before calling complete/fail
+    # (complete_job/fail_job each acquire _jobs_lock — calling them inside a
+    #  with-_jobs_lock block causes a deadlock on non-reentrant threading.Lock)
     with _jobs_lock:
         job = _jobs.get(job_id, {})
-        if not job.get("files") and job.get("errors"):
-            _jobs[job_id]["status"] = "failed"
-            _jobs[job_id]["completed_at"] = datetime.now().isoformat()
-            _jobs[job_id]["progress"] = _jobs[job_id]["total"]
-        else:
-            complete_job(job_id)
+        has_files  = bool(job.get("files"))
+        has_errors = bool(job.get("errors"))
+
+    if not has_files and has_errors:
+        with _jobs_lock:
+            if job_id in _jobs:
+                _jobs[job_id]["status"] = "failed"
+                _jobs[job_id]["completed_at"] = datetime.now().isoformat()
+                _jobs[job_id]["progress"] = _jobs[job_id].get("total", 0)
+        _persist_job(job_id)
+    else:
+        complete_job(job_id)  # acquires lock internally
 
 
 def _get_file_size(filename: str) -> str:

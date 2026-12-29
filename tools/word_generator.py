@@ -30,7 +30,14 @@ COLORS = {
     "white":        RGBColor(0xFF, 0xFF, 0xFF),
 }
 
-OUTPUT_DIR = Path(os.environ.get("OUTPUT_DIR", ".tmp"))
+# Windows local → Downloads/ERP_Documents; Azure/Linux → .tmp or env var
+_OUTPUT_DEFAULT = (
+    str(Path.home() / "Downloads" / "ERP_Documents")
+    if os.name == "nt" and not os.environ.get("OUTPUT_DIR")
+    else ".tmp"
+)
+OUTPUT_DIR = Path(os.environ.get("OUTPUT_DIR", _OUTPUT_DEFAULT))
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 
 # ─── Helper Functions ─────────────────────────────────────────────────────────

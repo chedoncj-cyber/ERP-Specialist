@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ERP Implementation Specialist | Document Generator</title>
-  <link rel="stylesheet" href="/static/css/styles.css" />
+  <link rel="stylesheet" href="/static/css/styles.css?v={{ asset_v }}" />
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
   <link rel="manifest" href="/static/manifest.json">
   <meta name="theme-color" content="#1A56DB">
@@ -59,7 +59,7 @@
       {% endfor %}
       <!-- Other / Custom ERP in sidebar -->
       <div class="erp-sidebar-item" data-erp="Other" title="Other / Custom ERP" onclick="selectErpFromSidebar('Other')">
-        <img src="/static/images/erp-logos/other.svg" alt="Other" class="erp-sidebar-logo-img"
+        <img src="/api/erp-logo/other.svg" alt="Other" class="erp-sidebar-logo-img"
              onerror="this.style.display='none';this.nextElementSibling.style.display='inline'" />
         <span class="erp-sidebar-icon" style="display:none;font-size:18px;">✏️</span>
         <div class="erp-sidebar-info">
@@ -321,7 +321,7 @@
         <!-- Other / Custom ERP -->
         <div class="erp-card" data-erp="Other" onclick="selectErp('Other')" id="erp-card-other">
           <div class="erp-card-icon">
-            <img src="/static/images/erp-logos/other.svg" alt="Other ERP logo" class="erp-logo-img" />
+            <img src="/api/erp-logo/other.svg" alt="Other ERP logo" class="erp-logo-img" />
           </div>
           <div class="erp-card-name">Other</div>
           <div class="erp-card-meta">
@@ -755,6 +755,19 @@
         </div>
       </div>
 
+      <!-- Document Preview Panel -->
+      <div id="doc-preview-panel" style="display:none;margin-top:24px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:10px;">
+          <h3 style="margin:0;font-size:16px;font-weight:700;color:#1E293B;">Document Preview</h3>
+          <select id="preview-doc-select" onchange="loadDocPreview(parseInt(this.value))" style="padding:7px 12px;border:1px solid #D1D5DB;border-radius:8px;font-size:13px;background:#fff;cursor:pointer;min-width:220px;max-width:400px;"></select>
+        </div>
+        <div id="doc-preview-content" style="border:1px solid #E2E8F0;border-radius:12px;padding:28px;background:#fff;max-height:600px;overflow-y:auto;font-family:'Inter',sans-serif;font-size:14px;line-height:1.7;color:#374151;"></div>
+        <div style="margin-top:16px;display:flex;gap:12px;flex-wrap:wrap;">
+          <button onclick="downloadCurrentDocWord()" id="preview-word-btn" class="btn btn-outline" style="display:none;">&#11015; Download Word</button>
+          <button onclick="downloadCurrentDocPdf()" id="preview-pdf-btn" class="btn btn-generate" style="font-size:13px;padding:10px 20px;display:none;">&#11015; Download PDF</button>
+        </div>
+      </div>
+
       <!-- Error Log -->
       <div class="error-log" id="error-log" style="display:none">
         <h4>⚠️ Errors During Generation</h4>
@@ -1063,7 +1076,7 @@
 <canvas id="confetti-canvas"></canvas>
 
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
-<script src="/static/js/app.js"></script>
+<script src="/static/js/app.js?v={{ asset_v }}"></script>
 <script>
 // ── API Key Check ─────────────────────────────────────────────────────────────
 fetch('/api/health').then(r=>r.json()).then(d=>{

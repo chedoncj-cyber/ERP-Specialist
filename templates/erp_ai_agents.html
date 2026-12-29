@@ -227,7 +227,7 @@
 
         <div class="aia-platform-card active" onclick="selectPlatform('sap',this)">
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
-            <img src="/static/images/erp-logos/sap.svg" class="aia-logo" alt="SAP" />
+            <img src="/api/erp-logo/sap.svg" class="aia-logo" alt="SAP" />
             <div>
               <div style="font-size:10px;font-weight:800;color:#F0AB00;letter-spacing:.8px;text-transform:uppercase;">SAP S/4HANA</div>
               <div class="aia-agent-name" style="margin:0;">SAP Joule</div>
@@ -238,7 +238,7 @@
 
         <div class="aia-platform-card" onclick="selectPlatform('d365',this)">
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
-            <img src="/static/images/erp-logos/d365-fo.svg" class="aia-logo" alt="Microsoft D365" />
+            <img src="/api/erp-logo/d365-fo.svg" class="aia-logo" alt="Microsoft D365" />
             <div>
               <div style="font-size:10px;font-weight:800;color:#00A4EF;letter-spacing:.8px;text-transform:uppercase;">Microsoft D365</div>
               <div class="aia-agent-name" style="margin:0;">Microsoft Copilot</div>
@@ -249,7 +249,7 @@
 
         <div class="aia-platform-card" onclick="selectPlatform('oracle',this)">
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
-            <img src="/static/images/erp-logos/oracle-fusion.svg" class="aia-logo" alt="Oracle Cloud ERP" />
+            <img src="/api/erp-logo/oracle-fusion.svg" class="aia-logo" alt="Oracle Cloud ERP" />
             <div>
               <div style="font-size:10px;font-weight:800;color:#C74634;letter-spacing:.8px;text-transform:uppercase;">Oracle Cloud ERP</div>
               <div class="aia-agent-name" style="margin:0;">Oracle AI &amp; Autonomous</div>
@@ -260,7 +260,7 @@
 
         <div class="aia-platform-card" onclick="selectPlatform('salesforce',this)">
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
-            <img src="/static/images/erp-logos/salesforce.svg" class="aia-logo" alt="Salesforce" />
+            <img src="/api/erp-logo/salesforce.svg" class="aia-logo" alt="Salesforce" />
             <div>
               <div style="font-size:10px;font-weight:800;color:#00A1E0;letter-spacing:.8px;text-transform:uppercase;">Salesforce</div>
               <div class="aia-agent-name" style="margin:0;">Einstein &amp; Agentforce</div>
@@ -271,7 +271,7 @@
 
         <div class="aia-platform-card" onclick="selectPlatform('workday',this)">
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
-            <img src="/static/images/erp-logos/workday.svg" class="aia-logo" alt="Workday" />
+            <img src="/api/erp-logo/workday.svg" class="aia-logo" alt="Workday" />
             <div>
               <div style="font-size:10px;font-weight:800;color:#F5A623;letter-spacing:.8px;text-transform:uppercase;">Workday</div>
               <div class="aia-agent-name" style="margin:0;">Workday AI &amp; ML</div>
@@ -282,7 +282,7 @@
 
         <div class="aia-platform-card" onclick="selectPlatform('netsuite',this)">
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
-            <img src="/static/images/erp-logos/netsuite.svg" class="aia-logo" alt="NetSuite" />
+            <img src="/api/erp-logo/netsuite.svg" class="aia-logo" alt="NetSuite" />
             <div>
               <div style="font-size:10px;font-weight:800;color:#7B6FAA;letter-spacing:.8px;text-transform:uppercase;">NetSuite</div>
               <div class="aia-agent-name" style="margin:0;">NetSuite AI</div>
@@ -293,7 +293,7 @@
 
         <div class="aia-platform-card" onclick="selectPlatform('infor',this)">
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
-            <img src="/static/images/erp-logos/infor.svg" class="aia-logo" alt="Infor CloudSuite" />
+            <img src="/api/erp-logo/infor.svg" class="aia-logo" alt="Infor CloudSuite" />
             <div>
               <div style="font-size:10px;font-weight:800;color:#008542;letter-spacing:.8px;text-transform:uppercase;">Infor CloudSuite</div>
               <div class="aia-agent-name" style="margin:0;">Infor Coleman AI</div>
@@ -304,7 +304,7 @@
 
         <div class="aia-platform-card" onclick="selectPlatform('epicor',this)">
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
-            <img src="/static/images/erp-logos/epicor.svg" class="aia-logo" alt="Epicor Kinetic" />
+            <img src="/api/erp-logo/epicor.svg" class="aia-logo" alt="Epicor Kinetic" />
             <div>
               <div style="font-size:10px;font-weight:800;color:#E8792A;letter-spacing:.8px;text-transform:uppercase;">Epicor Kinetic</div>
               <div class="aia-agent-name" style="margin:0;">Epicor AI &amp; Automation</div>
@@ -315,7 +315,7 @@
 
         <div class="aia-platform-card" onclick="selectPlatform('servicenow',this)">
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
-            <img src="/static/images/erp-logos/servicenow.svg" class="aia-logo" alt="ServiceNow" />
+            <img src="/api/erp-logo/servicenow.svg" class="aia-logo" alt="ServiceNow" />
             <div>
               <div style="font-size:10px;font-weight:800;color:#62D84E;letter-spacing:.8px;text-transform:uppercase;">ServiceNow</div>
               <div class="aia-agent-name" style="margin:0;">Now Assist (GenAI)</div>
@@ -368,15 +368,15 @@
 
 <script>
 const ERP_LOGOS = {
-  sap:        '/static/images/erp-logos/sap.svg',
-  d365:       '/static/images/erp-logos/d365-fo.svg',
-  oracle:     '/static/images/erp-logos/oracle-fusion.svg',
-  salesforce: '/static/images/erp-logos/salesforce.svg',
-  workday:    '/static/images/erp-logos/workday.svg',
-  netsuite:   '/static/images/erp-logos/netsuite.svg',
-  infor:      '/static/images/erp-logos/infor.svg',
-  epicor:     '/static/images/erp-logos/epicor.svg',
-  servicenow: '/static/images/erp-logos/servicenow.svg',
+  sap:        '/api/erp-logo/sap.svg',
+  d365:       '/api/erp-logo/d365-fo.svg',
+  oracle:     '/api/erp-logo/oracle-fusion.svg',
+  salesforce: '/api/erp-logo/salesforce.svg',
+  workday:    '/api/erp-logo/workday.svg',
+  netsuite:   '/api/erp-logo/netsuite.svg',
+  infor:      '/api/erp-logo/infor.svg',
+  epicor:     '/api/erp-logo/epicor.svg',
+  servicenow: '/api/erp-logo/servicenow.svg',
 };
 
 const ERP_AGENTS = {

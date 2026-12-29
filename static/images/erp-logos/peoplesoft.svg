@@ -6,9 +6,8 @@
     </linearGradient>
   </defs>
   <rect width="200" height="200" rx="20" fill="url(#psGrad)"/>
-  <!-- People silhouette mark -->
-  <circle cx="100" cy="62" r="22" fill="#ffffff" opacity="0.3"/>
-  <path d="M54,130 Q54,100 100,100 Q146,100 146,130 L146,145 L54,145 Z" fill="#ffffff" opacity="0.3"/>
-  <text x="100" y="175" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="22" fill="#ffffff" text-anchor="middle" letter-spacing="-0.5">PeopleSoft</text>
-  <text x="100" y="192" font-family="Arial,Helvetica,sans-serif" font-weight="400" font-size="11" fill="#FFAA99" text-anchor="middle">by Oracle</text>
+  <circle cx="100" cy="58" r="22" fill="#ffffff" opacity="0.3"/>
+  <path d="M54,118 Q54,88 100,88 Q146,88 146,118 L146,132 L54,132 Z" fill="#ffffff" opacity="0.3"/>
+  <text x="100" y="162" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="22" fill="#ffffff" text-anchor="middle" letter-spacing="-0.5">PeopleSoft</text>
+  <text x="100" y="182" font-family="Arial,Helvetica,sans-serif" font-weight="400" font-size="13" fill="#FFAA99" text-anchor="middle">by Oracle</text>
 </svg>
