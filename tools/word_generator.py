@@ -514,23 +514,25 @@ def create_frd_document(content: dict, erp_system: str, company_name: str,
     _h1(doc, "6. Integration Requirements")
     integrations = sections.get("integration_requirements", [])
     if integrations:
-        it = doc.add_table(rows=1, cols=5)
+        headers = ["Integration", "Source", "Target", "Data Exchanged", "OOB Mechanism", "Frequency"]
+        keys = ["integration_name", "source_system", "target_system", "data_exchanged", "oob_mechanism", "frequency"]
+        it = doc.add_table(rows=1, cols=len(headers))
         it.style = 'Table Grid'
-        for i, h in enumerate(["Integration Name", "Source", "Target", "Frequency", "Direction"]):
+        for i, h in enumerate(headers):
             c = it.rows[0].cells[i]
             _set_cell_bg(c, COLORS["dark_blue"])
             p = c.paragraphs[0]
             p.add_run(h).font.color.rgb = COLORS["white"]
             p.runs[0].font.bold = True
-            p.runs[0].font.size = Pt(9)
+            p.runs[0].font.size = Pt(8)
         for idx, intg in enumerate(integrations):
             row = it.add_row()
             bg = COLORS["light_blue"] if idx % 2 == 0 else COLORS["white"]
-            for j, key in enumerate(["integration_name", "source_system", "target_system", "frequency", "direction"]):
+            for j, key in enumerate(keys):
                 c = row.cells[j]
                 _set_cell_bg(c, bg)
                 p = c.paragraphs[0]
-                p.add_run(intg.get(key, "")).font.size = Pt(9)
+                p.add_run(str(intg.get(key, ""))).font.size = Pt(8)
         doc.add_paragraph()
 
     # 7. Data Migration Requirements

@@ -506,8 +506,9 @@ Generate a complete FRD with the following sections. Format as structured JSON w
       {{
         "integration_name": "...",
         "source_system": "...",
-        "target_system": "...",
+        "target_system": "... (3rd-party app OR another ERP e.g. Workday)",
         "data_exchanged": "...",
+        "oob_mechanism": "OOB connector / API / OData / IDoc-BAPI / iPaaS template used",
         "frequency": "...",
         "direction": "...",
         "priority": "..."
@@ -539,14 +540,35 @@ Generate a complete FRD with the following sections. Format as structured JSON w
   }}
 }}
 
+EVERY section below must be fully populated — do NOT leave reporting_requirements,
+integration_requirements, data_migration_requirements, non_functional_requirements,
+constraints_assumptions or open_issues empty.
+
 Generate at least 15-20 detailed functional requirements covering all in-scope modules.
 - Use the EXACT OOB chart of accounts, document types, roles, transaction codes, and workflow names from the system prompt OOB knowledge.
 - Classify each requirement as "Standard Config", "Extension/Custom", or "Gap" based on whether OOB covers it.
 - In oob_mapping, state the specific OOB feature/config that covers the requirement (or why it cannot).
+
+INTEGRATION REQUIREMENTS — provide at least 8 integrations and emphasise OUT-OF-THE-BOX
+connectors. Cover BOTH:
+  (a) 3rd-party software: CRM (e.g. Salesforce), procurement/spend (Coupa, SAP Ariba,
+      Concur expense), payroll/HR, banking/payments (BACS/SEPA/SWIFT, host-to-host),
+      e-commerce (Shopify), tax (Avalara), EDI, BI, and middleware (Dell Boomi,
+      MuleSoft, Azure Logic Apps, SAP Integration Suite).
+  (b) OTHER ERP / enterprise systems — e.g. Workday (HCM/payroll → {erp_system} GL and
+      cost centres), another finance ERP during a two-tier/coexistence model, or a
+      group consolidation system. State the specific OOB integration mechanism (API,
+      OData, IDoc/BAPI, prebuilt connector, iPaaS template) for each.
+
+- Reporting, data migration, NFRs, constraints/assumptions and open issues must each
+  contain realistic, specific entries.
 - Make all content specific to {erp_system} and {industry} industry. Return only valid JSON."""
 
+    # Raised budget: the FRD has many fully-populated sections (15-20 requirements
+    # plus reporting, integration, migration, NFR, etc.) and was truncating at 8192,
+    # leaving later sections empty.
     return _extract_json(_call_claude(
-        build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name), prompt, max_tokens=8192
+        build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name), prompt, max_tokens=16000
     ))
 
 
@@ -699,8 +721,9 @@ Generate a complete FDD as structured JSON with these exact keys:
 
 Return only valid JSON with specific {erp_system} configuration terminology and realistic design decisions."""
 
+    # Raised budget to match the FDD's many design sections and avoid truncation.
     return _extract_json(_call_claude(
-        build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name), prompt, max_tokens=8192
+        build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name), prompt, max_tokens=16000
     ))
 
 
