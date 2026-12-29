@@ -341,6 +341,71 @@ def _call_claude(system_text: str, user_prompt: str, max_tokens: int) -> str:
     return ""
 
 
+def _repair_truncated_json(text: str) -> dict | None:
+    """Salvage a truncated or fenced JSON object.
+
+    Large documents can hit the output-token limit mid-JSON, leaving an
+    unbalanced, unparseable object. This trims the text back to the last
+    structurally complete element and closes any still-open brackets, so the
+    sections that DID generate are recovered instead of dumped as raw text.
+    """
+    # Strip a leading code fence even when the closing fence was truncated away.
+    text = re.sub(r'^\s*```(?:json)?\s*', '', text.strip())
+    start = text.find('{')
+    if start < 0:
+        return None
+    s = text[start:]
+
+    in_str = False
+    esc = False
+    last_safe = None  # index of a safe cut point (after a closed bracket / before a comma)
+    for i, ch in enumerate(s):
+        if in_str:
+            if esc:
+                esc = False
+            elif ch == '\\':
+                esc = True
+            elif ch == '"':
+                in_str = False
+            continue
+        if ch == '"':
+            in_str = True
+        elif ch in '}]':
+            last_safe = i + 1
+        elif ch == ',':
+            last_safe = i
+
+    if not last_safe:
+        return None
+
+    prefix = s[:last_safe].rstrip().rstrip(',')
+    # Recompute the open-bracket stack over the trimmed prefix, then close it.
+    stack = []
+    ins = False
+    e = False
+    for ch in prefix:
+        if ins:
+            if e:
+                e = False
+            elif ch == '\\':
+                e = True
+            elif ch == '"':
+                ins = False
+            continue
+        if ch == '"':
+            ins = True
+        elif ch in '{[':
+            stack.append(ch)
+        elif ch in '}]':
+            if stack:
+                stack.pop()
+    closers = ''.join('}' if c == '{' else ']' for c in reversed(stack))
+    try:
+        return json.loads(prefix + closers)
+    except json.JSONDecodeError:
+        return None
+
+
 def _extract_json(text: str) -> dict:
     """Extract JSON from response text with multiple fallback strategies."""
     text = text.strip()
@@ -364,6 +429,13 @@ def _extract_json(text: str) -> dict:
             return json.loads(text[start:end])
         except json.JSONDecodeError:
             pass
+
+    # Last resort: salvage a truncated response so partial sections still render.
+    repaired = _repair_truncated_json(text)
+    if repaired is not None:
+        repaired.setdefault("_note", "Document was truncated during generation; "
+                                     "recovered the sections that completed.")
+        return repaired
 
     return {"raw_content": text, "error": "JSON parsing failed"}
 
@@ -752,9 +824,11 @@ Requirements:
 - The implementation_roadmap must be phased (Foundation → core module → integration → parallel → UAT/training → go-live/hypercare) with exit criteria per phase.
 - Make every section specific to {erp_system} and the {industry} industry. Return only valid JSON."""
 
+    # Blueprint is the largest document (17 sections, embedded process flows),
+    # so give it ample output budget to avoid mid-JSON truncation.
     return _extract_json(_call_claude(
         build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name),
-        prompt, max_tokens=8192
+        prompt, max_tokens=20000
     ))
 
 
