@@ -215,6 +215,73 @@ def _bullet(doc: Document, text: str, level: int = 0):
     return p
 
 
+# ─── Auto-filled Table of Contents ────────────────────────────────────────────
+_TOC_MARKER = "[[__TOC__]]"
+
+
+def _add_toc(doc: Document):
+    """Add a 'Table of Contents' heading + a findable marker paragraph.
+    Call _fill_toc(doc) at the END of the build to populate it from the headings."""
+    _h1(doc, "Table of Contents")
+    p = doc.add_paragraph()
+    r = p.add_run(_TOC_MARKER)
+    r.font.size = Pt(1)          # effectively invisible until replaced
+    r.font.color.rgb = COLORS["white"]
+    return p
+
+
+def _fill_toc(doc: Document):
+    """Populate the TOC marker with every heading/sub-heading that follows it.
+
+    Headings are detected by the font size set in _h1/_h2/_h3 (14/12/11pt bold),
+    so this works for ALL document builders without needing Word to update a field.
+    Body paragraphs (10pt) and table-cell text are ignored.
+    """
+    paras = list(doc.paragraphs)
+    toc_idx = None
+    for i, p in enumerate(paras):
+        if _TOC_MARKER in p.text or "Update Field to generate" in p.text:
+            toc_idx = i
+            break
+    if toc_idx is None or toc_idx + 1 >= len(paras):
+        return
+
+    entries = []
+    for p in paras[toc_idx + 1:]:
+        if not p.runs:
+            continue
+        r = p.runs[0]
+        if not (r.font.bold and r.font.size):
+            continue
+        pt = int(r.font.size.pt)
+        level = 1 if pt >= 14 else 2 if pt >= 12 else 3 if pt >= 11 else 0
+        if level == 0:
+            continue
+        text = p.text.strip()
+        if text and text != _TOC_MARKER:
+            entries.append((level, text))
+
+    # Clear the marker placeholder text.
+    marker = paras[toc_idx]
+    for r in list(marker.runs):
+        r.text = ""
+
+    if not entries:
+        marker.add_run("(No headings found)").font.size = Pt(9)
+        return
+
+    # Insert TOC entries (in order) immediately before the first content paragraph.
+    ref = paras[toc_idx + 1]
+    for level, text in entries:
+        newp = ref.insert_paragraph_before()
+        newp.paragraph_format.left_indent = Inches(0.25 * (level - 1))
+        newp.paragraph_format.space_after = Pt(2)
+        run = newp.add_run(text)
+        run.font.size = Pt(10 if level == 1 else 9)
+        run.font.bold = (level == 1)
+        run.font.color.rgb = COLORS["dark_blue"] if level == 1 else COLORS["grey"]
+
+
 def _add_revision_table(doc: Document):
     """Add a standard revision history table."""
     _h2(doc, "Revision History")
@@ -420,9 +487,8 @@ def create_frd_document(content: dict, erp_system: str, company_name: str,
     _add_header_footer(doc, project_name, doc_title, company_name)
     _add_revision_table(doc)
 
-    # Table of Contents placeholder
-    _h1(doc, "Table of Contents")
-    _body(doc, "[Right-click → Update Field to generate Table of Contents]")
+    # Table of Contents (auto-filled from the headings via _fill_toc at the end)
+    _add_toc(doc)
     doc.add_page_break()
 
     # 1. Executive Summary
@@ -598,6 +664,7 @@ def create_frd_document(content: dict, erp_system: str, company_name: str,
                 p.add_run(issue.get(key, "")).font.size = Pt(9)
 
     # Save
+    _fill_toc(doc)
     OUTPUT_DIR.mkdir(exist_ok=True)
     filename = f"FRD_{company_name.replace(' ','_')}_{erp_system.replace(' ','_').replace('/','_')}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.docx"
     filepath = OUTPUT_DIR / filename
@@ -624,8 +691,7 @@ def create_fdd_document(content: dict, erp_system: str, company_name: str,
     _add_header_footer(doc, project_name, doc_title, company_name)
     _add_revision_table(doc)
 
-    _h1(doc, "Table of Contents")
-    _body(doc, "[Right-click → Update Field to generate Table of Contents]")
+    _add_toc(doc)
     doc.add_page_break()
 
     # Solution Overview
@@ -809,6 +875,7 @@ def create_fdd_document(content: dict, erp_system: str, company_name: str,
     _h2(doc, "8.4 Rollback Plan")
     _body(doc, co.get("rollback_plan",""))
 
+    _fill_toc(doc)
     OUTPUT_DIR.mkdir(exist_ok=True)
     filename = f"FDD_{company_name.replace(' ','_')}_{erp_system.replace(' ','_').replace('/','_')}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.docx"
     filepath = OUTPUT_DIR / filename
@@ -1330,6 +1397,10 @@ def create_generic_document(content: dict, doc_type: str, erp_system: str,
     _add_header_footer(doc, project_name, doc_title, company_name)
     _add_revision_table(doc)
 
+    # Table of Contents (auto-filled from the section headings by _fill_toc below)
+    _add_toc(doc)
+    doc.add_page_break()
+
     def render_value(val, depth=0, number_prefix=""):
         # Scalars → body paragraph (or navigation path)
         if _g_is_scalar(val):
@@ -1406,6 +1477,7 @@ def create_generic_document(content: dict, doc_type: str, erp_system: str,
             _h1(doc, f"{i+1}. {label}")
             render_value(val, depth=0, number_prefix=f"{i+1}.")
 
+    _fill_toc(doc)
     OUTPUT_DIR.mkdir(exist_ok=True)
     safe_type = doc_type.replace(" ", "_").replace("/", "_")
     filename = f"{safe_type}_{company_name.replace(' ','_')}_{erp_system.replace(' ','_').replace('/','_')}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.docx"
