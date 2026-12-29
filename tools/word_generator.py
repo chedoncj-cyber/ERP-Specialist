@@ -899,6 +899,9 @@ def create_training_manual(content: dict, erp_system: str, company_name: str,
     _add_cover_page(doc, doc_title, erp_system + " Training", company_name, erp_system)
     _add_header_footer(doc, project_name, doc_title, company_name)
 
+    _add_toc(doc)
+    doc.add_page_break()
+
     _h1(doc, "Training Manual Introduction")
     _add_info_box(doc, "Purpose",
                   f"This training manual provides step-by-step guidance for {audience}s on using {erp_system}. "
@@ -1010,6 +1013,7 @@ def create_training_manual(content: dict, erp_system: str, company_name: str,
         run.font.color.rgb = COLORS["dark_blue"]
         p.add_run(g.get("definition","")).font.size = Pt(10)
 
+    _fill_toc(doc)
     OUTPUT_DIR.mkdir(exist_ok=True)
     aud_short = audience.replace(" ","_")
     filename = f"Training_Manual_{aud_short}_{company_name.replace(' ','_')}_{erp_system.replace(' ','_').replace('/','_')}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.docx"
@@ -1033,6 +1037,9 @@ def create_project_charter(content: dict, erp_system: str, company_name: str,
     doc_title = content.get("document_title", "Project Charter")
     _add_cover_page(doc, doc_title, erp_system + " Implementation", company_name, erp_system)
     _add_header_footer(doc, project_name, doc_title, company_name)
+
+    _add_toc(doc)
+    doc.add_page_break()
 
     sections = content.get("sections", {})
 
@@ -1157,6 +1164,7 @@ def create_project_charter(content: dict, erp_system: str, company_name: str,
                 p = row.cells[j].paragraphs[0]
                 p.add_run(appr.get(key,"")).font.size = Pt(10)
 
+    _fill_toc(doc)
     OUTPUT_DIR.mkdir(exist_ok=True)
     filename = f"Project_Charter_{company_name.replace(' ','_')}_{erp_system.replace(' ','_').replace('/','_')}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.docx"
     filepath = OUTPUT_DIR / filename
@@ -1236,6 +1244,9 @@ def create_migration_document(content: dict, doc_type: str, from_erp: str, to_er
     _add_header_footer(doc, project_name, doc_title, company_name)
     _add_revision_table(doc)
 
+    _add_toc(doc)
+    doc.add_page_break()
+
     def render_value(val, depth=0):
         if isinstance(val, str):
             if _is_nav_path(val):
@@ -1277,6 +1288,7 @@ def create_migration_document(content: dict, doc_type: str, from_erp: str, to_er
         _h1(doc, f"{i+1}. {label}")
         render_value(val)
 
+    _fill_toc(doc)
     OUTPUT_DIR.mkdir(exist_ok=True)
     safe_from = from_erp.replace(" ", "_").replace("/", "_").replace(".", "")[:20]
     safe_to = to_erp.replace(" ", "_").replace("/", "_").replace(".", "")[:20]
