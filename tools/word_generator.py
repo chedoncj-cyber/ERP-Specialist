@@ -1219,6 +1219,98 @@ def create_migration_document(content: dict, doc_type: str, from_erp: str, to_er
     return filename
 
 
+# ─── Generic table helpers (SIBYLLINE-style section mapping) ──────────────────
+
+def _g_is_scalar(v) -> bool:
+    return isinstance(v, (str, int, float, bool)) or v is None
+
+
+def _g_is_scalar_list(v) -> bool:
+    return isinstance(v, list) and all(_g_is_scalar(i) for i in v)
+
+
+def _g_cell_fill(cell, val, size: int = 8):
+    """Write a value into a table cell; lists become bulleted multi-line cells."""
+    p = cell.paragraphs[0]
+    if isinstance(val, list):
+        items = [str(x) for x in val if str(x).strip()]
+    elif isinstance(val, dict):
+        items = [f"{k.replace('_',' ').title()}: {v}" for k, v in val.items()]
+    else:
+        items = [("" if val is None else str(val))]
+    if not items:
+        items = [""]
+    for i, it in enumerate(items):
+        if i > 0:
+            p.add_run().add_break()
+        prefix = "• " if len(items) > 1 else ""
+        r = p.add_run(prefix + it)
+        r.font.size = Pt(size)
+
+
+def _g_kv_table(doc: Document, data: dict):
+    """2-column Item | Detail table for a flat dict (SIBYLLINE Document-Control style)."""
+    rows = [(k, v) for k, v in data.items() if v not in (None, "", [], {})]
+    if not rows:
+        return
+    table = doc.add_table(rows=1, cols=2)
+    table.style = "Table Grid"
+    table.autofit = True
+    hdr = table.rows[0]
+    for i, h in enumerate(["Item", "Detail"]):
+        c = hdr.cells[i]
+        _set_cell_bg(c, COLORS["dark_blue"])
+        r = c.paragraphs[0].add_run(h)
+        r.font.color.rgb = COLORS["white"]; r.font.bold = True; r.font.size = Pt(8)
+    for idx, (k, v) in enumerate(rows):
+        tr = table.add_row()
+        bg = COLORS["light_grey"] if idx % 2 == 0 else COLORS["white"]
+        _set_cell_bg(tr.cells[0], bg); _set_cell_bg(tr.cells[1], bg)
+        kr = tr.cells[0].paragraphs[0].add_run(k.replace("_", " ").title())
+        kr.font.bold = True; kr.font.size = Pt(8)
+        _g_cell_fill(tr.cells[1], v)
+    doc.add_paragraph()
+
+
+def _g_auto_table(doc: Document, records: list):
+    """Multi-column table from a list of flat dicts (register style)."""
+    keys = []
+    for rec in records:
+        for k in rec:
+            if k not in keys:
+                keys.append(k)
+    keys = keys[:6]
+    if not keys:
+        return
+    table = doc.add_table(rows=1, cols=len(keys))
+    table.style = "Table Grid"
+    table.autofit = True
+    hdr = table.rows[0]
+    for i, k in enumerate(keys):
+        c = hdr.cells[i]
+        _set_cell_bg(c, COLORS["dark_blue"])
+        r = c.paragraphs[0].add_run(k.replace("_", " ").title())
+        r.font.color.rgb = COLORS["white"]; r.font.bold = True; r.font.size = Pt(8)
+        c.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
+    for idx, rec in enumerate(records):
+        tr = table.add_row()
+        bg = COLORS["light_grey"] if idx % 2 == 0 else COLORS["white"]
+        for j, k in enumerate(keys):
+            _set_cell_bg(tr.cells[j], bg)
+            _g_cell_fill(tr.cells[j], rec.get(k, ""))
+    doc.add_paragraph()
+
+
+def _g_record_label(rec: dict, idx: int) -> str:
+    """Pick a readable heading for a record in a list of dicts."""
+    for k in ("process_name", "name", "title", "report_name", "interface_name",
+              "requirement_id", "interface_id", "report_id", "id", "risk", "phase",
+              "module", "role_name", "automation"):
+        if rec.get(k):
+            return str(rec[k])
+    return f"Item {idx + 1}"
+
+
 def create_generic_document(content: dict, doc_type: str, erp_system: str,
                              company_name: str, project_name: str) -> str:
     """Generic Word document creator for Config Guide, Tech Spec, Gap Analysis, UAT Scripts, etc."""
@@ -1236,43 +1328,81 @@ def create_generic_document(content: dict, doc_type: str, erp_system: str,
     _add_header_footer(doc, project_name, doc_title, company_name)
     _add_revision_table(doc)
 
-    def render_value(val, depth=0):
-        if isinstance(val, str):
-            if _is_nav_path(val):
-                _nav_path(doc, val)
+    def render_value(val, depth=0, number_prefix=""):
+        # Scalars → body paragraph (or navigation path)
+        if _g_is_scalar(val):
+            text = "" if val is None else str(val)
+            if not text.strip():
+                return
+            if _is_nav_path(text):
+                _nav_path(doc, text)
             else:
-                _body(doc, val)
-        elif isinstance(val, list):
-            for item in val:
-                if isinstance(item, dict):
-                    render_dict(item, depth + 1)
-                elif isinstance(item, str) and _is_nav_path(item):
-                    _nav_path(doc, item)
-                else:
-                    _bullet(doc, str(item), depth)
-        elif isinstance(val, dict):
-            render_dict(val, depth)
+                _body(doc, text)
+            return
 
-    def render_dict(d: dict, depth=0):
-        for key, val in d.items():
-            label = key.replace("_", " ").title()
-            if depth == 0:
-                _h2(doc, label)
-            elif depth == 1:
-                _h3(doc, label)
+        # Lists
+        if isinstance(val, list):
+            if not val:
+                return
+            dict_items = [i for i in val if isinstance(i, dict)]
+            if dict_items and len(dict_items) == len(val):
+                # List of records. Narrow + flat → one table; otherwise a
+                # numbered sub-block (heading + Item/Detail table) per record.
+                flat = all(
+                    all(_g_is_scalar(v) or _g_is_scalar_list(v) for v in rec.values())
+                    for rec in val
+                )
+                max_keys = max(len(rec) for rec in val)
+                if flat and max_keys <= 5:
+                    _g_auto_table(doc, val)
+                else:
+                    for idx, rec in enumerate(val):
+                        sub = f"{number_prefix}{idx + 1}" if number_prefix else str(idx + 1)
+                        _h3(doc, f"{sub}. {_g_record_label(rec, idx)}")
+                        # fields that are scalar/scalar-list → kv-table; rich fields recurse
+                        flat_fields = {k: v for k, v in rec.items()
+                                       if _g_is_scalar(v) or _g_is_scalar_list(v)}
+                        rich_fields = {k: v for k, v in rec.items()
+                                       if not (_g_is_scalar(v) or _g_is_scalar_list(v))}
+                        if flat_fields:
+                            _g_kv_table(doc, flat_fields)
+                        for rk, rv in rich_fields.items():
+                            _h3(doc, rk.replace("_", " ").title())
+                            render_value(rv, depth + 1)
             else:
-                p = doc.add_paragraph()
-                run = p.add_run(label + ": ")
-                run.font.bold = True
-                run.font.size = Pt(10)
-            render_value(val, depth)
+                for item in val:
+                    if isinstance(item, dict):
+                        render_value([item], depth)
+                    elif isinstance(item, str) and _is_nav_path(item):
+                        _nav_path(doc, item)
+                    else:
+                        _bullet(doc, str(item), depth)
+            return
+
+        # Dicts
+        if isinstance(val, dict):
+            # Flat dict of scalars/scalar-lists → Item/Detail table (SIBYLLINE style)
+            if val and all(_g_is_scalar(v) or _g_is_scalar_list(v) for v in val.values()):
+                _g_kv_table(doc, val)
+                return
+            # Mixed dict → heading per key, then recurse
+            sub_i = 0
+            for key, v in val.items():
+                sub_i += 1
+                label = key.replace("_", " ").title()
+                if depth == 0:
+                    _h2(doc, f"{number_prefix}{sub_i} {label}" if number_prefix else label)
+                else:
+                    _h3(doc, label)
+                render_value(v, depth + 1,
+                             number_prefix=f"{number_prefix}{sub_i}." if number_prefix else "")
 
     sections = content.get("sections", content)
     if isinstance(sections, dict):
         for i, (key, val) in enumerate(sections.items()):
             label = key.replace("_", " ").title()
             _h1(doc, f"{i+1}. {label}")
-            render_value(val)
+            render_value(val, depth=0, number_prefix=f"{i+1}.")
 
     OUTPUT_DIR.mkdir(exist_ok=True)
     safe_type = doc_type.replace(" ", "_").replace("/", "_")
