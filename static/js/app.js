@@ -1264,11 +1264,21 @@ async function pollJobStatus() {
 
     if (job.errors?.length) {
       const isTpl = e => e.includes('switching to Template Mode') || e.includes('[TEMPLATE');
+      const realErrors = job.errors.filter(e => !isTpl(e));
+      const hasTpl = job.errors.some(isTpl);
       let html = '';
-      if (job.errors.some(isTpl))
-        html += `<div class="error-item" style="background:rgba(245,158,11,.1);color:#92400E;"><strong>📋 Template Mode</strong> — Add API key for AI content.</div>`;
-      html += job.errors.filter(e => !isTpl(e)).map(e => `<div class="error-item">${e}</div>`).join('');
-      if (html) { document.getElementById('error-log').style.display='block'; document.getElementById('error-list').innerHTML=html; }
+      if (hasTpl)
+        html += `<div class="error-item" style="background:rgba(245,158,11,.1);color:#92400E;"><strong>📋 Template Mode</strong> — The AI service is unavailable (no API credit), so documents were generated as professional templates. Add a valid API key for AI-personalised content. Your documents still downloaded.</div>`;
+      html += realErrors.map(e => `<div class="error-item">${e}</div>`).join('');
+      if (html) {
+        // Only call it an "error" when there are real errors; Template Mode alone is a notice.
+        const titleEl = document.getElementById('error-log-title');
+        if (titleEl) titleEl.textContent = realErrors.length
+          ? '⚠️ Errors During Generation'
+          : 'ℹ️ Generation Notice';
+        document.getElementById('error-log').style.display='block';
+        document.getElementById('error-list').innerHTML=html;
+      }
     }
 
     if (job.status === 'completed' || job.status === 'failed') {
