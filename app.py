@@ -180,6 +180,16 @@ OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 # Load completed/failed jobs from disk so they survive server restarts
 load_persisted_jobs()
 
+# Seed the Data Caucus brain with durable Solution-Blueprint knowledge for every
+# ERP (Azure container storage is ephemeral, so re-seed on each startup). This
+# guarantees the Intelligence/Caucus screens always have solution-design content.
+try:
+    from tools.solution_blueprint_seed import seed_all as _seed_solution_knowledge
+    _seeded = _seed_solution_knowledge()
+    print(f"  [caucus] Seeded solution-blueprint knowledge for {len(_seeded)} ERPs")
+except Exception as _e:
+    print(f"  [caucus] solution knowledge seed skipped: {_e}")
+
 # Validate and auto-generate any missing ERP logos at startup
 try:
     from tools.logo_generator import validate_and_fix_logos

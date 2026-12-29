@@ -461,19 +461,29 @@ def refresh_all_erps(erp_list: list[str] = None, max_workers: int = 4) -> dict:
 
 def load_stored_snippets(erp_system: str, max_snippets: int = 10) -> list[dict]:
     """
-    Load latest stored snippets for an ERP from the latest/ dir.
+    Load latest stored snippets for an ERP from the latest/ dir, always prefixed
+    with the durable Solution-Blueprint knowledge seed so the Data Caucus has a
+    reliable baseline even before any live refresh has run.
     Returns list of {snippet, url, title, source} dicts.
-    Called by caucus_generate() to augment live search.
     """
+    # Durable solution-blueprint knowledge (survives daily refresh) comes first.
+    seed: list[dict] = []
+    try:
+        from tools.solution_blueprint_seed import load_solution_knowledge
+        seed = load_solution_knowledge(erp_system)
+    except Exception:
+        seed = []
+
+    live: list[dict] = []
     slug = _erp_slug(erp_system)
     latest_file = _LATEST_DIR / f"{slug}.json"
-    if not latest_file.exists():
-        return []
-    try:
-        data = json.loads(latest_file.read_text(encoding="utf-8"))
-        return data.get("snippets", [])[:max_snippets]
-    except Exception:
-        return []
+    if latest_file.exists():
+        try:
+            live = json.loads(latest_file.read_text(encoding="utf-8")).get("snippets", [])
+        except Exception:
+            live = []
+
+    return (seed + live)[:max_snippets] if (seed or live) else []
 
 
 def get_refresh_index() -> dict:

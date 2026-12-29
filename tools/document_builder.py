@@ -15,7 +15,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from tools.ai_generator import (
-    generate_frd, generate_fdd, generate_training_manual,
+    generate_frd, generate_fdd, generate_solution_blueprint, generate_training_manual,
     generate_config_guide, generate_technical_spec,
     generate_project_charter, generate_gap_analysis,
     generate_uat_scripts, generate_change_management_plan,
@@ -524,6 +524,14 @@ DOCUMENT_TYPES = {
         "description": "Describes HOW the system will be configured to meet requirements",
         "format": "word",
         "icon": "📐",
+        "pillar": "2_implementation",
+        "pillar_label": "Pillar 2: Implementation Delivery",
+    },
+    "solution_blueprint": {
+        "name": "Solution Blueprint (Solution Design)",
+        "description": "The single authoritative solution design — synthesises FRD + FDD + architecture with business processes embedded and a phased delivery roadmap",
+        "format": "word",
+        "icon": "🧭",
         "pillar": "2_implementation",
         "pillar_label": "Pillar 2: Implementation Delivery",
     },
@@ -1524,6 +1532,8 @@ def _get_ai_content(doc_type: str, business: str, erp_system: str, modules: list
         return generate_frd(business, erp_system, modules, company, company_size, industry)
     elif doc_type == "fdd":
         return generate_fdd(business, erp_system, modules, company, company_size, industry, frd_content)
+    elif doc_type == "solution_blueprint":
+        return generate_solution_blueprint(business, erp_system, modules, company, company_size, industry, frd_content)
     elif doc_type == "technical_spec":
         return generate_technical_spec(business, erp_system, modules, company, company_size, industry)
     elif doc_type == "training_manual_user":
@@ -1715,7 +1725,7 @@ def _get_ai_content(doc_type: str, business: str, erp_system: str, modules: list
 def _get_template_content(doc_type: str, business: str, erp_system: str, modules: list,
                           company: str, company_size: str, industry: str, frd_content=None) -> dict:
     """Return template content for docs that normally use AI."""
-    extra = {"frd_content": frd_content} if doc_type == "fdd" else {}
+    extra = {"frd_content": frd_content} if doc_type in ("fdd", "solution_blueprint") else {}
     return generate_template(doc_type, business, erp_system, modules, company, company_size, industry, extra)
 
 
@@ -1726,6 +1736,8 @@ def _build_file(doc_type: str, content: dict, erp_system: str, company: str,
         return create_frd_document(content, erp_system, company, project)
     elif doc_type == "fdd":
         return create_fdd_document(content, erp_system, company, project)
+    elif doc_type == "solution_blueprint":
+        return create_generic_document(content, "Solution_Blueprint", erp_system, company, project)
     elif doc_type == "technical_spec":
         return create_generic_document(content, "Technical_Specification", erp_system, company, project)
     elif doc_type == "training_manual_user":
@@ -2106,8 +2118,11 @@ def _build_documents(job_id: str, inputs: dict):
             _jobs[job_id]["progress"] = _jobs[job_id].get("progress", 0) + 1
         return raw_content
 
-    # ── Phase 1: FRD must finish before FDD can start ──────────────────────────
-    need_frd_first = "frd" in doc_types and "fdd" in doc_types
+    # ── Phase 1: FRD must finish before FDD / Solution Blueprint can start ──────
+    # Both the FDD and the Solution Blueprint are richer when they can read the
+    # generated FRD, so generate the FRD first whenever either is also requested.
+    _frd_dependents = {"fdd", "solution_blueprint"}
+    need_frd_first = "frd" in doc_types and bool(_frd_dependents & set(doc_types))
     if need_frd_first:
         frd_content = _submit_and_record("frd")
         parallel_types = [d for d in doc_types if d != "frd"]
@@ -2123,7 +2138,7 @@ def _build_documents(job_id: str, inputs: dict):
                 pool.submit(
                     _submit_and_record,
                     dt,
-                    frd_content if dt == "fdd" else None,
+                    frd_content if dt in ("fdd", "solution_blueprint") else None,
                 ): dt
                 for dt in parallel_types
             }

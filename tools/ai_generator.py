@@ -632,6 +632,132 @@ Return only valid JSON with specific {erp_system} configuration terminology and 
     ))
 
 
+def generate_solution_blueprint(business_process: str, erp_system: str, modules: list,
+                                company_name: str, company_size: str, industry: str,
+                                frd_content: dict = None, fdd_content: dict = None) -> dict:
+    """Generate a Solution Blueprint / Solution Design Document.
+
+    This is the single authoritative solution design that synthesises the FRD
+    (what the business needs) and the FDD (how it is configured) into one
+    cohesive end-to-end solution — with business processes embedded, the
+    ecosystem/integration architecture, and a phased delivery roadmap.
+
+    Benchmarked on the Sibylline D365 document set (SIB-FDD/FRD/OMNI): combines
+    the FRD's business context + functional requirements, the FDD's design
+    decisions, and the ecosystem onboarding plan's architecture + phasing.
+    Works for ANY ERP via the per-ERP OOB knowledge in build_system_prompt.
+    """
+    doc_structure = load_doc_structure("solution_blueprint")
+
+    # Fold in any already-generated FRD / FDD so the blueprint stays consistent
+    # with them instead of re-deriving requirements from scratch.
+    prior = ""
+    if frd_content and isinstance(frd_content, dict):
+        reqs = frd_content.get("sections", {}).get("functional_requirements", [])
+        if reqs:
+            prior += "KEY FUNCTIONAL REQUIREMENTS (from FRD):\n" + "\n".join(
+                f"- {r.get('requirement_id','')}: {r.get('title','')} [{r.get('type','')}]"
+                for r in reqs[:15]
+            ) + "\n\n"
+    if fdd_content and isinstance(fdd_content, dict):
+        designs = fdd_content.get("sections", {}).get("configuration_design", []) \
+            or fdd_content.get("sections", {}).get("entity_design", [])
+        if designs:
+            prior += "KEY DESIGN DECISIONS (from FDD):\n" + "\n".join(
+                f"- {d.get('title', d.get('name','')) }" for d in designs[:15] if isinstance(d, dict)
+            ) + "\n\n"
+
+    prompt = f"""Generate a comprehensive SOLUTION BLUEPRINT (Solution Design Document) for the following ERP implementation. This is the single authoritative design that ties the whole solution together — executives, architects and the delivery team all work from it.
+
+COMPANY: {company_name}
+INDUSTRY: {industry}
+COMPANY SIZE: {company_size}
+ERP SYSTEM: {erp_system}
+MODULES IN SCOPE: {', '.join(modules)}
+
+BUSINESS PROCESS / CONTEXT:
+{business_process}
+
+{prior}DOCUMENT STRUCTURE GUIDANCE:
+{doc_structure[:2500] if doc_structure else ''}
+
+Produce a solution blueprint to the standard of a tier-1 systems integrator (benchmark: an integrated Microsoft Dynamics 365 ecosystem blueprint covering CE + F&O + Project Operations with a dual-write integration hub, phased onboarding, and embedded business process flows). Business processes MUST be embedded as explicit step-by-step flows, not just described. Format as structured JSON with these exact keys:
+
+{{
+  "document_title": "Solution Blueprint",
+  "project_name": "...",
+  "version": "1.0",
+  "sections": {{
+    "document_control": {{"author": "...", "status": "Draft", "reviewers": ["..."], "source_documents": ["FRD", "FDD"]}},
+    "executive_summary": {{"content": "...", "key_outcomes": ["...", "..."], "business_value": ["...", "..."]}},
+    "business_context": {{
+      "organisation_overview": "...",
+      "business_drivers": ["...", "..."],
+      "current_state_pain_points": ["...", "..."],
+      "target_state_vision": "..."
+    }},
+    "solution_architecture": {{
+      "overview": "...",
+      "components": [
+        {{"name": "...", "role": "...", "is_master_for": "...", "key_capabilities": ["..."]}}
+      ],
+      "integration_hub": {{"name": "...", "pattern": "...", "entities_synced": ["..."], "activation_point": "..."}},
+      "foundation_platform": ["...", "..."]
+    }},
+    "solution_scope": {{"in_scope": ["...", "..."], "out_of_scope": ["...", "..."], "assumptions": ["..."]}},
+    "functional_solution_design": [
+      {{
+        "module": "...",
+        "solution_summary": "...",
+        "key_configuration": ["...", "..."],
+        "oob_vs_custom": "...",
+        "requirements_covered": ["FR-001", "..."]
+      }}
+    ],
+    "business_process_flows": [
+      {{
+        "process_name": "...",
+        "trigger": "...",
+        "actors": ["..."],
+        "systems_touched": ["..."],
+        "steps": ["1. ...", "2. ...", "3. ...", "4. ..."],
+        "controls_and_approvals": ["..."],
+        "outputs": ["..."]
+      }}
+    ],
+    "data_and_entity_design": {{"master_data": ["..."], "key_entities": ["..."], "ownership_model": "..."}},
+    "integration_design": [
+      {{"interface_id": "INT-001", "name": "...", "source": "...", "target": "...", "direction": "...", "frequency": "...", "data": "...", "technology": "..."}}
+    ],
+    "security_and_compliance": {{"role_model": ["..."], "data_residency": "...", "compliance_controls": ["..."], "sod_controls": ["..."]}},
+    "automation_design": [
+      {{"automation": "...", "trigger": "...", "action": "...", "platform": "..."}}
+    ],
+    "data_migration_strategy": {{"approach": "...", "objects": ["..."], "sequencing": ["..."], "validation": "..."}},
+    "reporting_and_analytics": [
+      {{"report_name": "...", "audience": "...", "platform": "...", "type": "Standard | Custom"}}
+    ],
+    "non_functional_requirements": {{"performance": "...", "availability": "...", "scalability": "...", "security": "..."}},
+    "implementation_roadmap": [
+      {{"phase": "Phase 0 — Foundation", "weeks": "1-4", "objectives": ["..."], "exit_criteria": ["..."]}}
+    ],
+    "risks_assumptions_dependencies": {{"risks": [{{"risk": "...", "mitigation": "..."}}], "dependencies": ["..."]}},
+    "acceptance_criteria": ["...", "..."]
+  }}
+}}
+
+Requirements:
+- Embed at least 4-6 detailed business process flows with explicit numbered steps, actors, systems touched, and controls/approvals.
+- Use the EXACT OOB entities, roles, transaction codes, workflows, chart-of-accounts ranges and terminology for {erp_system} from the system prompt OOB knowledge.
+- The implementation_roadmap must be phased (Foundation → core module → integration → parallel → UAT/training → go-live/hypercare) with exit criteria per phase.
+- Make every section specific to {erp_system} and the {industry} industry. Return only valid JSON."""
+
+    return _extract_json(_call_claude(
+        build_system_prompt(erp_system, modules, company_size, industry=industry, company_name=company_name),
+        prompt, max_tokens=8192
+    ))
+
+
 def generate_training_manual(business_process: str, erp_system: str, modules: list,
                               company_name: str, company_size: str, industry: str,
                               audience: str = "End User") -> dict:

@@ -370,6 +370,72 @@ def generate_config_guide_template(business_process, erp_system, modules, compan
     }
 
 
+def generate_solution_blueprint_template(business_process, erp_system, modules, company_name, company_size, industry, frd_content=None, fdd_content=None):
+    """Template-mode Solution Blueprint (no AI). Structure mirrors the AI output
+    so the Word renderer and preview are identical in both modes."""
+    mods = modules or ["Core ERP Modules"]
+    phases = _phases(erp_system)
+    roadmap = [{
+        "phase": ph,
+        "weeks": f"{i*4+1}-{i*4+4}",
+        "objectives": [f"{ph} activities for {_modules_str(mods)}"],
+        "exit_criteria": [f"{ph} sign-off obtained"],
+    } for i, ph in enumerate(phases)]
+
+    return {
+        "document_title": "Solution Blueprint",
+        "project_name": f"{company_name} {erp_system} Implementation",
+        "version": "1.0 [TEMPLATE MODE]",
+        "sections": {
+            "document_control": {"author": "TBD", "status": "Draft", "reviewers": ["Solution Architect", "Business Owner"], "source_documents": ["FRD", "FDD"]},
+            "executive_summary": {
+                "content": f"{company_name} is implementing {erp_system} to standardise and modernise {industry} operations across {_modules_str(mods)}. This blueprint is the single authoritative solution design, synthesising functional requirements and design decisions into one end-to-end solution with business processes embedded.",
+                "key_outcomes": ["Standardised processes on a single platform", "Improved data accuracy and reporting", "Scalable, compliant architecture"],
+                "business_value": ["Lower operating cost", "Faster close and reporting cycles", "Audit-ready controls"],
+            },
+            "business_context": {
+                "organisation_overview": f"{company_name} — {company_size} organisation in the {industry} sector.",
+                "business_drivers": ["Replace fragmented legacy systems", "Standardise core processes", "Strengthen compliance and controls"],
+                "current_state_pain_points": ["Manual, disconnected processes", "Limited real-time visibility", "Inconsistent master data"],
+                "target_state_vision": f"A unified {erp_system} solution with integrated modules, automated workflows and a single source of truth.",
+            },
+            "solution_architecture": {
+                "overview": f"{erp_system} as the core platform, integrated with supporting systems via a managed integration layer.",
+                "components": [{"name": m, "role": "Core module", "is_master_for": m, "key_capabilities": [f"{m} processing"]} for m in mods],
+                "integration_hub": {"name": "Integration Layer", "pattern": "Real-time + batch", "entities_synced": ["Customers", "Vendors", "Financials"], "activation_point": "After core data validated"},
+                "foundation_platform": ["Identity & access management", "Secrets management", "Collaboration & document management", "Analytics"],
+            },
+            "solution_scope": {"in_scope": mods, "out_of_scope": ["Legacy decommissioning", "Non-agreed integrations"], "assumptions": ["Standard functionality favoured over customisation"]},
+            "functional_solution_design": [
+                {"module": m, "solution_summary": f"Standard {erp_system} {m} configured to {company_name} requirements.", "key_configuration": [f"{m} baseline configuration"], "oob_vs_custom": "Standard config preferred", "requirements_covered": ["FR-xxx"]}
+                for m in mods
+            ],
+            "business_process_flows": [
+                {"process_name": "Procure to Pay", "trigger": "Purchase requisition raised", "actors": ["Requester", "Approver", "AP Clerk"], "systems_touched": [erp_system], "steps": ["1. Raise requisition", "2. Approve per authority matrix", "3. Issue purchase order", "4. Receive goods/services", "5. 3-way match invoice", "6. Post and pay"], "controls_and_approvals": ["Tiered approval limits", "3-way match"], "outputs": ["Posted vendor invoice", "Payment"]},
+                {"process_name": "Order to Cash", "trigger": "Customer order received", "actors": ["Sales", "Finance", "AR Clerk"], "systems_touched": [erp_system], "steps": ["1. Create sales order", "2. Confirm and fulfil", "3. Generate invoice", "4. Post to AR", "5. Collect payment", "6. Reconcile"], "controls_and_approvals": ["Credit limit check", "Pricing approval"], "outputs": ["Customer invoice", "Cash receipt"]},
+                {"process_name": "Record to Report", "trigger": "Period-end", "actors": ["Finance", "Controller"], "systems_touched": [erp_system], "steps": ["1. Capture transactions", "2. Run reconciliations", "3. Post adjustments", "4. Close sub-ledgers", "5. Close GL", "6. Produce statements"], "controls_and_approvals": ["Reconciliation sign-off", "Journal approval"], "outputs": ["Financial statements", "Management reports"]},
+                {"process_name": "Period-End Close", "trigger": "Month/quarter end", "actors": ["Finance team"], "systems_touched": [erp_system], "steps": ["1. Freeze sub-ledgers", "2. Accruals and prepayments", "3. Intercompany reconciliation", "4. Management review", "5. Final close"], "controls_and_approvals": ["Close checklist sign-off"], "outputs": ["Closed period", "Variance analysis"]},
+            ],
+            "data_and_entity_design": {"master_data": ["Customers", "Vendors", "Items", "Chart of Accounts"], "key_entities": mods, "ownership_model": "Master data owned by functional data stewards"},
+            "integration_design": [
+                {"interface_id": "INT-001", "name": "Master data sync", "source": erp_system, "target": "Downstream systems", "direction": "Bidirectional", "frequency": "Real-time", "data": "Customers, Vendors", "technology": "Managed integration"},
+            ],
+            "security_and_compliance": {"role_model": ["Segregation-of-duties aligned roles"], "data_residency": "Per regional policy", "compliance_controls": ["Audit logging", "Access reviews"], "sod_controls": ["No single user can both create and approve payments"]},
+            "automation_design": [
+                {"automation": "Approval routing", "trigger": "Transaction submitted", "action": "Route by authority matrix", "platform": f"{erp_system} workflow"},
+            ],
+            "data_migration_strategy": {"approach": "Extract-transform-load with validation gates", "objects": ["Open balances", "Master data", "Open transactions"], "sequencing": ["Master data first", "Then open items"], "validation": "Reconcile to source before go-live"},
+            "reporting_and_analytics": [
+                {"report_name": "Financial statements", "audience": "Finance leadership", "platform": "Analytics", "type": "Standard"},
+            ],
+            "non_functional_requirements": {"performance": "Sub-second UI for standard transactions", "availability": "99.9% target", "scalability": "Supports projected growth", "security": "MFA + role-based access"},
+            "implementation_roadmap": roadmap,
+            "risks_assumptions_dependencies": {"risks": [{"risk": "Data quality", "mitigation": "Early data audit and cleansing"}, {"risk": "Scope creep", "mitigation": "Formal change control"}], "dependencies": ["Foundation platform ready before configuration"]},
+            "acceptance_criteria": ["All in-scope processes pass UAT", "Reconciliations balance to source", "Sign-off from business owners"],
+        },
+    }
+
+
 def generate_project_charter_template(business_process, erp_system, modules, company_name, company_size, industry):
     phases = _phases(erp_system)
     start = datetime.now()
@@ -614,6 +680,7 @@ def generate_uat_scripts_template(business_process, erp_system, modules, company
 TEMPLATE_MAP = {
     "frd":                  generate_frd_template,
     "fdd":                  generate_fdd_template,
+    "solution_blueprint":   generate_solution_blueprint_template,
     "technical_spec":       generate_technical_spec_template,
     "training_manual_user": lambda *a, **kw: generate_training_template(*a, audience="End User"),
     "training_manual_admin":lambda *a, **kw: generate_training_template(*a, audience="Administrator"),
@@ -642,4 +709,7 @@ def generate_template(doc_type: str, business_process: str, erp_system: str, mod
         }
     if doc_type == "fdd" and extra:
         return fn(business_process, erp_system, modules, company_name, company_size, industry, extra.get("frd_content"))
+    if doc_type == "solution_blueprint" and extra:
+        return fn(business_process, erp_system, modules, company_name, company_size, industry,
+                  extra.get("frd_content"), extra.get("fdd_content"))
     return fn(business_process, erp_system, modules, company_name, company_size, industry)
