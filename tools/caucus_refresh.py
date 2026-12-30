@@ -552,22 +552,42 @@ def get_latest_summary() -> dict:
     return {**index[latest_date], "date": latest_date}
 
 
-# ── Background scheduler (daily at 02:00 UTC) ─────────────────────────────────
+# ── Background scheduler (twice daily: 02:00 + 14:00 UTC) ────────────────────
 
 _refresh_thread: threading.Thread = None
 _stop_event = threading.Event()
+_REFRESH_HOURS = (2, 14)  # 02:00 and 14:00 UTC
+
+
+def _caucus_is_empty() -> bool:
+    try:
+        import tools.caucus_db as caucus_db
+        return int(caucus_db.stats().get("total", 0)) == 0
+    except Exception:
+        return False
 
 
 def _scheduler_loop():
-    """Background thread: run refresh_all_erps() once per day at ~02:00 UTC."""
+    """Background thread: run refresh_all_erps() TWICE per day (02:00 + 14:00 UTC),
+    plus immediately on startup when the caucus is empty (e.g. after a deploy
+    wiped ephemeral storage) so intelligence is never missing for long."""
+    # Startup-if-empty: repopulate right after a deploy.
+    if not _stop_event.is_set() and _caucus_is_empty():
+        try:
+            refresh_all_erps()
+        except Exception:
+            pass
+
     while not _stop_event.is_set():
         now = datetime.utcnow()
-        # Target: next 02:00 UTC
-        target_hour = 2
-        seconds_to_next = ((target_hour - now.hour - 1) % 24) * 3600 + (60 - now.minute) * 60 + (60 - now.second)
-        if seconds_to_next < 60:
-            seconds_to_next += 86400  # already past target today, wait for tomorrow
-        _stop_event.wait(timeout=seconds_to_next)
+        # Seconds until the next scheduled hour (02:00 or 14:00 UTC).
+        candidates = []
+        for h in _REFRESH_HOURS:
+            secs = ((h - now.hour - 1) % 24) * 3600 + (60 - now.minute) * 60 + (60 - now.second)
+            if secs < 60:
+                secs += 86400
+            candidates.append(secs)
+        _stop_event.wait(timeout=min(candidates))
         if not _stop_event.is_set():
             try:
                 refresh_all_erps()
