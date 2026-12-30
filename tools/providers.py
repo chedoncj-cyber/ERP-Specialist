@@ -47,7 +47,7 @@ PROVIDERS: dict[str, dict] = {
     "perplexity": {
         "base_url": "https://api.perplexity.ai",
         "env_key":  "PERPLEXITY_API_KEY",
-        "model":    "sonar-pro",
+        "model":    "perplexity/sonar",   # Agent API web-search model (via /v1/responses)
         "label":    "Perplexity",
         "task":     "Live web search — real-time ERP documentation & release notes",
         "max_tokens": 4096,
@@ -233,6 +233,41 @@ def available_count() -> int:
 
 # ── Core call ─────────────────────────────────────────────────────────────────
 
+def _perplexity_web_search(api_key: str, user_message: str, system: str = "",
+                           max_tokens: int = 4096) -> str:
+    """Perplexity Agent API (/v1/responses) live web search.
+
+    Returns the concatenated text output. Uses model 'perplexity/sonar'
+    (the web-grounded model); the legacy /chat/completions + sonar-pro path
+    was deprecated and returns 403.
+    """
+    import requests
+    prompt = (f"{system}\n\n{user_message}" if system else user_message)
+    resp = requests.post(
+        "https://api.perplexity.ai/v1/responses",
+        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+        json={
+            "model": "perplexity/sonar",
+            "input": prompt,
+            "max_output_tokens": max_tokens,
+        },
+        timeout=45,
+    )
+    resp.raise_for_status()
+    data = resp.json()
+    # Preferred: OpenAI-style convenience field
+    text = data.get("output_text")
+    if not text:
+        parts = []
+        for item in data.get("output", []) or []:
+            for block in item.get("content", []) or []:
+                t = block.get("text")
+                if t:
+                    parts.append(t)
+        text = "\n".join(parts)
+    return (text or "").strip()
+
+
 def call(
     provider: str,
     user_message: str,
@@ -245,11 +280,6 @@ def call(
     Returns the text response content.
     Raises RuntimeError if the provider is unavailable or the call fails.
     """
-    if not _SDK_OK:
-        raise RuntimeError(
-            "openai package is not installed. Run: pip install openai"
-        )
-
     cfg = PROVIDERS.get(provider)
     if not cfg:
         raise ValueError(f"Unknown provider: {provider!r}")
@@ -258,6 +288,17 @@ def call(
     if not api_key:
         raise RuntimeError(
             f"No API key for {provider}. Set {cfg['env_key']} in .env"
+        )
+
+    # Perplexity migrated Sonar to the Agent API (/v1/responses). The old
+    # /chat/completions + sonar-pro path now returns 403, which silently killed
+    # all live web search. Route Perplexity through the new endpoint.
+    if provider == "perplexity":
+        return _perplexity_web_search(api_key, user_message, system, max_tokens or cfg["max_tokens"])
+
+    if not _SDK_OK:
+        raise RuntimeError(
+            "openai package is not installed. Run: pip install openai"
         )
 
     client_kwargs: dict = {}

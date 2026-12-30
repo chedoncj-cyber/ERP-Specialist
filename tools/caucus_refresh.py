@@ -55,6 +55,11 @@ ALL_ERPS = [
 
 # ── Search query templates per refresh topic ─────────────────────────────────
 REFRESH_QUERIES = [
+    # ── Vendor patches / release notes (kept at the top so they run first) ────
+    "{erp} latest release notes patch update 2026 what's new official site",
+    "{erp} 2026 release wave feature pack service pack cumulative update changelog",
+    "{erp} security patch hotfix 2025 2026 vendor advisory version",
+    "{erp} release schedule roadmap 2026 end of support upgrade version",
     "{erp} implementation case study 2025 2026 success digital transformation",
     "{erp} third party reseller implementation partner project report",
     "{erp} ISV add-on extension new 2025 2026 integration marketplace",
@@ -103,21 +108,43 @@ def _erp_slug(erp: str) -> str:
 
 
 def _search_perplexity_with_url(query: str) -> list[dict]:
-    """Perplexity search returning content + source citations."""
+    """Perplexity live web search via the Agent API (/v1/responses).
+
+    The legacy /chat/completions + sonar-pro path was deprecated (403); use the
+    new endpoint with model 'perplexity/sonar' so live web search works again.
+    """
     api_key = os.environ.get("PERPLEXITY_API_KEY", "").strip()
     if not api_key:
         return []
     try:
-        from openai import OpenAI
-        client = OpenAI(api_key=api_key, base_url="https://api.perplexity.ai")
-        resp = client.chat.completions.create(
-            model="sonar-pro",
-            messages=[{"role": "user", "content": query}],
-            max_tokens=600,
+        resp = requests.post(
+            "https://api.perplexity.ai/v1/responses",
+            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+            json={"model": "perplexity/sonar", "input": query, "max_output_tokens": 700},
+            timeout=40,
         )
-        text = (resp.choices[0].message.content or "").strip()
-        snippets = [s.strip() for s in text.split("\n") if len(s.strip()) > 60][:5]
-        return [{"snippet": s, "source": "perplexity_search", "query": query} for s in snippets]
+        if resp.status_code != 200:
+            return []
+        data = resp.json()
+        text = data.get("output_text") or ""
+        citations = []
+        if not text:
+            for item in data.get("output", []) or []:
+                for block in item.get("content", []) or []:
+                    if block.get("text"):
+                        text += block["text"] + "\n"
+                    for ann in block.get("annotations", []) or []:
+                        url = ann.get("url") or ann.get("uri")
+                        if url:
+                            citations.append(url)
+        snippets = [s.strip() for s in text.split("\n") if len(s.strip()) > 60][:6]
+        out = []
+        for i, s in enumerate(snippets):
+            item = {"snippet": s, "source": "perplexity_search", "query": query}
+            if i < len(citations):
+                item["url"] = citations[i]
+            out.append(item)
+        return out
     except Exception:
         return []
 
@@ -478,6 +505,11 @@ def load_stored_snippets(erp_system: str, max_snippets: int = 10) -> list[dict]:
     try:
         from tools.implementation_caucus_seed import load_implementation_knowledge
         seed += load_implementation_knowledge(erp_system)
+    except Exception:
+        pass
+    try:
+        from tools.compliance_caucus_seed import load_compliance_knowledge
+        seed += load_compliance_knowledge()  # global frameworks baseline
     except Exception:
         pass
 

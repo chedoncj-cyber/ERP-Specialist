@@ -197,6 +197,13 @@ try:
 except Exception as _e:
     print(f"  [caucus] implementation knowledge seed skipped: {_e}")
 
+try:
+    from tools.compliance_caucus_seed import seed_all as _seed_compliance
+    _comp = _seed_compliance()
+    print(f"  [caucus] Seeded compliance knowledge: global + {_comp['regions']} regions")
+except Exception as _e:
+    print(f"  [caucus] compliance knowledge seed skipped: {_e}")
+
 # Validate and auto-generate any missing ERP logos at startup
 try:
     from tools.logo_generator import validate_and_fix_logos
