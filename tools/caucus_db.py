@@ -121,7 +121,8 @@ def save_items(items, feed_kind: str = "", region: str = "") -> int:
         title = str(it.get("title") or "").strip()
         cites = it.get("citations") if isinstance(it.get("citations"), list) else []
         cites = [c for c in cites if isinstance(c, str) and c.startswith("http")]
-        url = str(it.get("url") or (cites[0] if cites else "")).strip()
+        url = str(it.get("url") or it.get("audit_url") or it.get("source_url")
+                  or (cites[0] if cites else "")).strip()
         src = f"{feed_kind}:{it.get('source','')}".strip(":")
         reg = region or str(it.get("erp_system") or it.get("region") or "")
         date = str(it.get("date") or it.get("query") or "")
