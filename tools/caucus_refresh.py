@@ -441,6 +441,14 @@ def refresh_erp(erp_system: str, today_str: str = None) -> dict:
         json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8"
     )
 
+    # Also persist every snippet + URL to the searchable Data Caucus DB
+    # (SQLite + FTS5) so intelligence accumulates and is retrievable for RAG.
+    try:
+        import tools.caucus_db as caucus_db
+        caucus_db.save_items(deduped, "live", erp_system)
+    except Exception:
+        pass
+
     return result
 
 

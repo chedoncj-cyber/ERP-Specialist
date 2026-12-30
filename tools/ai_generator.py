@@ -247,6 +247,22 @@ CAUCUS v4 — REAL-WORLD CASE STUDIES (cite these)
 {case_studies_text}
 """
 
+    # ── Data Caucus brain (SQLite + FTS5) — accumulated live intelligence (RAG) ─
+    caucus_live_block = ""
+    try:
+        import tools.caucus_db as caucus_db
+        _cq = f"{erp_system} {industry} {' '.join(modules[:3])}".strip()
+        _cctx = caucus_db.context_for(_cq, region=erp_system, limit=6)
+        if _cctx:
+            caucus_live_block = f"""
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+DATA CAUCUS — ACCUMULATED INTELLIGENCE (recent signals; cite sources)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+{_cctx}
+"""
+    except Exception:
+        caucus_live_block = ""
+
     return f"""You are a Senior ERP Implementation Consultant and Business Analyst with 20+ years of experience implementing {erp_system} across {company_size} organizations. You have deep expertise in:
 - ERP implementation methodology and best practices
 - Functional requirements gathering and documentation
@@ -308,6 +324,7 @@ DOCUMENT WRITING STANDARDS:
 {oob_caucus_block}
 {cs_block}
 {rag_block}
+{caucus_live_block}
 """
 
 

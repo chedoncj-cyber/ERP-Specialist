@@ -204,6 +204,25 @@ try:
 except Exception as _e:
     print(f"  [caucus] compliance knowledge seed skipped: {_e}")
 
+# Load all seeded knowledge into the searchable Data Caucus DB (SQLite + FTS5)
+# so solution-blueprint, implementation and compliance knowledge is queryable
+# and available for document-generation RAG — mirrors the Govisk caucus brain.
+try:
+    import tools.caucus_db as _caucus_db
+    from tools.solution_blueprint_seed import ALL_ERPS as _SB_ERPS, load_solution_knowledge
+    from tools.implementation_caucus_seed import load_implementation_knowledge
+    from tools.compliance_caucus_seed import load_compliance_knowledge, all_regions
+    _n = 0
+    for _erp in _SB_ERPS:
+        _n += _caucus_db.save_items(load_solution_knowledge(_erp), "solution", _erp)
+        _n += _caucus_db.save_items(load_implementation_knowledge(_erp), "implementation", _erp)
+    _n += _caucus_db.save_items(load_compliance_knowledge(), "compliance", "global")
+    for _region in all_regions():
+        _n += _caucus_db.save_items(load_compliance_knowledge(_region), "compliance", _region)
+    print(f"  [caucus] Caucus DB loaded: +{_n} knowledge entries ({_caucus_db.stats().get('total')} total)")
+except Exception as _e:
+    print(f"  [caucus] caucus DB seed skipped: {_e}")
+
 # Validate and auto-generate any missing ERP logos at startup
 try:
     from tools.logo_generator import validate_and_fix_logos
@@ -1263,6 +1282,32 @@ def intelligence_saved_snippets():
             "snippets":   snippets,
             "count":      len(snippets),
         })
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+# ── Data Caucus (persistent SQLite + FTS5 brain) — mirrors Govisk ─────────────
+@app.route("/api/caucus/stats")
+def caucus_stats():
+    """Caucus brain stats — totals, URLs stored, coverage, persistence."""
+    try:
+        import tools.caucus_db as caucus_db
+        return jsonify(caucus_db.stats())
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/caucus/search")
+def caucus_search():
+    """Full-text search across the accumulated Data Caucus intelligence."""
+    q      = request.args.get("q", "").strip()
+    region = request.args.get("region", "").strip()
+    source = request.args.get("source", "").strip()
+    limit  = min(int(request.args.get("limit", 25)), 200)
+    try:
+        import tools.caucus_db as caucus_db
+        results = caucus_db.search(query=q, region=region, source=source, limit=limit)
+        return jsonify({"results": results, "total": len(results), "query": q})
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
