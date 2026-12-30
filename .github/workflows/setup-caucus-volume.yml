@@ -1,0 +1,77 @@
+name: Setup Caucus Persistent Volume
+
+# Idempotent provisioning of an Azure Files volume mounted at /data so the Data
+# Caucus DB persists across deploys. Runs via AZURE_CREDENTIALS.
+on:
+  workflow_dispatch:
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    env:
+      RG: erp-rg
+      APP: erp-specialist
+      LOCATION: uksouth
+      SA: erpcaucussa
+      SHARE: caucusdata
+      VOL: caucusvol
+    steps:
+      - name: Azure login
+        uses: azure/login@v1
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Provision storage, share, env storage, and mount at /data
+        run: |
+          set -euo pipefail
+          az extension add --name containerapp --upgrade --only-show-errors || true
+
+          SUB=$(az group show -n "$RG" --query id -o tsv | cut -d'/' -f3)
+          echo "using subscription: $SUB"
+          az account set --subscription "$SUB"
+
+          echo "== register Microsoft.Storage provider =="
+          az provider register --namespace Microsoft.Storage --wait --only-show-errors || true
+          az provider show --namespace Microsoft.Storage --query registrationState -o tsv || true
+
+          echo "== storage account =="
+          az storage account create -n "$SA" -g "$RG" -l "$LOCATION" \
+            --sku Standard_LRS --only-show-errors 1>/dev/null || true
+          KEY=$(az storage account keys list -n "$SA" -g "$RG" --query "[0].value" -o tsv)
+
+          echo "== file share =="
+          az storage share create --account-name "$SA" --account-key "$KEY" \
+            -n "$SHARE" --quota 5 --only-show-errors 1>/dev/null || true
+
+          echo "== register share on the Container App environment =="
+          ENV=$(az containerapp show -n "$APP" -g "$RG" \
+            --query "properties.environmentId" -o tsv | sed 's#.*/##')
+          az containerapp env storage set -g "$RG" -n "$ENV" \
+            --storage-name "$VOL" --azure-file-account-name "$SA" \
+            --azure-file-account-key "$KEY" --azure-file-share-name "$SHARE" \
+            --access-mode ReadWrite --only-show-errors 1>/dev/null
+
+          echo "== add volume + mount at /data =="
+          az containerapp show -n "$APP" -g "$RG" -o yaml > app.yaml
+          python3 - <<'PY'
+          import yaml
+          d = yaml.safe_load(open('app.yaml'))
+          tmpl = d['properties']['template']
+          vols = tmpl.setdefault('volumes', []) or []
+          if not any((v or {}).get('name') == 'caucusvol' for v in vols):
+              vols.append({'name': 'caucusvol', 'storageType': 'AzureFile', 'storageName': 'caucusvol'})
+          tmpl['volumes'] = vols
+          for c in tmpl.get('containers', []):
+              mounts = c.setdefault('volumeMounts', []) or []
+              if not any((m or {}).get('volumeName') == 'caucusvol' for m in mounts):
+                  mounts.append({'volumeName': 'caucusvol', 'mountPath': '/data'})
+              c['volumeMounts'] = mounts
+          yaml.safe_dump(d, open('app.yaml', 'w'), sort_keys=False)
+          print("volume + /data mount injected")
+          PY
+          az containerapp update -n "$APP" -g "$RG" --yaml app.yaml --only-show-errors 1>/dev/null
+          echo "== Done. /data is now a persistent Azure Files volume. =="
+
+      - name: Verify mount
+        run: |
+          az containerapp show -n "$APP" -g "$RG" --query "properties.template.volumes" -o json
