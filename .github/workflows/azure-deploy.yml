@@ -59,8 +59,19 @@ jobs:
 
       - name: Deploy to Container Apps
         run: |
-          az extension add --name containerapp --upgrade --only-show-errors
-          az containerapp update \
+          set -o pipefail
+          # Retry transient runner->Azure network blips (e.g. ConnectionError to
+          # management.azure.com, "[Errno 101] Network is unreachable") so they
+          # don't fail the whole deploy.
+          retry() {
+            local n=1 max=5 delay=20
+            until "$@"; do
+              if [ "$n" -ge "$max" ]; then echo "::error::failed after $n attempts: $*"; return 1; fi
+              echo "attempt $n/$max failed; retrying in ${delay}s…"; n=$((n+1)); sleep "$delay"
+            done
+          }
+          retry az extension add --name containerapp --upgrade --only-show-errors
+          retry az containerapp update \
             --name "${{ env.CONTAINER_APP }}" \
             --resource-group "${{ env.RESOURCE_GROUP }}" \
             --image "${{ env.IMAGE }}:${{ github.sha }}" \
