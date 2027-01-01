@@ -571,10 +571,26 @@ def _scheduler_loop():
     """Background thread: run refresh_all_erps() TWICE per day (02:00 + 14:00 UTC),
     plus immediately on startup when the caucus is empty (e.g. after a deploy
     wiped ephemeral storage) so intelligence is never missing for long."""
+    def _refresh_blueprints():
+        # Live blueprint matrix (partners/SIs + industries) layered on the curated
+        # seed — keeps Solution Roadmap / FDD / FRD generation current.
+        try:
+            from tools.global_blueprints_live_refresh import refresh_blueprints_matrix
+        except Exception:
+            try:
+                from global_blueprints_live_refresh import refresh_blueprints_matrix
+            except Exception:
+                return
+        try:
+            refresh_blueprints_matrix()
+        except Exception:
+            pass
+
     # Startup-if-empty: repopulate right after a deploy.
     if not _stop_event.is_set() and _caucus_is_empty():
         try:
             refresh_all_erps()
+            _refresh_blueprints()
         except Exception:
             pass
 
@@ -591,6 +607,7 @@ def _scheduler_loop():
         if not _stop_event.is_set():
             try:
                 refresh_all_erps()
+                _refresh_blueprints()
             except Exception:
                 pass
 
