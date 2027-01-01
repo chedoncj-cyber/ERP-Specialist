@@ -204,6 +204,16 @@ try:
 except Exception as _e:
     print(f"  [caucus] compliance knowledge seed skipped: {_e}")
 
+# Global solution-blueprint matrix: all vendors + 3rd-party resellers/SIs +
+# industries + 23 regions + integration/dev patterns → Data Caucus, to feed
+# Solution Roadmap / FDD / FRD generation. Idempotent (content-hash dedup).
+try:
+    from tools.global_solution_blueprints_seed import seed_into_caucus as _seed_blueprints, build_caucus_items as _bp_items
+    _bp = _seed_blueprints()
+    print(f"  [caucus] Seeded {len(_bp_items())} solution blueprints (vendors/partners/industries/regions/integration); {_bp} new rows")
+except Exception as _e:
+    print(f"  [caucus] solution-blueprint matrix seed skipped: {_e}")
+
 # Load all seeded knowledge into the searchable Data Caucus DB (SQLite + FTS5)
 # so solution-blueprint, implementation and compliance knowledge is queryable
 # and available for document-generation RAG — mirrors the Govisk caucus brain.
