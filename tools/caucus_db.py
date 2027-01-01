@@ -45,14 +45,13 @@ def _connect() -> sqlite3.Connection:
     if _conn is not None:
         return _conn
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    # timeout + WAL + busy_timeout so concurrent writers (blueprint seeds, the
-    # twice-daily refresh, requests) wait for the lock rather than failing with
-    # "database is locked".
+    # Concurrent writers (blueprint seeds, the twice-daily refresh, requests)
+    # WAIT for the lock rather than failing with "database is locked".
+    # NOT WAL — the DB is on the Azure Files (/data) SMB mount where WAL's
+    # shared memory is unsupported; busy_timeout alone fixes the locking error.
     cx = sqlite3.connect(str(DB_PATH), timeout=30.0, check_same_thread=False)
     cx.row_factory = sqlite3.Row
-    cx.execute("PRAGMA journal_mode=WAL")
     cx.execute("PRAGMA busy_timeout=30000")
-    cx.execute("PRAGMA synchronous=NORMAL")
     cx.executescript(
         """
         CREATE TABLE IF NOT EXISTS caucus (
