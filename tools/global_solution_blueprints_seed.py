@@ -213,12 +213,25 @@ def _item(headline, detail, *, source="", region="", tags=None, url=""):
 
 def build_caucus_items() -> list[dict]:
     items: list[dict] = []
-    # Vendors
+    # Vendors — one platform blueprint + one transformation-delivery blueprint each
     for v, d in VENDORS.items():
         detail = (f"{v} ({d['cat']}). Development model: {d['dev']}. "
                   f"Integration: {d['integration']}. Best-fit: {d['fit']}.")
         items.append(_item(f"{v} — solution, development & integration blueprint", detail,
                            source=v, tags=["vendor", "blueprint", "development", "integration", v]))
+        # Transformation delivery blueprint for THIS ERP (drives roadmap/FDD/FRD).
+        delivery = (
+            f"{v} transformation delivery blueprint. Approach: fit-to-standard first, "
+            f"clean-core extensions ({d['dev'].split(',')[0]}), phased waves (MVP → scale). "
+            f"Integration architecture via {d['integration'].split(',')[0]} with canonical data model, "
+            f"API-led + event-driven where real-time is needed. Data migration with staged mock loads & "
+            f"master-data governance. Roadmap: current-state assessment → target operating model → wave plan "
+            f"→ value case/KPIs. FDD focus: L1–L4 process model, fit/gap, configuration, security roles, "
+            f"reporting, interfaces. FRD focus: numbered testable requirements, data & interface specs, "
+            f"non-functional (perf/security/compliance), acceptance criteria. Typical industries: {d['fit']}."
+        )
+        items.append(_item(f"{v} — transformation roadmap / FDD / FRD delivery blueprint", delivery,
+                           source=v, tags=["vendor", "transformation", "roadmap", "FDD", "FRD", "blueprint", v]))
     # Partners / resellers / SIs
     for p, d in PARTNERS.items():
         detail = (f"{p} ({d['tier']}). Delivery methodology: {d['method']}. "
