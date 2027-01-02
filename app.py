@@ -296,6 +296,19 @@ def intelligence():
                            support_links=support_links)
 
 
+@app.route("/api/correctness")
+def api_correctness():
+    """Rolling measured document-correctness baseline (mean + per-dimension +
+    per-ERP breakdown + daily trend) from passively-scored generated docs."""
+    try:
+        from tools.correctness_monitor import summary
+        days = int(request.args.get("days", 30))
+        return jsonify(summary(days=days, group_key="erp_system"))
+    except Exception as e:
+        app.logger.error(f"correctness summary error: {e}", exc_info=True)
+        return jsonify({"count": 0, "mean_overall": None, "error": "unavailable"}), 200
+
+
 @app.route("/access")
 def access():
     """ERP Security Access Reports — SOD, user access review, PAM, compliance evidence."""

@@ -652,6 +652,20 @@ def _backfill_sections(result: dict, doc_type: str, business_process: str,
         result = verify_doc(result, erp_system=erp_system, modules=modules)
     except Exception:
         pass
+    # Passive correctness scoring: the doc is already built, so scoring + logging
+    # it here costs no extra LLM calls and gives a continuous measured baseline.
+    try:
+        from tools.doc_eval import score_doc
+        from tools.doc_verification import _flatten
+        text = " ".join(_flatten(v) for v in (result.get("sections", {}) or {}).values())
+        sc = score_doc(text, erp_system=erp_system, doc_type=doc_type)
+        result["_correctness"] = {"overall": sc["overall"], "subscores": sc["subscores"]}
+        from tools.correctness_monitor import record
+        record({"platform": "erp", "doc_type": doc_type, "erp_system": erp_system,
+                "overall": sc["overall"], "subscores": sc["subscores"],
+                "verified_ratio": (result.get("_verification") or {}).get("verified_ratio")})
+    except Exception:
+        pass
     return result
 
 
