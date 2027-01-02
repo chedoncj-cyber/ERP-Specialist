@@ -645,6 +645,13 @@ def _backfill_sections(result: dict, doc_type: str, business_process: str,
         is_empty = cur is None or (isinstance(cur, (list, dict, str)) and len(cur) == 0)
         if is_empty:
             secs[key] = val
+    # Cite-or-omit verification: attach per-section grounding confidence vs the ERP
+    # Data Caucus (non-destructive — section content is never altered). Best-effort.
+    try:
+        from tools.doc_verification import verify_doc
+        result = verify_doc(result, erp_system=erp_system, modules=modules)
+    except Exception:
+        pass
     return result
 
 
