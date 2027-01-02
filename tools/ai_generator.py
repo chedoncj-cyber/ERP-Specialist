@@ -328,6 +328,27 @@ DOCUMENT WRITING STANDARDS:
 """
 
 
+import re as _re
+
+# Refusal / stale-knowledge-cutoff boilerplate — unusable in an ERP design doc.
+_LOW_QUALITY_RE = _re.compile(
+    r"as an ai\b|as a language model\b|i cannot provide|i can'?t provide|"
+    r"i am unable to|i'?m unable to|i do not have access|i don'?t have access|"
+    r"knowledge (?:was|is)(?: last)? updated|knowledge cut-?off|my training data",
+    _re.IGNORECASE,
+)
+
+
+def _low_quality_reason(content: str) -> str:
+    """Return a short reason if content is an unusable LLM answer (refusal,
+    stale-cutoff admission, or effectively empty), else ''."""
+    c = (content or "").strip()
+    if len(c) < 40:
+        return "empty_or_too_short"
+    m = _LOW_QUALITY_RE.search(c)
+    return f"refusal_or_stale:{m.group(0)[:40]}" if m else ""
+
+
 def _call_claude(system_text: str, user_prompt: str, max_tokens: int) -> str:
     """Call Claude with streaming, prompt caching, and adaptive thinking."""
     api_key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
@@ -352,10 +373,20 @@ def _call_claude(system_text: str, user_prompt: str, max_tokens: int) -> str:
     ) as stream:
         message = stream.get_final_message()
 
+    text = ""
     for block in message.content:
         if getattr(block, "type", None) == "text":
-            return block.text
-    return ""
+            text = block.text
+            break
+
+    # Quality gate: an LLM refusal / stale-knowledge-cutoff / empty answer reads as
+    # fact in an ERP design doc but isn't usable. Reject it so the caller's existing
+    # template-fallback path engages rather than embedding junk (consistent with the
+    # ValueError contract used above for auth errors).
+    reason = _low_quality_reason(text)
+    if reason:
+        raise ValueError(f"low_quality_response: {reason}")
+    return text
 
 
 def _repair_truncated_json(text: str) -> dict | None:
